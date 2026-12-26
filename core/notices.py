@@ -116,7 +116,7 @@ def loaded_notification():
     if not DESKTOP_ALERTS or not data.get("load_notification", True):
         return None
     n = sum(1 for p in plugin_loader.PLUGINS if plugin_loader.is_enabled(p, data))
-    text = "oncord v{} loaded · {} plugin{} on".format(updater.current_version(), n, "" if n == 1 else "s")
+    text = "oncord v{} loaded · {} plugin{} on".format(updater.shown_version(), n, "" if n == 1 else "s")
     threading.Thread(target=_show_loaded, args=(text,), daemon=True, name="oncord-loaded").start()
     log.info("%s", text)
     return text

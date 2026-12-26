@@ -32,7 +32,7 @@ def main():
     if state == "ready":
         print(f"oncord: v{updater.status['latest']} is installed")
     elif state == "current":
-        print(f"oncord: v{updater.current_version()} is the newest version")
+        print(f"oncord: v{updater.shown_version()} is the newest version")
     else:
         text = updater.about_lines()[1]
         print(text if text.startswith("oncord ") else f"oncord: {text}", file=sys.stderr)

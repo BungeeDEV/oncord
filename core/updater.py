@@ -64,6 +64,15 @@ def current_version():
     return "0.0.0"
 
 
+beta_names = {}  # {"0.2.6": "0.2.6-beta.1"} in a git checkout of a beta, see git_update.name()
+
+
+def shown_version():
+    """Only a beta's downloads have its number in VERSION."""
+    v = current_version()
+    return beta_names.get(v, v)
+
+
 def parse(v):
     """'v0.1.10' -> (0, 1, 10). Anything odd sorts as oldest."""
     try:
@@ -638,7 +647,7 @@ def apply_from_notification():
     if status["state"] == "error":
         hooks["notify"](f"{status['error']}.")
     elif status["state"] == "current":
-        hooks["notify"](f"You have the newest version, oncord v{current_version()}.")
+        hooks["notify"](f"You have the newest version, oncord v{shown_version()}.")
 
 
 def _install_and_restart():
@@ -689,7 +698,7 @@ def strip():
 
 def about_lines():
     """The version, the status in one sentence, then what the page is made of."""
-    v = current_version()
+    v = shown_version()
     s, latest = status["state"], status.get("latest")
     kind = install_kind()
     lines = [f"oncord v{v}"]
@@ -813,4 +822,8 @@ def _loop():
 def start():
     global RUNNING
     RUNNING = current_version()
+    if git_click():
+        import git_update
+
+        git_update.name(ROOT)
     threading.Thread(target=_loop, daemon=True, name="oncord-updater").start()

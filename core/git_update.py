@@ -93,6 +93,24 @@ def published():
     return found
 
 
+def name(root, tags=()):
+    """For updater.shown_version(): the beta this commit is. Kept, as its tag goes when the full version is out."""
+    kept, head = updater.UPDATE_DIR / "git-beta.json", _line(root, "rev-parse", "HEAD")
+    version = next((v for v in tags if tags[v] == head and updater.BETA.fullmatch(v)), None)
+    try:
+        if version:
+            kept.parent.mkdir(parents=True, exist_ok=True)
+            kept.write_text(json.dumps({"version": version, "commit": head}), encoding="utf-8")
+        else:
+            last = json.loads(kept.read_text(encoding="utf-8"))
+            version = last["version"] if last["commit"] == head else None
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    updater.beta_names.clear()
+    if version:
+        updater.beta_names[updater.BETA.fullmatch(version)[1]] = version
+
+
 def _contains(root, commit, other):
     """False if this checkout doesn't have it."""
     return _line(root, "merge-base", "--is-ancestor", other, commit) is not None
@@ -108,6 +126,7 @@ def is_new(root, version):
     if updater.newer(updater.current_version(), re.sub("-.*", "", version)):
         return _installed(root) is not None and _installed(root) == _line(root, "rev-parse", "HEAD")
     tags = published()
+    name(root, tags)
     commit, head = tags.get(version), _line(root, "rev-parse", "HEAD")
     if not commit or _contains(root, "HEAD", commit):
         return False
@@ -262,6 +281,7 @@ def apply(version):
             if _look(root) != (branch, old) or _in_the_way(root, old, commit):
                 raise Refused("Files changed during the update, so it stopped. Try again")
             _switch(root, work, new, old, commit, lock)
+            name(root, tags)
         finally:
             if not (work / NOTE).exists():
                 shutil.rmtree(work, ignore_errors=True)

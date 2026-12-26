@@ -188,7 +188,7 @@ def start():
     oncord_native.start(settings_store.settings_mtime)
     themes.start()
     updater.start()
-    logs.log.info("oncord v%s (%s install)", updater.current_version(), updater.install_kind())
+    logs.log.info("oncord v%s (%s install)", updater.shown_version(), updater.install_kind())
 
 
 _take_over(_older)

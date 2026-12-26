@@ -406,7 +406,10 @@ def check_betas():
     assert notes[0][0].endswith("To go back, switch this off and click Update Now.")
     assert click()["state"] == "restarting" and is_at(root, "0.3.0-beta.1")
     updater.check_once()
-    assert updater.status["state"] == "current"
+    assert updater.status["state"] == "current" and updater.current_version() == "0.3.0"
+    updater.beta_names.clear()
+    git_update.name(root)  # the next start, without a look at GitHub
+    assert updater.about_lines()[0] == "oncord v0.3.0-beta.1" and "!beta" in updater.about_lines()
     newest["version"] = "0.3.0-beta.2"
     updater.check_once()
     assert click()["state"] == "restarting" and is_at(root, "0.3.0-beta.2")
@@ -414,7 +417,7 @@ def check_betas():
     updater.check_once()
     assert updater.status["state"] == "available" and click()["state"] == "restarting" and is_at(root, "0.2.0")
     updater.check_once()
-    assert updater.status["state"] == "current"
+    assert updater.status["state"] == "current" and updater.shown_version() == "0.2.0"
     # the final one was made without the betas' commits, and their tags are gone
     beta["on"], newest["version"] = True, "0.3.0-beta.2"
     updater.check_once()
@@ -423,7 +426,8 @@ def check_betas():
     git(hub, "tag", "-d", "v0.3.0-beta.2")
     newest["version"] = "0.3.0"
     updater.check_once()
-    assert click()["state"] == "restarting" and is_at(root, "0.3.0")
+    assert updater.about_lines()[:2] == ["oncord v0.3.0-beta.2", "v0.3.0 is out."]
+    assert click()["state"] == "restarting" and is_at(root, "0.3.0") and updater.shown_version() == "0.3.0"
     git(hub, "tag", "v0.3.0-beta.2", last)
     newest["version"] = "0.3.0"
     root = checkout("oncord", "v0.3.0-beta.2")

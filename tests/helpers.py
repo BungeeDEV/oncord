@@ -77,10 +77,17 @@ def presence(status="online", activities=(), **fields):
     return dict({"status": status, "since": 0, "afk": False, "activities": list(activities)}, **fields)
 
 
+def _now(cond):
+    try:
+        return cond()
+    except PermissionError:  # Windows: the file is being replaced
+        return False
+
+
 def wait_for(cond, timeout=3.0):
     """Returns cond(), to use with assert."""
     end = time.time() + timeout
-    while time.time() < end and not cond():
+    while time.time() < end and not _now(cond):
         time.sleep(0.02)
     return cond()
 
@@ -88,7 +95,7 @@ def wait_for(cond, timeout=3.0):
 def wait_until(cond, tries=150):
     """AssertionError if it never got true."""
     for _ in range(tries):
-        if cond():
+        if _now(cond):
             return
         time.sleep(0.02)
     raise AssertionError("timed out")

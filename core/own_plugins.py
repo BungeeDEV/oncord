@@ -377,6 +377,16 @@ def is_on(mine):
     return mine.folder in _state()[1] and not mine.locked and not plugin_loader.is_stopped(mine.key)
 
 
+def switched_on():
+    """[(label, has it an error?)], also those that can't run."""
+    on = _state()[1]
+    return [
+        (e.label, bool(e.problem or e.folder in _failed or e.key in plugin_loader.own_errors))
+        for e in _entries
+        if e.folder in on
+    ]
+
+
 def switch(name, on):
     """False if it isn't one of the user's own."""
     mine = entry(name)

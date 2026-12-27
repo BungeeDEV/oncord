@@ -3,6 +3,8 @@
 Switch a plugin in **Settings → oncord → Plugins**. Its own settings are behind the cog next to its switch. Some plugins also add
 entries to Discord's right-click menus, under **oncord ▸**. Plugins start off, except the few marked "on by default".
 
+**Copy Plugins List** at the top of that page copies your versions, your system and which plugins are on, for a bug report.
+
 You can write plugins yourself and test them on a normal install: [writing-plugins.md](writing-plugins.md#your-first-plugin).
 
 A plugin that is only about looks never changes your name, avatar or profile for other people.

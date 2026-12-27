@@ -47,7 +47,8 @@ static uint64_t *our_msg(void **msg) {
 
 static const char *const ACTIONS[] = {"open_settings", "open_logs", "open_source", "check_updates", "apply_update",
     "restart", "open_css", "open_themes", "export_settings",
-    "import_settings", "try_again", "open_releases", "open_chat", "open_plugins", "open_guide", "allow_plugins"};
+    "import_settings", "try_again", "open_releases", "open_chat", "open_plugins", "open_guide", "allow_plugins",
+    "copy_plugins"};
 enum {
     ACT_SETTINGS,
     ACT_LOGS,
@@ -65,6 +66,7 @@ enum {
     ACT_PLUGINS,
     ACT_GUIDE,
     ACT_ALLOW,
+    ACT_COPY,
     NACTIONS
 };
 #define NO_PROXY "oncord's proxy isn't running. Start Discord through oncord."
@@ -690,9 +692,13 @@ static void *view_tab_plugins(void *style, size_t on) {
     char count[64];
     snprintf(count, sizeof count, "%zu of %zu on", on, nplugins);
     const char *restart = restart_text();
-    void *button = restart ? view_strip_button("oncord-restart-now", "Restart Discord", ACT_RESTART, style) : NULL;
     if (!nplugins) return ADD(page, view_strip("sleep", "oncord isn't running", "Start Discord through oncord", NULL, style));
-    page = ADD(page, view_strip("cool", "Plugins", restart ? restart : ui_str(count), button, style));
+    void *button = view_strip_button("oncord-copy-plugins", "Copy Plugins List", ACT_COPY, style);
+    if (restart)
+        button = ADD_FIXED(ADD_FIXED(GAP(ROW(NEW()), 8), view_strip_button("oncord-restart-now", "Restart Discord", ACT_RESTART, style)), button);
+    const char *line = page_value("~list", "status");
+    if (!line[0]) line = restart ? restart : ui_str(count);
+    page = ADD(page, view_strip("cool", "Plugins", line, button, style));
     void *head = GAP(DO(FLEX_WRAP, ROW(NEW())), 8);
     void *box = view_input("oncord-plugin-search", search, "Search plugins", style);
     if (box) head = ADD_FIXED(head, F(MIN_W, DO(FLEX_1, box), ZOOMED(180)));

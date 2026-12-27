@@ -151,6 +151,11 @@ def is_stopped(name):
     return name in _stopped
 
 
+def had_errors(name):
+    """Since it was switched on or Discord started."""
+    return bool(_errors.get(name))
+
+
 def resume(name=None):
     """Lets a stopped plugin (or all of them) run again."""
     global _stopped

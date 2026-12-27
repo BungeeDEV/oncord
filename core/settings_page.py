@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 
 import colours
 
@@ -12,13 +13,15 @@ import backup
 import launcher
 import notices
 import oncord_native
+import own_guard
 import own_plugins
 import phoenix_fit
+import plugin_info
 import plugin_loader
 import settings_store
 import themes
 import updater
-from desktop import edit_text, open_path
+from desktop import copy_text, edit_text, open_path
 from logs import LOG_FILE, log, what
 
 
@@ -123,8 +126,10 @@ def open_css():
 
 
 # sent to the page as made-up plugins; a native side that doesn't know them skips them
-THEMES, COLOURS, BACKUP = "~themes", "~colours", "~backup"
+THEMES, COLOURS, BACKUP, LIST = "~themes", "~colours", "~backup", "~list"
 _backup_status = {"text": ""}
+_list_status = {"text": "", "until": 0.0}
+LIST_SECONDS = 6
 
 
 def page_rows():
@@ -134,6 +139,8 @@ def page_rows():
     rows += own_plugins.page_rows()
     rows.append((BACKUP, "status", "text", _backup_status["text"], "", "", ()))
     rows.append((BACKUP, "left_out", "text", backup.LEFT_OUT_TEXT, "", "", ()))
+    said = _list_status["text"] if time.monotonic() < _list_status["until"] else ""
+    rows.append((LIST, "status", "text", said, "", "", ()))
     return rows
 
 
@@ -146,7 +153,7 @@ def set_page_value(part, key, value):
             colours.change(key, value)
         except ValueError as e:
             log.warning("colours: %s: not %s, nothing changed", key, e)
-    return part in (THEMES, COLOURS, BACKUP, own_plugins.PART)
+    return part in (THEMES, COLOURS, BACKUP, LIST, own_plugins.PART)
 
 
 def _say(text):
@@ -179,6 +186,76 @@ def _in_background(run):
     threading.Thread(target=run, daemon=True, name="oncord-page").start()
 
 
+def _system():
+    """As in the list of .github/ISSUE_TEMPLATE/bug_report.yml."""
+    if os.name == "nt":
+        return "Windows on ARM" if updater.windows_arm64() else "Windows x64"
+    machine = updater.processor()
+    if sys.platform == "darwin":
+        return "macOS (Apple Silicon)" if machine == "arm64" else "macOS (Intel)"
+    return "Linux " + {"arm64": "ARM64", "x86_64": "x86-64"}.get(machine, machine)
+
+
+MOST_CHARS = 1900  # a Discord message has 2000, and people write something with it
+
+
+def _names(names, room):
+    """Ends with "and 4 more" when they are longer than room."""
+    text = ", ".join(names)
+    for shown in range(len(names) - 1, -1, -1):
+        if len(text) <= room:
+            break
+        text = ", ".join([*names[:shown], f"and {len(names) - shown} more"])
+    return text
+
+
+def plugins_list():
+    """For bug reports: the versions, the system and the names of the plugins that are on, nothing else."""
+    fit, saved = oncord_native.fit(), settings_store.settings().get("plugins", {})
+    on, off, unfit, failed = [], [], [], []
+    for p in plugin_loader.PLUGINS:
+        if own_guard.is_own(p):
+            continue
+        name = plugin_info.label(p)
+        if not saved.get(p.NAME, getattr(p, "ENABLED_BY_DEFAULT", False)):
+            off.append(name)
+            continue
+        on.append(name)
+        if phoenix_fit.is_off(p.NAME):
+            unfit.append(name)
+        if plugin_loader.had_errors(p.NAME):
+            failed.append(name)
+    mine = [name + " (error)" * wrong for name, wrong in own_plugins.switched_on()]
+    text = f"oncord v{updater.shown_version()}, Discord Phoenix {fit.version if fit else 'unknown'}, {_system()}"
+    for title, names in (
+        ("Off with this Phoenix", unfit),
+        ("Had errors", failed),
+        ("My own plugins", mine),
+    ):
+        if names:
+            text += f"\n{title}: {_names(names, 300)}"
+    head = f"\nPlugins on ({len(on)} of {len(on) + len(off)}): "
+    room = MOST_CHARS - len(text) - len(head)
+    names = _names(on, room) or "none"
+    if len(", ".join(on)) > room and len(off) < len(on):  # then all of them fit
+        names = "all" + (" except " + _names(off, room - 11) if off else "")
+    first, *rest = text.split("\n")
+    return "\n".join([first + head + names, *rest])
+
+
+def copy_plugins():
+    text = "Copied. Paste it into your bug report"
+    if not copy_text(plugins_list()):
+        linux = sys.platform.startswith("linux")
+        text = "Not copied. It needs wl-clipboard or xclip" if linux else "Couldn't reach the clipboard"
+    _list_status.update(text=text, until=time.monotonic() + LIST_SECONDS)
+    oncord_native.write_state()
+    notices.show_notice("Plugins List", text)  # as in _say()
+    timer = threading.Timer(LIST_SECONDS, oncord_native.write_state)
+    timer.daemon = True
+    timer.start()
+
+
 PAGE_ACTIONS = {
     "open_settings": lambda: open_path(settings_store.CONFIG.parent),
     "open_logs": lambda: open_path(LOG_FILE.parent),
@@ -197,6 +274,7 @@ PAGE_ACTIONS = {
     "open_plugins": lambda: open_path(own_plugins.open_folder()),
     "open_guide": lambda: open_path("https://github.com/orqz/oncord/blob/main/docs/writing-plugins.md"),
     "allow_plugins": own_plugins.allow,
+    "copy_plugins": lambda: _in_background(copy_plugins),
     "export_settings": lambda: _in_background(save_backup),
     "import_settings": lambda: _in_background(restore_backup),
 }

@@ -69,4 +69,69 @@ settings_page.save_backup()
 assert told[-1] == "Couldn't save the backup", told
 assert any(line.startswith("%~backup\tleft_out\ttext\tLeaves out") for line in lines()), lines()
 assert not any(line.startswith("~") for line in lines())
+
+# Copy Plugins List
+copied, said = [], []
+settings_page.copy_text = lambda text: copied.append(text) or True
+settings_page.notices.show_notice = lambda title, body: said.append((title, body))
+settings_page._in_background = lambda run: run()
+oncord_native.fit = lambda: oncord_native.Fit(1, "2.0.1", True, frozenset({"PinDMs"}))
+settings_page.updater.beta_names[settings_page.updater.current_version()] = "9.9.9-beta.2"
+systems = (ROOT / ".github" / "ISSUE_TEMPLATE" / "bug_report.yml").read_text(encoding="utf-8")
+assert f"- {settings_page._system()}\n" in systems, settings_page._system()
+settings_page._system = lambda: "Linux x86-64"
+own = settings_page.own_plugins
+ours = [p.NAME for p in plugin_loader.PLUGINS]
+labels = [settings_page.plugin_info.label(p) for p in plugin_loader.PLUGINS]
+
+
+def copy(*on, but=()):
+    switches = {n: (n in on or on == ("all",)) and n not in but for n in ours}
+    settings_store.edit_settings(lambda data: data.update(plugins=switches, secret="not this"))
+    settings_page.page_action("copy_plugins")
+    return copied[-1]
+
+
+head = "oncord v9.9.9-beta.2, Discord Phoenix 2.0.1, Linux x86-64\nPlugins on "
+assert copy() == f"{head}(0 of {len(ours)}): none", copied
+assert said == [("Plugins List", "Copied. Paste it into your bug report")], said
+assert "%~list\tstatus\ttext\tCopied. Paste it into your bug report\t" in "\n".join(lines())
+settings_page._list_status["until"] = 0
+assert "%~list\tstatus\ttext\t\t" in "\n".join(lines())
+plugin_loader.failed(plugin_loader.find("Translate"))
+text = copy("PinDMs", "Translate")
+assert text == f"{head}(2 of {len(ours)}): Pin DMs, Translate\nOff with this Phoenix: Pin DMs\nHad errors: Translate", (
+    text
+)
+folder = own.open_folder() / "my_thing"
+folder.mkdir()
+(folder / "plugin.py").write_text('NAME = "MyThing"\n', encoding="utf-8")
+(own.folder() / "bad_one").mkdir()
+own.allow()
+own._set_on(["my_thing", "bad_one"], True)
+own.sync()
+text = copy("Translate")
+assert text.endswith("\nMy own plugins: Bad One (error), My Thing") and "(1 of " in text and tmp.name not in text, text
+own._set_on(["my_thing", "bad_one"], False)
+own.sync()
+plugin_loader.resume()
+oncord_native.fit = lambda: None
+text = copy("all")
+assert "Discord Phoenix unknown" in text and text.endswith("): all"), text
+text = copy("all", but=("PinDMs", "Translate"))
+assert text.endswith("): all except Pin DMs, Translate"), text
+half = copy(*ours[::2])
+assert half.endswith(": " + ", ".join(labels[::2])) and len(half) < 2000, half
+# as bad as it gets: every plugin unfit, with an error, and many of the user's own
+oncord_native.fit = lambda: oncord_native.Fit(1, "2.0.1", True, frozenset(ours))
+real_own, own.switched_on = own.switched_on, lambda: [("x" * 60, True)] * 60
+for name in ours:
+    plugin_loader.failed(plugin_loader.find(name))
+for n in range(0, len(ours), 10):
+    text = copy("all", but=ours[:n])
+    assert len(text) <= settings_page.MOST_CHARS and "more" in text, (n, len(text))
+own.switched_on = real_own
+settings_page.copy_text = lambda text: False
+copy()
+assert said[-1][1].startswith(("Not copied", "Couldn't reach")), said[-1]
 print("page parts ok")

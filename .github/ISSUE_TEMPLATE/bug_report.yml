@@ -33,10 +33,16 @@ body:
       required: true
 
   - type: textarea
+    id: plugins
+    attributes:
+      label: Plugins list
+      description: For a problem with a plugin. Settings → oncord → Plugins → Copy Plugins List, then paste it here.
+
+  - type: textarea
     id: log
     attributes:
       label: oncord.log
       description: |
-        The last lines. Settings → oncord → Open Logs Folder opens the folder, or look in .local/share/oncord in your home folder.
+        The last lines. Settings → oncord → General → Logs Folder opens it, or look in .local/share/oncord in your home folder.
         Take out tokens, email addresses and messages first. For a security problem, see SECURITY.md instead.
       render: text

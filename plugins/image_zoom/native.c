@@ -17,6 +17,8 @@
 #define IZ_CLICK_PX 4
 #define IZ_RING 2
 #define IZ_SCALE (WINDOW_SIZE + 0x798)   // f32: a screen pixel for each of these times that, as PAINT_QUAD reads it
+#define IZ_CUTS 0x2e68         // the window: where Phoenix cuts what it paints, as {x, y, w, h}. The last of them counts
+#define IZ_CUTS_LEN 0x2e70     // none: the window's size
 #define IZ_SMALLEST 64         // the viewer's picture is bigger, the sender's avatar smaller
 
 #define IZ_TAG_SCROLL 15       // PlatformInput::ScrollWheel
@@ -91,18 +93,30 @@ static float iz_pixel(const uint8_t *window, float at_) {
     return (float)(int)(at_ * scale + 1000.5f) / scale - 1000 / scale;
 }
 
-static int iz_part(uint8_t *window, const float big[4], const float clip[4], float round, int64_t *image, size_t frame, uint32_t grey) {
-    const float corners[4] = {round, round, round, round};
-    __atomic_add_fetch(image, 1, __ATOMIC_RELAXED);   // the call takes one over
-    return !iz_orig_image(window, clip, big, corners, image, frame, grey);
-}
-
-// From `top` to `bottom`, `half` to each side of the pointer. Phoenix moves a part a little when
-// its edges aren't on the screen's pixels, and each strip would move by itself.
+// The whole picture, `big`, cut to one strip: from `top` to `bottom`, `half` to each side of the
+// pointer. Given just a part, Phoenix takes whole pixels of the picture for it, and in the lens
+// those are big: lines would jump. So the window's own cut is changed for this one call.
 static int iz_strip(uint8_t *window, const float big[4], float half, float top, float bottom, int64_t *image, size_t frame, uint32_t grey) {
-    const float x = iz_pixel(window, iz.x - half), y = iz_pixel(window, top);
-    const float clip[4] = {x, y, iz_pixel(window, iz.x + half) - x, iz_pixel(window, bottom) - y};
-    return clip[3] <= 0 || iz_part(window, big, clip, 0, image, frame, grey);
+    const float none[4] = {0, 0, 0, 0};
+    float cut[4], x = iz_pixel(window, iz.x - half), y = iz_pixel(window, top), right = iz_pixel(window, iz.x + half);
+    const float *mine = cut, *cuts;
+    size_t len, one = 1;
+    memcpy(&cuts, window + IZ_CUTS, sizeof cuts);
+    memcpy(&len, window + IZ_CUTS_LEN, sizeof len);
+    if (len) memcpy(cut, cuts + 4 * (len - 1), sizeof cut);
+    else cut[0] = cut[1] = 0, memcpy(cut + 2, window + WINDOW_SIZE, 8);
+    bottom = iz_between(iz_pixel(window, bottom), cut[1], cut[1] + cut[3]);
+    right = iz_between(right, cut[0], cut[0] + cut[2]);
+    cut[0] = iz_between(x, cut[0], right), cut[1] = iz_between(y, cut[1], bottom);
+    cut[2] = right - cut[0], cut[3] = bottom - cut[1];
+    if (cut[2] <= 0 || cut[3] <= 0) return 1;
+    __atomic_add_fetch(image, 1, __ATOMIC_RELAXED);   // the call takes one over
+    memcpy(window + IZ_CUTS, &mine, sizeof mine);
+    memcpy(window + IZ_CUTS_LEN, &one, sizeof one);
+    void *failed = iz_orig_image(window, big, big, none, image, frame, grey);
+    memcpy(window + IZ_CUTS, &cuts, sizeof cuts);
+    memcpy(window + IZ_CUTS_LEN, &len, sizeof len);
+    return !failed;
 }
 
 static void iz_lens(uint8_t *window, const float at_[4], int64_t *image, size_t frame, uint32_t grey) {
@@ -110,17 +124,15 @@ static void iz_lens(uint8_t *window, const float at_[4], int64_t *image, size_t 
     int square = native_setting_on(IZ_NAME, "square", 0);
     float r = iz.size / 2;
     const float big[4] = {iz.x - (iz.x - at_[0]) * iz.zoom, iz.y - (iz.y - at_[1]) * iz.zoom, at_[2] * iz.zoom, at_[3] * iz.zoom};
-    const float clip[4] = {iz.x - r, iz.y - r, iz.size, iz.size};
-    int inside = clip[0] >= big[0] && clip[1] >= big[1] && clip[0] + iz.size <= big[0] + big[2] && clip[1] + iz.size <= big[1] + big[3];
     struct quad q;
-    iz_box(&q, clip[0], clip[1], iz.size, square ? 0 : r);
+    iz_box(&q, iz.x - r, iz.y - r, iz.size, square ? 0 : r);
     q.solid.a = 1;
     paint(window, &q);
-    if (square || inside) iz_part(window, big, clip, square ? 0 : r, image, frame, grey);
+    if (square) iz_strip(window, big, r, iz.y - r, iz.y + r, image, frame, grey);
     else
-        // Where the picture ends in the lens, Phoenix would round its corners there. So strips from
-        // the top to the middle, and the same below. Each is as wide as the circle is at its outer
-        // edge; the next one starts where that misses the circle by 1.5 px, which the ring hides.
+        // Phoenix cuts to a rectangle, so a circle is strips from the top to the middle, and the
+        // same below. Each is as wide as the circle is at its outer edge; the next one starts where
+        // that misses the circle by 1.5 px, which the ring hides.
         for (float outer = r * r, half = 0, edge = r; outer > 0;) {
             outer -= 3 * r;
             float inner = iz_root(outer);
@@ -129,7 +141,7 @@ static void iz_lens(uint8_t *window, const float at_[4], int64_t *image, size_t 
             edge = inner;
             half = iz_root(r * r - inner * inner);
         }
-    iz_box(&q, clip[0], clip[1], iz.size, square ? 0 : r);
+    iz_box(&q, iz.x - r, iz.y - r, iz.size, square ? 0 : r);
     for (int i = 0; i < 4; i++) q.widths[i] = IZ_RING;
     q.border = (struct hsla){0, 0, 0.5f, 1};
     paint(window, &q);

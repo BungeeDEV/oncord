@@ -107,7 +107,7 @@ too, also for a data plugin. Settings have Vencord's names, and its defaults unl
 | [pauseInvitesForever](https://github.com/Vendicated/Vencord/tree/main/src/plugins/pauseInvitesForever) | PauseInvitesForever | data | In the server's menu below Security Actions, after a question. |
 | permissionFreeWill | — | not needed | Phoenix never blocks the change this plugin allows. |
 | [permissionsViewer](https://github.com/Vendicated/Vencord/tree/main/src/plugins/permissionsViewer) | PermissionsViewer | native | In the small profile, and in a window from the menu of a person or a server. A channel's are in /permissions, as Phoenix's channel menu has no entries of oncord. |
-| [petpet](https://github.com/Vendicated/Vencord/tree/main/src/plugins/petpet) | petpet | data | /petpet for a person's avatar or the address of a picture, with a size and a speed, saved on your PC. No attached files and no server avatars. oncord's own drawing of the hand. |
+| [petpet](https://github.com/Vendicated/Vencord/tree/main/src/plugins/petpet) | petpet | data | /petpet for a person's avatar (their server one too), the address of a picture or a file on your PC, with a size and a speed, saved on your PC. The file isn't uploaded: a window asks for it. oncord's own drawing of the hand. |
 | pictureInPicture | — | built in | Settings → Chat → Sticky media playback. |
 | [pinDms](https://github.com/Vendicated/Vencord/tree/main/src/plugins/pinDms) | PinDMs | native | Groups with a name and a colour, from the menu of a DM or a group chat. A click on the title folds a group. |
 | [plainFolderIcon](https://github.com/Vendicated/Vencord/tree/main/src/plugins/plainFolderIcon) | PlainFolderIcon | native | The same. |

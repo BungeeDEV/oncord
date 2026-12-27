@@ -100,6 +100,38 @@ def test_parity_petpet():
         assert pp.command("1", wrong).startswith(("Pick a person", "The address has to")), wrong
     assert len(fetched) == before
 
+    # a file on this PC: nothing is downloaded or uploaded
+    picked = Path(tempfile.mkdtemp()) / "cat.PNG"
+    picked.write_bytes(png((30, 30, 220)))
+    answers = [[picked], [], None]
+    pp.file_picker.pick = lambda *_a, **_k: answers.pop(0)
+    assert pp.command("1", {"file": True}).startswith("Your GIF is ready")
+    assert Image.open(newest()).convert("RGB").getpixel((64, 100))[2] > 150
+    assert pp.command("1", {"file": True}) == "No picture chosen."
+    assert pp.command("1", {"file": True}).startswith("Couldn't open a window")
+    assert pp.command("1", {"file": True, "user": "8"}).startswith("Pick a person") and not answers
+    assert len(fetched) == before
+
+    # their picture in the server the command was used in
+    there = {"5": {"avatar": "srv"}, "6": {"avatar": None}}
+    asked = []
+
+    def profile(uid, gid=None):
+        asked.append((uid, gid))
+        return 200, {"user": USERS[uid], "guild_member": there[gid]}
+
+    pp.fetch_profile = profile
+    pp.oncord_guilds.channel = {"50": {"guild_id": "5"}, "60": {"guild_id": "6"}, "70": {"guild_id": None}}.get
+    ann = "123456789012345678"
+    own, usual = f"https://cdn.discordapp.com/guilds/5/users/{ann}/avatars/srv.png?size=2048", pp.avatar_url(USERS[ann])
+    WEB[own] = png((10, 10, 10))
+    for channel, wanted in (("50", own), ("60", usual), ("70", usual), ("80", usual)):
+        assert pp.command(channel, {"user": ann, "server": True}).startswith("Your GIF is ready"), channel
+        assert fetched[-1] == wanted, (channel, fetched[-1])
+    assert asked == [(ann, "5"), (ann, "6")]
+    pp.command("50", {"user": ann})
+    assert fetched[-1] == usual and len(asked) == 2
+
     print("petpet ok")
 
 

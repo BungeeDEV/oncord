@@ -8,6 +8,8 @@ import re
 import threading
 import time
 
+import file_picker
+import oncord_guilds
 from desktop import open_path
 from logs import log
 from oncord_api import (
@@ -16,6 +18,7 @@ from oncord_api import (
     data_dir,
     default_avatar,
     download,
+    fetch_profile,
     find_user,
     notify,
     slash_option,
@@ -33,6 +36,7 @@ DELAY, SLOWEST = 20, 1000  # ms per frame; GIFs count in tens, and programs slow
 SIZE, SMALLEST, BIGGEST = 128, 32, 512  # px
 MAX_AVATAR = 20 * 1024 * 1024  # bytes
 DATA = data_dir() / "petpet"
+PICTURES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp")
 
 jobs = threading.Lock()  # one GIF at a time
 
@@ -125,6 +129,14 @@ def avatar_url(user):
     return default_avatar(uid, user.get("discriminator"))
 
 
+def server_avatar(uid, gid):
+    """None if they have no own picture there."""
+    status, data = fetch_profile(uid, gid) if gid else (0, None)
+    member = data.get("guild_member") if status == 200 and isinstance(data, dict) else None
+    picture = member.get("avatar") if isinstance(member, dict) else None
+    return f"{CDN}/guilds/{gid}/users/{uid}/avatars/{picture}.png?size=2048" if picture else None
+
+
 def save(gif):
     DATA.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
@@ -136,9 +148,14 @@ def save(gif):
     return path
 
 
-def make(uid=None, link=None, size=SIZE, delay=DELAY):
+def read(path):
+    with open(path, "rb") as f:
+        return f.read(MAX_AVATAR)
+
+
+def make(uid=None, link=None, size=SIZE, delay=DELAY, path=None):
     with jobs:
-        if link is None:
+        if link is None and path is None:
             user, status, _ = find_user(uid)
             if not user:
                 return "Failed to fetch user (Discord said {}).".format(status or "nothing")
@@ -146,7 +163,8 @@ def make(uid=None, link=None, size=SIZE, delay=DELAY):
         try:
             from PIL import Image
 
-            with Image.open(io.BytesIO(download(link, timeout=15, limit=MAX_AVATAR))) as im:
+            data = read(path) if path else download(link, timeout=15, limit=MAX_AVATAR)
+            with Image.open(io.BytesIO(data)) as im:
                 im.draft("RGB", (2048, 2048))  # a huge JPEG is read smaller
                 gif = make_gif(im, size, delay)
             path = save(gif)
@@ -161,21 +179,33 @@ def make(uid=None, link=None, size=SIZE, delay=DELAY):
 user_menu(NAME, "make", "Make Petpet GIF", lambda uid, _gid: make(uid))
 
 
-def command(_channel, values):
+def command(channel, values):
     who, link = values.get("user"), str(values.get("url") or "").strip().strip("<>")
-    if bool(who) == bool(link):
-        return "Pick a person or give a picture's address, one of the two."
+    if [bool(who), bool(link), bool(values.get("file"))].count(True) != 1:
+        return "Pick a person, give a picture's address or choose a file, one of the three."
     if link and not re.match(r"https?://", link):
         return "The address has to start with https://"
     size = min(max(int(values.get("size") or SIZE), SMALLEST), BIGGEST)
     delay = min(max(round(int(values.get("delay") or DELAY), -1), DELAY), SLOWEST)
-    return make(who, link or None, size, delay) or "Your GIF is ready."
+    path = None
+    if values.get("file"):
+        paths = file_picker.pick("Choose a picture", ending=PICTURES, about="Pictures")
+        if paths is None:
+            return "Couldn't open a window to pick a file. On Linux it needs a desktop portal, zenity or kdialog."
+        if not paths:
+            return "No picture chosen."
+        path = paths[0]
+    elif who and values.get("server"):
+        link = server_avatar(str(who), (oncord_guilds.channel(channel) or {}).get("guild_id"))
+    return make(who, link or None, size, delay, path) or "Your GIF is ready."
 
 
 def slash_commands():
     options = [
         slash_option("user", "Whose avatar", "person"),
         slash_option("url", "Or the address of a picture"),
+        slash_option("file", "Or a picture on your PC: opens a window to choose it", "switch"),
+        slash_option("server", "Their picture in this server, if they have one", "switch"),
         slash_option("size", f"How many pixels wide, {SMALLEST} to {BIGGEST}", "whole"),
         slash_option("delay", f"Milliseconds for each frame, from {DELAY}; more is slower", "whole"),
     ]

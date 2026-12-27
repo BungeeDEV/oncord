@@ -16,7 +16,7 @@ if ($LASTEXITCODE) { exit $LASTEXITCODE }
 foreach ($name in $needed) { $hidden += "--hidden-import"; $hidden += $name }
 # windows\oncord.py loads these by name (core_module). The rest of core\ would pull in mitmproxy.
 $launcherHidden = @()
-foreach ($name in "launcher", "discord_installs", "updater", "proxy_args", "discord_window") {
+foreach ($name in "launcher", "discord_installs", "updater", "proxy_args", "discord_window", "paths", "files") {
     $launcherHidden += "--hidden-import"; $launcherHidden += $name
 }
 $data = @("--add-data", "core;core", "--add-data", "plugins;plugins", "--add-data", "VERSION;.")

@@ -5,6 +5,8 @@ those. A reconnect sends READY again, so two checks are always MIN_INTERVAL apar
 import threading
 import time
 
+from logs import log
+from logs import what as why
 from oncord_api import api, config, define_settings, hooks, notify, save_config
 
 NAME = "BetterSessions"
@@ -97,7 +99,10 @@ def check():
         known = cfg.get("known")
         new = [s for s in sessions if s["id_hash"] not in known] if isinstance(known, list) else []
         cfg["known"] = sorted(s["id_hash"] for s in sessions)  # forgets the ones that are gone
-        save_config(NAME, learn(cfg, sessions))
+        try:
+            save_config(NAME, learn(cfg, sessions))
+        except OSError as error:  # the next check saves it
+            log.warning("BetterSessions: the devices weren't saved: %s", why(error))
     for s in new:
         ci = s.get("client_info") or {}
         notify(

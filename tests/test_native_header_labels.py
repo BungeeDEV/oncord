@@ -193,7 +193,10 @@ def test_native_header_labels():
         .replace("    cr_swap_name(id, &a1, &a2, a5);\n", ""),
         "label": function(cr, "cr_label"),
     }
-    out = run(code).splitlines()
+    out = run(code)
+    if out is None:
+        return
+    out = out.splitlines()
     labels = "{ZWSP ICON until 21:30/f23f43 she/her}"  # a text strut first (the row's height)
     assert out[0] == f"line{{ Ana {labels} APP time}}", out  # after the name: icons, labels; then tag, time
     assert out[1] == "127", out

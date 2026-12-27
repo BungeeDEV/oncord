@@ -7,9 +7,8 @@ import re
 import threading
 from urllib.parse import parse_qs, urlsplit
 
-import host
 import paths
-from files import write_atomic
+from files import until_written, write_atomic
 
 KEEP = 60  # people per file
 PROFILE = re.compile(r"^/users/(\d+)/profile$")
@@ -56,15 +55,16 @@ class Sections:
                 while len(self.lines) > KEEP:
                     self.lines.popitem(last=False)
             if old != line:
-                self._write()
+                self.write()
 
     def clear(self):
         with self.lock:
             self.lines.clear()
-            self._write()
+            self.write()
+
+    def write(self):
+        until_written(self.path, self._write)
 
     def _write(self):
-        try:
+        with self.lock:
             write_atomic(self.path, "".join(f"{u}\t{g}\t{rest}\n" for (u, g), rest in self.lines.items()))
-        except OSError as e:
-            host.log_line(f"couldn't write {self.path.name}: {e}")

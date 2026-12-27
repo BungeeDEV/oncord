@@ -51,6 +51,41 @@ def write_atomic(path, text):
         raise
 
 
+AGAIN = 1.0  # seconds until a write that failed is tried again, then twice as long each time
+AGAIN_MOST = 60.0
+_again = {}  # path -> the timer of its next try
+_again_lock = threading.Lock()
+
+
+def until_written(path, write, wait=None):
+    """Calls write(), and again later if an OSError stops it, until it works: a program can have the file open for
+    longer than retry() waits. write() gathers what goes in, so a later try writes the newest. False if it has to
+    wait."""
+    first = wait is None
+    wait = wait or AGAIN
+    try:
+        write()
+    except OSError as error:
+        with _again_lock:
+            if path in _again:
+                return False
+            _again[path] = timer = threading.Timer(wait, _try_again, (path, write, min(wait * 2, AGAIN_MOST)))
+            timer.daemon = True
+            timer.start()
+        if first:
+            from logs import log, what  # not at the top: oncord.exe uses this file, and the log is the proxy's
+
+            log.warning("couldn't write %s, trying again: %s", Path(path).name, what(error))
+        return False
+    return True
+
+
+def _try_again(path, write, wait):
+    with _again_lock:
+        _again.pop(path, None)
+    until_written(path, write, wait)
+
+
 class LineFile:
     """ "key<TAB>text" lines in which a later line for a key wins. A change goes to its end, as writing all of it each
     time is slow."""

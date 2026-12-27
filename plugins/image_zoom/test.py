@@ -202,5 +202,6 @@ int main(void) {
 }
 """
 )
-assert run(code).strip() == "ok"
+out = run(code)
+assert out is None or out.strip() == "ok", out
 print("ImageZoom ok")

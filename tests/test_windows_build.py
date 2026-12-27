@@ -3,6 +3,7 @@
 hooks for a second, test Phoenix are only in oncord-test.dll."""
 
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -57,6 +58,17 @@ def test_command_line():
     assert run(CODE, "long", 16383).startswith("fail: the command line is too long")
 
 
+def test_what_the_launcher_loads_by_name():
+    """PyInstaller only packs what it is told about these, so oncord.exe wouldn't start without the rest."""
+    used = set(re.findall(r'core_module\("(\w+)"\)', (ROOT / "windows/oncord.py").read_text(encoding="utf-8")))
+    build = (ROOT / "windows/build.ps1").read_text(encoding="utf-8")
+    listed = re.search(r"foreach \(\$name in ([^)]*)\) \{\s*\$launcherHidden", build)[1]
+    assert used and used <= set(re.findall(r"\w+", listed)), used
+    names = ", ".join(sorted(used))
+    code = f"import sys; sys.path.insert(0, sys.argv[1]); import {names}; assert 'logs' not in sys.modules"
+    subprocess.run([sys.executable, "-c", code, str(ROOT / "core")], check=True)
+
+
 def test_no_test_hooks_in_the_release():
     if shutil.which("make"):
         for arch, cc in (("x86_64", "x86_64-w64-mingw32-gcc"), ("aarch64", "aarch64-w64-mingw32-clang")):
@@ -72,5 +84,6 @@ def test_no_test_hooks_in_the_release():
 
 if __name__ == "__main__":
     test_command_line()
+    test_what_the_launcher_loads_by_name()
     test_no_test_hooks_in_the_release()
     print("windows build ok")

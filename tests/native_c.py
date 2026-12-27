@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Compile a native plugin's C on its own, with stand-ins for Phoenix (tests/test_native_*.py)."""
 
+import os
 import pathlib
 import re
 import shutil
@@ -165,9 +166,22 @@ SANITIZERS = {
 }
 
 
+_told = []
+
+
+def no_compiler():
+    """Says once that the C wasn't tested. GitHub's runs always have a compiler, so without one they fail."""
+    assert not os.environ.get("GITHUB_ACTIONS"), "no C compiler, but GitHub's runs have to test the C too"
+    if not _told:
+        _told.append(True)
+        print("skipped: no C compiler here, so the C part wasn't tested")
+
+
 def run(code, *args, stdin=None, sanitizer=None):
     """Returns stdout, or None without a compiler (or one with that sanitizer)."""
-    if not CC or (sanitizer and not has_sanitizer(sanitizer)):
+    if not CC:
+        return no_compiler()
+    if sanitizer and not has_sanitizer(sanitizer):
         return None
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         c, exe = pathlib.Path(d) / "t.c", pathlib.Path(d) / "t"

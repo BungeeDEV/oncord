@@ -85,6 +85,8 @@ int main(void) {
 }
 """
     )
+    if out is None:
+        return
     assert out.splitlines() == [
         "on: GameController 0 Game activity on",
         "GameActivityToggle off",
@@ -138,6 +140,8 @@ int main(void) {
 }
 """
     )
+    if out is None:
+        return
     assert out.split() == [*"row row small small full full small small row small full".split()], out
     print("GameActivityToggle room ok")
 

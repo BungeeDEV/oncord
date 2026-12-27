@@ -10,7 +10,7 @@ import time
 import host
 import paths
 from discord_data import created_ms  # noqa: F401
-from files import LineFile
+from files import LineFile, until_written
 
 DIR = paths.config_dir()
 KEEP = 5000
@@ -135,6 +135,9 @@ class ChatFile:
             self._whole = True
 
     def write(self):
+        until_written(self.path, self._write)
+
+    def _write(self):
         with lock:
             new = [f"{k}\t{self.lines[k]}\n" for k in self._new if k in self.lines]
             if self._whole or not new or not self._file.add(self.path, new):
@@ -144,7 +147,7 @@ class ChatFile:
                     self._file.write(self.path, every)
                 except OSError:
                     self._whole = True
-                    return
+                    raise
             self._whole = False
             self._new.clear()
 

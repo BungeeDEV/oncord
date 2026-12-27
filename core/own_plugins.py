@@ -468,8 +468,11 @@ def _too_many_crashes():
         settled()
         return True
     if on:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(f"{count + 1} {me}\n", encoding="utf-8")
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(f"{count + 1} {me}\n", encoding="utf-8")
+        except OSError as error:  # they load all the same
+            log.warning("your plugins: this start wasn't noted: %s", what(error))
         atexit.register(settled)
     return False
 

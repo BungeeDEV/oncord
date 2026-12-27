@@ -8,7 +8,7 @@ from typing import NamedTuple
 from urllib.parse import unquote
 
 import paths
-from files import write_atomic
+from files import until_written, write_atomic
 from logs import log, what
 
 # the first character of a line; without one it's a plugin's switch
@@ -202,6 +202,10 @@ _state_turn = {"started": 0, "written": 0}
 
 
 def write_state():
+    until_written(STATE, _write_state)
+
+
+def _write_state():
     """Several threads call this: what one gathered before a newer call began isn't written after it."""
     with _state_lock:
         _state_turn["started"] += 1
@@ -235,6 +239,10 @@ _menu_written = {"text": None}
 
 
 def write_menu():
+    until_written(menu_path(), _write_menu)
+
+
+def _write_menu():
     """Only written when changed: the native side goes by its mtime."""
     lines = []
     for entry in hooks["menu_entries"]():
@@ -264,18 +272,24 @@ def write_menu():
 
 _when_written = {"text": None, "timer": None}
 _when_lock = threading.Lock()
+_when_writing = threading.Lock()  # so a slow write can't put older entries back
 
 
 def write_when_now():
-    """Only written when changed."""
     with _when_lock:
         _when_written["timer"] = None
-    text = "".join("\t".join(clean(str(x)) for x in line) + "\n" for line in hooks["menu_when_lines"]())
-    path = menu_path().with_name(WHEN_FILE)
-    if text == _when_written["text"] and path.exists():
-        return
-    write_atomic(path, text)
-    _when_written["text"] = text
+    until_written(menu_path().with_name(WHEN_FILE), _write_when)
+
+
+def _write_when():
+    """Only written when changed."""
+    with _when_writing:
+        text = "".join("\t".join(clean(str(x)) for x in line) + "\n" for line in hooks["menu_when_lines"]())
+        path = menu_path().with_name(WHEN_FILE)
+        if text == _when_written["text"] and path.exists():
+            return
+        write_atomic(path, text)
+        _when_written["text"] = text
 
 
 def write_when():

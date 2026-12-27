@@ -9,7 +9,7 @@ import time
 
 import oncord_api
 import oncord_guilds
-from files import write_atomic
+from files import until_written, write_atomic
 from oncord_api import Lookups, api, data_dir, define_settings, drop_ours, send_event, user_action, walk
 
 NAME = "OverrideForumDefaults"
@@ -70,11 +70,14 @@ def load():
 ours = load()  # channel id -> {field: the value Phoenix has from us}
 
 
-def save():
+def _save():
     with lock:
         text = json.dumps(ours)
-    FILE.parent.mkdir(parents=True, exist_ok=True)
     write_atomic(FILE, text)
+
+
+def save():
+    until_written(FILE, _save)
 
 
 def wanted(c):

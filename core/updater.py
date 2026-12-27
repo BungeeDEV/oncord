@@ -622,8 +622,9 @@ def _offer(latest):
     except OSError:
         pass
     if hooks["enabled"]() and git_click():
-        DATA.mkdir(parents=True, exist_ok=True)
-        told.write_text(latest, encoding="utf-8")
+        with contextlib.suppress(OSError):
+            DATA.mkdir(parents=True, exist_ok=True)
+            told.write_text(latest, encoding="utf-8")
         how = "Click Update Now on oncord's Updater page, or run oncord update in a terminal."
         hooks["notify"](f"oncord v{latest} is out.", ("Update Now", apply_from_notification), how)
 

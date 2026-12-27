@@ -6,6 +6,7 @@ failed=""
 for t in tests/test_*.py plugins/*/test*.py; do
   if python "$t" > out.txt 2>&1; then
     echo "ok    $t"
+    grep -iE "skipped|no C compiler" out.txt | sed 's/^/      /'
   else
     echo "FAIL  $t"; sed 's/^/      /' out.txt | tail -25
     failed="$failed $t"

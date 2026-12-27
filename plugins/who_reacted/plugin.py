@@ -16,7 +16,7 @@ import urllib.parse
 
 import open_channel
 import paths
-from files import write_atomic
+from files import until_written, write_atomic
 from logs import log
 from oncord_api import api, avatar_url, define_settings, hooks, introduce, known_user, my_id
 
@@ -280,7 +280,8 @@ def lines():
 
 
 def write():
-    write_atomic(FILE, "".join(ln + "\n" for ln in lines()))
+    with lock:
+        write_atomic(FILE, "".join(ln + "\n" for ln in lines()))
 
 
 def keep(msg):
@@ -309,10 +310,7 @@ def _cap_plain(d):
 
 
 def save():
-    try:
-        write()
-    except OSError:
-        pass
+    until_written(FILE, write)
 
 
 def store(mid, emoji, found):

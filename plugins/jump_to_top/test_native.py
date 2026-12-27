@@ -80,7 +80,7 @@ def test_native_jump_to_top_find():
     }
     """
     )
-    assert out.split() == ["-1", "-1", "-1", "-1", "0", "0", "1", "0", "2"], out
+    assert out is None or out.split() == ["-1", "-1", "-1", "-1", "0", "0", "1", "0", "2"], out
 
 
 if __name__ == "__main__":

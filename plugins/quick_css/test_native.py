@@ -402,7 +402,7 @@ def test_gradient_native():
     for sanitizer in (None, "address"):
         out = run(BOXES, sanitizer=sanitizer)
         assert out is None or out.strip() == "ok", out
-    print("gradients native ok" if out else "gradients native: no compiler, skipped")
+        print(f"gradients native{' with the sanitizer' if sanitizer else ''}: {'ok' if out else 'skipped'}")
 
 
 def test_quick_css_native(tmp_path=None):
@@ -413,7 +413,7 @@ def test_quick_css_native(tmp_path=None):
         for sanitizer in (None, "address"):
             out = run(HARNESS + THEME + SRC + MAIN, path, sanitizer=sanitizer)
             assert out is None or out.strip() == "ok", out
-    print("QuickCSS native ok" if out else "QuickCSS native: no compiler, skipped")
+            print(f"QuickCSS native{' with the sanitizer' if sanitizer else ''}: {'ok' if out else 'skipped'}")
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ import time
 
 import oncord_api
 import paths
-from files import write_atomic
+from files import until_written, write_atomic
 from logs import log, what
 from oncord_api import api, block, data_dir, json_body, my_id, send_event, set_json_body, user_action
 
@@ -59,8 +59,18 @@ favs_of = load_favs()  # account id -> an id, or a name
 raised = load()
 
 
+def _save():
+    with lock:
+        write_atomic(FILE, json.dumps(raised))
+
+
 def save():
-    write_atomic(FILE, json.dumps(raised))
+    until_written(FILE, _save)
+
+
+def _save_favs():
+    with lock:
+        write_atomic(FAVS_FILE, json.dumps(favs_of))
 
 
 def account():
@@ -188,9 +198,18 @@ def with_entries(top, entries):
     return out
 
 
+shown = {"account": None}  # whose favourites Phoenix gets
+
+
+def _write_native():
+    with lock:
+        keys = [key.split("::")[0] for key in favs_of.get(shown["account"], [])]  # without a skin tone
+        write_atomic(NATIVE_FILE, "".join(key + "\n" for key in keys if key and "\n" not in key))
+
+
 def write_native(me):
-    keys = [key.split("::")[0] for key in favs_of.get(me, [])]  # without a skin tone
-    write_atomic(NATIVE_FILE, "".join(key + "\n" for key in keys if key and "\n" not in key))
+    shown["account"] = me
+    until_written(NATIVE_FILE, _write_native)
 
 
 def learn(blob, whole):
@@ -203,7 +222,7 @@ def learn(blob, whole):
     with lock:
         if favs_of.get(me) != favs:
             favs_of[me] = favs
-            write_atomic(FAVS_FILE, json.dumps(favs_of))
+            until_written(FAVS_FILE, _save_favs)
             write_native(me)
 
 

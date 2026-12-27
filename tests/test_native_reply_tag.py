@@ -90,7 +90,10 @@ def test_hook():
     hook = cr[cr.index("typedef void *(*cr_reply_fn)") : cr.index("static int cr_hook_previews")]
     head = cr[cr.index("#define CR_H_TAG") : cr.index("__attribute__((unused)) static int cr_hook_head")]
     plugin = (ROOT / "plugins/no_server_tags/native.c").read_text(encoding="utf-8")
-    out = run(HARNESS % {"hook": args + hook + head, "hide": function(plugin, "nst_hide")}).splitlines()
+    out = run(HARNESS % {"hook": args + hook + head, "hide": function(plugin, "nst_hide")})
+    if out is None:
+        return
+    out = out.splitlines()
     assert out[:6] == ["tag 5", "tag 5", "none 5", "none 5", "tag 5", "none 5"], out
     assert out[6:] == ["none 2", "tag 2", "none 1", "none 0", "tag 1"], out
 

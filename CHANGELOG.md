@@ -7,6 +7,7 @@ edit that file, then run the script.
 ## [v0.2.6](https://github.com/orqz/oncord/releases/tag/v0.2.6)
 
 - Fixed Discord losing connection randomly.
+- Messages load again after your internet was gone.
 - oncord stays on after Discord updates, even on slow PCs.
 - oncord is now more optimized!
 - New Plugins: ImageZoom, DirectFileDownload, StreamerModeOnStream, NoOnboardingDelay and NoF1.
@@ -14,7 +15,14 @@ edit that file, then run the script.
 - SpotifyControls: volume slider, right click to copy a link.
 - TypingIndicator: now shows the pictures of who is typing.
 - PermissionsViewer: now shows every role in a window, and /permissions for channels.
+- AutoDNDWhilePlaying: new setting to choose which games and apps count (thanks wdg).
+- RoleColorEverywhere: can colour the text of messages too.
+- PreviewMessage: can show files you haven't sent yet.
+- petpet: use your own files and server pictures.
 - Linux: install with a double click, no Python or terminal.
+- NoMosaic: every picture opens large again when you click it.
+- PlatformIndicators: server tags and badges are level with the name again (thanks wdg).
+- New button on the Plugins page: copy your plugins list for bug reports (thanks Monari).
 - Fixed double click editing the wrong message.
 - a LOT of small fixes :3
 

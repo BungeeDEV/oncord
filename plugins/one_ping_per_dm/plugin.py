@@ -39,6 +39,7 @@ SETTINGS = define_settings(
 
 DM, GROUP_DM = 1, 3
 ACK = re.compile(r"^/channels/([^/]+)/messages/([^/]+)/ack$")
+KEEP = 200  # messages made quiet, per DM
 
 types = {}  # for DMs
 newest = {}  # DM id -> newest message id
@@ -130,6 +131,8 @@ def on_message(msg):
         return False
     if s.allowEveryone and msg.get("mention_everyone"):
         return False
-    quiet.setdefault(cid, []).append(dict(msg))
+    waiting = quiet.setdefault(cid, [])
+    waiting.append(dict(msg))
+    del waiting[:-KEEP]  # else a busy group that you never open fills the memory
     msg["flags"] = flags | SUPPRESS_NOTIFICATIONS
     return True

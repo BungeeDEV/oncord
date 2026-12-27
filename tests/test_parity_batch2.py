@@ -80,6 +80,10 @@ def test_parity_batch2():
     m = msg(40, "c1", guild_id="g")
     dispatch("MESSAGE_CREATE", m)
     assert m["flags"] == 0
+    for i in range(1000, 1300):  # a DM that is never opened: only the newest are kept
+        dispatch("MESSAGE_CREATE", msg(i, "d9"))
+    kept = P["OnePingPerDM"].quiet["d9"]
+    assert len(kept) == 200 and kept[-1]["id"] == "1299", len(kept)
     print("OnePingPerDM ok")
 
     # PauseInvitesForever

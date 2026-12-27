@@ -19,6 +19,7 @@
 // native-message-logger-active gets this Phoenix's pid once the hooks are in, 0 if they couldn't.
 
 #include "../../preload/native/chat_rows.h"
+#include "../../preload/native/run_colour.h"
 #include "native.addr.h"
 
 #define MLOG_NAME "MessageLogger"
@@ -185,10 +186,6 @@ static void mlog_darken(float c[4]) {
     c[2] = l;
 }
 
-typedef void *(*mlog_color_fn)(float *out, const void *theme, const void *flags, const float *inherited,
-    const uint8_t *style);
-static mlog_color_fn mlog_orig_color;
-
 static void *mlog_color(float *out, const void *theme, const void *flags, const float *inherited,
     const uint8_t *style) {
     uint32_t tag, rgb;
@@ -196,11 +193,11 @@ static void *mlog_color(float *out, const void *theme, const void *flags, const 
     memcpy(&rgb, style + MLOG_S_RGB, 4);
     uint32_t mark = rgb & 0xff000000u;
     if (!(tag & 1) || (mark != MLOG_MARK_RED && mark != MLOG_MARK_OLD && mark != MLOG_MARK_OLD_RED))
-        return CALL_OUT(mlog_orig_color, out, theme, flags, inherited, style);
+        return CALL_OUT(rc_orig, out, theme, flags, inherited, style);
     _Alignas(16) uint8_t plain[MLOG_STYLE];
     memcpy(plain, style, sizeof plain);
     memset(plain + MLOG_S_TAG, 0, 4);
-    void *r = CALL_OUT(mlog_orig_color, out, theme, flags, inherited, plain);
+    void *r = CALL_OUT(rc_orig, out, theme, flags, inherited, plain);
     if (mark != MLOG_MARK_OLD) {
         float a = out[3];
         cr_hsla(MLOG_RED << 8 | 0xff, out);
@@ -302,14 +299,6 @@ __asm__(".text\n.p2align 2\n.private_extern _oncord_mlog_prep_stub\n_oncord_mlog
         "    blr x16\n    add sp, sp, #0x30\n    str x0, [sp, #0x10]\n    bl _oncord_mlog_leave\n"
         "    ldr x0, [sp, #0x10]\n    ldp x29, x30, [sp], #0x70\n    ret\n    .cfi_endproc\n");
 void oncord_mlog_prep_stub(void);
-// color(out: x8, theme: x0, flags: x1, inherited: x2, style: x3)
-__attribute__((used, visibility("hidden"))) void *oncord_mlog_color(float *out, const void *theme,
-    const void *flags, const float *inherited, const uint8_t *style) {
-    return mlog_color(out, theme, flags, inherited, style);
-}
-__asm__(".text\n.p2align 2\n.private_extern _oncord_mlog_color_stub\n_oncord_mlog_color_stub:\n"
-        "    mov x4, x3\n    mov x3, x2\n    mov x2, x1\n    mov x1, x0\n    mov x0, x8\n    b _oncord_mlog_color\n");
-void oncord_mlog_color_stub(void);
 // group(group: x0, ...) and folded(self: x0, props: x1, ...), out in x8: look at the group, then go
 // on with everything as it was
 __attribute__((used, visibility("hidden"))) void *oncord_mlog_orig_group, *oncord_mlog_orig_folded;
@@ -350,7 +339,6 @@ void oncord_mlog_label_stub(void);
 #define MLOG_FOLDED_DETOUR ((void *)oncord_mlog_folded_stub)
 #define MLOG_LABEL_DETOUR ((void *)oncord_mlog_label_stub)
 #define MLOG_PREP_DETOUR ((void *)oncord_mlog_prep_stub)
-#define MLOG_COLOR_DETOUR ((void *)oncord_mlog_color_stub)
 #else
 // prep(out, message, ...): 15 words on Windows, its float among those on the stack; on Linux 14
 // words and the float in xmm0
@@ -394,7 +382,6 @@ static void *mlog_label(void *out, uint32_t kind, uint64_t count, void *authors,
 #define MLOG_FOLDED_DETOUR ((void *)mlog_folded)
 #define MLOG_LABEL_DETOUR ((void *)mlog_label)
 #define MLOG_PREP_DETOUR ((void *)mlog_prep)
-#define MLOG_COLOR_DETOUR ((void *)mlog_color)
 #endif
 
 static void mlog_say_active(int pid) {
@@ -439,8 +426,8 @@ static void mlog_install(const struct native_build *b) {
     if (!mlog_rows) fprintf(stderr, "[oncord] " MLOG_NAME ": couldn't hook the rows, no red background\n");
     mlog_install_fold(b);
     // the last one makes the marks, so it only goes in when the others did
-    mlog_orig_color = (mlog_color_fn)native_hook(b, MLOG_COLOR, MLOG_COLOR_DETOUR);
-    mlog_orig_push = mlog_orig_color ? (mlog_push_fn)native_hook(b, MLOG_PUSH, (void *)mlog_push) : NULL;
+    rc_log_cb = mlog_color;
+    mlog_orig_push = !rc_hook(b, MLOG_COLOR) ? (mlog_push_fn)native_hook(b, MLOG_PUSH, (void *)mlog_push) : NULL;
     void *prep = mlog_orig_push ? native_hook(b, MLOG_PREP, MLOG_PREP_DETOUR) : NULL;
 #if NATIVE_MAC
     oncord_mlog_orig_prep = RAW(prep);   // the stub calls it with a plain blr

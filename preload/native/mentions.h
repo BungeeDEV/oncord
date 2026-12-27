@@ -101,9 +101,17 @@ static int mn_recolour(uint8_t *style, uint32_t rgb) {
     return 1;
 }
 
+// RoleColorEverywhere, asked once for each paragraph: `style` is a copy of what the whole paragraph starts with.
+static int (*mn_paragraph_cb)(uint8_t *style);
+
 static void *mn_walk_hook(MN_PARAMS) {
     const uintptr_t *before = *mn_resolver();
+    _Alignas(16) uint8_t copy[MN_STYLE];
     *mn_resolver() = (const uintptr_t *)a0;
+    if (mn_paragraph_cb && !before && a3) {
+        memcpy(copy, a3, MN_STYLE);
+        if (mn_paragraph_cb(copy)) a3 = copy;
+    }
     void *r = mn_orig_walk(MN_PASS);
     *mn_resolver() = before;
     return r;

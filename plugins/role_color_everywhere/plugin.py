@@ -54,6 +54,12 @@ SETTINGS = define_settings(
             "description": "Colours the list of who voted",
             "default": True,
         },
+        "messages": {
+            "type": "bool",
+            "label": "Text of messages",
+            "description": "Colours what people write in a server, after a restart",
+            "default": False,
+        },
     },
 )
 

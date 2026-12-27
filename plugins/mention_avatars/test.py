@@ -25,11 +25,14 @@ for osname, tables in p["os"].items():
     # the call sites are only needed on Windows (native.addr.h, MA_PREP)
     assert set(t.get("data", {})) == ({"MA_D_SITE1", "MA_D_SITE2"} if osname == "windows" else set()), osname
 # the walk and run rows are RoleColorEverywhere's (mentions.h hooks them once for both)
-rce = check_native.native_plugins()["role_color_everywhere"]
+rce, text = check_native.native_plugins()["role_color_everywhere"]["all"]
 for osname in ("linux", "windows", "mac"):
     a, b = p["os"][osname]["2.0.101989"], rce["os"][osname]["2.0.101989"]
     assert a["fn"]["MA_WALK"] == b["fn"]["RCE_WALK"] and a["fn"]["MA_RUN"] == b["fn"]["RCE_RUN"], osname
     assert a["start"]["MA_WALK"] == b["start"]["RCE_WALK"] and a["start"]["MA_RUN"] == b["start"]["RCE_RUN"]
+    for version, table in text["os"][osname].items():  # message_text.h hooks this one once for both
+        for part in ("fn", "start"):
+            assert table[part]["RCT_PREP"] == p["os"][osname][version][part]["MA_PREP"], (osname, version)
 
 ma = P["MentionAvatars"]
 tmp = pathlib.Path(tempfile.mkdtemp())

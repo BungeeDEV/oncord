@@ -22,12 +22,13 @@ enum {
     ME_SERVER,
     ME_ROLE,
     ME_GROUP,
+    ME_CHANNEL,
     ME_BUTTON,                    // not menus: a button on a message, and what runs when the mouse
     ME_HOVER,                     // rests on one (message_bar.h)
     ME_KINDS
 };
 static const char *const ME_KIND[ME_KINDS] = {"message", "picture", "emoji", "text", "user", "server", "role", "group",
-    "button", "hover"};
+    "channel", "button", "hover"};
 
 #define ME_MAX 224
 #define ME_SLOTS 224

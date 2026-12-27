@@ -7,10 +7,15 @@
 // PMSG_TEXT       its two loads of the text's pointer and length (+0x38, +0x40), or macOS' one
 // PMSG_CHANNEL_AT its load of the pane's channel: Option<Id> at +0, a tag and the id
 // PMSG_EDITOR     composer.h's
+// PMSG_FILES      push(&Vec<u64>, first, end): adds the number of each file waiting in the chat bar. Drawing the bar
+//                 calls it with a list in the pane, which it empties first. PMSG_FILE_AT: its loop, with the size of a
+//                 file (0x418) and where its number is (0x400)
+// PMSG_SOURCE_AT  what draws one file asks if it is a spoiler (+0x3ac) and where its bytes are: +0x3b8 is 1 for a file on disk, else 0; +0x3c0 has an
+//                 Arc of the path or the bytes, both with {capacity, pointer, length} at +0x10
 #include "../../preload/native/chat_bar.h"
 
-enum { PMSG_READ = CB_NFN, PMSG_NFN, PMSG_WAIT = PMSG_NFN };
-enum { PMSG_TYPE, PMSG_EDITOR, PMSG_PANE_TYPE, PMSG_TEXT, PMSG_CHANNEL_AT, PMSG_NDATA };
+enum { PMSG_READ = CB_NFN, PMSG_NFN, PMSG_WAIT = PMSG_NFN, PMSG_FILES };
+enum { PMSG_TYPE, PMSG_EDITOR, PMSG_PANE_TYPE, PMSG_TEXT, PMSG_CHANNEL_AT, PMSG_NDATA, PMSG_FILE_AT = PMSG_NDATA, PMSG_SOURCE_AT };
 
 static const struct native_build PMSG_BUILDS[] = {
 #if NATIVE_LINUX
@@ -24,10 +29,12 @@ static const struct native_build PMSG_BUILDS[] = {
         [CB_BOUNDS]   = {0x16710966, 0x11, 0xcf78b0b8b3963f8a},   // movups [r12 + 0x2c08], xmm0; mov [r12 + 0x2c18], r10
         [PMSG_READ]   = {0x16638d70, 0x40, 0x631ec2ac95866995},
         [PMSG_WAIT]   = {0x189ef94a, 0x40, 0x7f5fe6232d446847},
+        [PMSG_FILES]  = {0xcf2507e, 0x2c, 0x8969222128621a97},
      },
      .start = {
         [CB_PART]     = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x81, 0xec, 0x38, 0x0c, 0x00, 0x00),   // push rbp, r15, r14, r13, r12, rbx; sub rsp, 0xc38
         [PMSG_WAIT]     = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x53, 0x48, 0x83, 0xec, 0x18, 0x48, 0x89, 0xf3, 0x49, 0x89, 0xfe),   // push rbp; push r15; push r14; push rbx; sub rsp, 0x18; mov rbx, rsi; mov r14, rdi
+        [PMSG_FILES]  = START(0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x53, 0x50, 0x49, 0x89, 0xd4, 0x49, 0x89, 0xf6),   // push r15, r14, r12, rbx, rax; mov r12, rdx; mov r14, rsi
      },
      .data = {
         [PMSG_TYPE]   = {0x175eb80, 0x10, 0x9f569b6385b0bd7b},   // TypeId of RichTextState
@@ -35,6 +42,8 @@ static const struct native_build PMSG_BUILDS[] = {
         [PMSG_PANE_TYPE] = {0x174df70, 0x10, 0xbbc09f99db8c3f2a},   // TypeId of ChatPaneView
         [PMSG_TEXT]   = {0xea534c0, 0x8, 0x19203d979afe5e45},   // mov r12, [r13 + 0x38]; mov r13, [r13 + 0x40]
         [PMSG_CHANNEL_AT] = {0xea53533, 0x7, 0x9bbb841f3bc36391},   // mov r12, [rax]; mov rbx, [rax + 8]
+        [PMSG_FILE_AT] = {0xcf250b0, 0x3a, 0xc4afd73ac06a000c},   // mov rax, [rbx + 0x10] .. add r14, 0x400 .. add r14, 0x418
+        [PMSG_SOURCE_AT] = {0xea13ad4, 0x8, 0x80ccc176bb0bc3a3},   // cmp dword [r14 + 0x3b8], 1
      }},
     {"2.0.102170",
      .fn = {
@@ -46,10 +55,12 @@ static const struct native_build PMSG_BUILDS[] = {
         [CB_BOUNDS]   = {0x16710ca6, 0x11, 0xcf78b0b8b3963f8a},   // movups [r12 + 0x2c08], xmm0; mov [r12 + 0x2c18], r10
         [PMSG_READ]   = {0x166390b0, 0x40, 0x631ec2ac95866995},
         [PMSG_WAIT]   = {0x189efe6a, 0x40, 0x8606e28c191b5e47},
+        [PMSG_FILES]  = {0xcf253be, 0x2c, 0x8969222128621a97},
      },
      .start = {
         [CB_PART]     = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x81, 0xec, 0x38, 0x0c, 0x00, 0x00),   // push rbp, r15, r14, r13, r12, rbx; sub rsp, 0xc38
         [PMSG_WAIT]     = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x53, 0x48, 0x83, 0xec, 0x18, 0x48, 0x89, 0xf3, 0x49, 0x89, 0xfe),   // push rbp; push r15; push r14; push rbx; sub rsp, 0x18; mov rbx, rsi; mov r14, rdi
+        [PMSG_FILES]  = START(0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x53, 0x50, 0x49, 0x89, 0xd4, 0x49, 0x89, 0xf6),   // push r15, r14, r12, rbx, rax; mov r12, rdx; mov r14, rsi
      },
      .data = {
         [PMSG_TYPE]   = {0x175ec80, 0x10, 0x9f569b6385b0bd7b},   // TypeId of RichTextState
@@ -57,6 +68,8 @@ static const struct native_build PMSG_BUILDS[] = {
         [PMSG_PANE_TYPE] = {0x174e070, 0x10, 0xbbc09f99db8c3f2a},   // TypeId of ChatPaneView
         [PMSG_TEXT]   = {0xea53800, 0x8, 0x19203d979afe5e45},   // mov r12, [r13 + 0x38]; mov r13, [r13 + 0x40]
         [PMSG_CHANNEL_AT] = {0xea53873, 0x7, 0x9bbb841f3bc36391},   // mov r12, [rax]; mov rbx, [rax + 8]
+        [PMSG_FILE_AT] = {0xcf253f0, 0x3a, 0xc4afd73ac06a000c},   // mov rax, [rbx + 0x10] .. add r14, 0x400 .. add r14, 0x418
+        [PMSG_SOURCE_AT] = {0xea13e14, 0x8, 0x80ccc176bb0bc3a3},   // cmp dword [r14 + 0x3b8], 1
      }},
     {"2.0.102204",
      .fn = {
@@ -68,10 +81,12 @@ static const struct native_build PMSG_BUILDS[] = {
         [CB_BOUNDS]   = {0x1671a2e6, 0x11, 0xcf78b0b8b3963f8a},   // movups [r12 + 0x2c08], xmm0; mov [r12 + 0x2c18], r10
         [PMSG_READ]   = {0x166426f0, 0x40, 0x631ec2ac95866995},
         [PMSG_WAIT]   = {0x189f94aa, 0x40, 0xad12dfb8e3576917},
+        [PMSG_FILES]  = {0xcf2737e, 0x2c, 0x8969222128621a97},
      },
      .start = {
         [CB_PART]     = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x81, 0xec, 0x38, 0x0c, 0x00, 0x00),   // push rbp, r15, r14, r13, r12, rbx; sub rsp, 0xc38
         [PMSG_WAIT]     = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x53, 0x48, 0x83, 0xec, 0x18, 0x48, 0x89, 0xf3, 0x49, 0x89, 0xfe),   // push rbp; push r15; push r14; push rbx; sub rsp, 0x18; mov rbx, rsi; mov r14, rdi
+        [PMSG_FILES]  = START(0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x53, 0x50, 0x49, 0x89, 0xd4, 0x49, 0x89, 0xf6),   // push r15, r14, r12, rbx, rax; mov r12, rdx; mov r14, rsi
      },
      .data = {
         [PMSG_TYPE]   = {0x175f480, 0x10, 0x9f569b6385b0bd7b},   // TypeId of RichTextState
@@ -79,6 +94,8 @@ static const struct native_build PMSG_BUILDS[] = {
         [PMSG_PANE_TYPE] = {0x174e870, 0x10, 0xbbc09f99db8c3f2a},   // TypeId of ChatPaneView
         [PMSG_TEXT]   = {0xea557c0, 0x8, 0x19203d979afe5e45},   // mov r12, [r13 + 0x38]; mov r13, [r13 + 0x40]
         [PMSG_CHANNEL_AT] = {0xea55833, 0x7, 0x9bbb841f3bc36391},   // mov r12, [rax]; mov rbx, [rax + 8]
+        [PMSG_FILE_AT] = {0xcf273b0, 0x3a, 0xc4afd73ac06a000c},   // mov rax, [rbx + 0x10] .. add r14, 0x400 .. add r14, 0x418
+        [PMSG_SOURCE_AT] = {0xea15dd4, 0x8, 0x80ccc176bb0bc3a3},   // cmp dword [r14 + 0x3b8], 1
      }},
 #elif NATIVE_WINDOWS
     {"2.0.101989",
@@ -90,9 +107,11 @@ static const struct native_build PMSG_BUILDS[] = {
         [CB_FOCUS]    = {0xb974fb0, 0x40, 0xb59a3dcf3d7923a2},
         [CB_BOUNDS]   = {0xb9901b2, 0xf, 0x80f3ac0d22b99f94},   // movups [r13 + 0x2c08], xmm0; mov [r13 + 0x2c18], rsi
         [PMSG_READ]   = {0xb8ed1a0, 0x40, 0x19fa3910999e4f81},
+        [PMSG_FILES]  = {0x2c80613, 0x2d, 0x24f69c6468b7aba8},
      },
      .start = {
         [CB_PART]     = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x81, 0xec, 0xb8, 0x0c, 0x00, 0x00),   // push rbp, r15, r14, r13, r12, rsi, rdi, rbx; sub rsp, 0xcb8
+        [PMSG_FILES]  = START(0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x28, 0x4d, 0x89, 0xc6, 0x48, 0x89, 0xd7),   // push r14, rsi, rdi, rbx; sub rsp, 0x28; mov r14, r8; mov rdi, rdx
      },
      .data = {
         [PMSG_TYPE]   = {0x1414ce00, 0x10, 0xad8c5411a9f176c3},
@@ -100,6 +119,8 @@ static const struct native_build PMSG_BUILDS[] = {
         [PMSG_PANE_TYPE] = {0x14368b60, 0x10, 0xbbc09f99db8c3f2a},
         [PMSG_TEXT]   = {0x617ec56, 0x8, 0xc72893843561f6ed},   // mov r13, [rdi + 0x38]; mov rdi, [rdi + 0x40]
         [PMSG_CHANNEL_AT] = {0x617eccd, 0x7, 0x5c8d2d61aceefe61},   // mov r13, [r15]; mov rbx, [r15 + 8]
+        [PMSG_FILE_AT] = {0x2c80645, 0x38, 0x42e9cc138ca557c6},   // mov rax, [rsi + 0x10] .. add rdi, 0x400 .. add rdi, 0x418
+        [PMSG_SOURCE_AT] = {0x612dad1, 0x8, 0x80ccc176bb0bc3a3},   // cmp dword [r14 + 0x3b8], 1
      }},
     {"2.0.102170",
      .fn = {
@@ -110,9 +131,11 @@ static const struct native_build PMSG_BUILDS[] = {
         [CB_FOCUS]    = {0xb974fb0, 0x40, 0xb59a3dcf3d7923a2},
         [CB_BOUNDS]   = {0xb9901b2, 0xf, 0x80f3ac0d22b99f94},   // movups [r13 + 0x2c08], xmm0; mov [r13 + 0x2c18], rsi
         [PMSG_READ]   = {0xb8ed1a0, 0x40, 0x19fa3910999e4f81},
+        [PMSG_FILES]  = {0x2c80613, 0x2d, 0x24f69c6468b7aba8},
      },
      .start = {
         [CB_PART]     = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x81, 0xec, 0xb8, 0x0c, 0x00, 0x00),   // push rbp, r15, r14, r13, r12, rsi, rdi, rbx; sub rsp, 0xcb8
+        [PMSG_FILES]  = START(0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x28, 0x4d, 0x89, 0xc6, 0x48, 0x89, 0xd7),   // push r14, rsi, rdi, rbx; sub rsp, 0x28; mov r14, r8; mov rdi, rdx
      },
      .data = {
         [PMSG_TYPE]   = {0x14151e10, 0x10, 0xad8c5411a9f176c3},
@@ -120,6 +143,8 @@ static const struct native_build PMSG_BUILDS[] = {
         [PMSG_PANE_TYPE] = {0x1436db70, 0x10, 0xbbc09f99db8c3f2a},
         [PMSG_TEXT]   = {0x617ec56, 0x8, 0xc72893843561f6ed},   // mov r13, [rdi + 0x38]; mov rdi, [rdi + 0x40]
         [PMSG_CHANNEL_AT] = {0x617eccd, 0x7, 0x5c8d2d61aceefe61},   // mov r13, [r15]; mov rbx, [r15 + 8]
+        [PMSG_FILE_AT] = {0x2c80645, 0x38, 0x42e9cc138ca557c6},   // mov rax, [rsi + 0x10] .. add rdi, 0x400 .. add rdi, 0x418
+        [PMSG_SOURCE_AT] = {0x612dad1, 0x8, 0x80ccc176bb0bc3a3},   // cmp dword [r14 + 0x3b8], 1
      }},
 #elif NATIVE_MAC
     {"2.0.101989",
@@ -131,9 +156,11 @@ static const struct native_build PMSG_BUILDS[] = {
         [CB_FOCUS]    = {0x10aa1305c, 0x40, 0x7d875ab426070033},
         [CB_BOUNDS]   = {0x10aa1d010, 0xc, 0x28715139d7364f73},   // mov w12, #0x2c08; str q0, [x20, x12]; str x15, [x20, #0x2c18]
         [PMSG_READ]   = {0x10ab1a24c, 0x40, 0x94dc3cc26121654b},
+        [PMSG_FILES]  = {0x10210a1b0, 0x3c, 0xba911c74bb79fa11},
      },
      .start = {
         [CB_PART]     = START(A64(0xa9ba6ffc), A64(0xa90167fa), A64(0xa9025ff8), A64(0xa90357f6)),   // stp x28, x27, [sp, #-0x60]!; stp x26, x25 / x24, x23 / x22, x21
+        [PMSG_FILES]  = START(A64(0xa9bd57f6), A64(0xa9014ff4), A64(0xa9027bfd), A64(0x910083fd)),   // stp x22, x21, [sp, #-0x30]!; stp x20, x19; stp x29, x30; add x29, sp, #0x20
      },
      .data = {
         [PMSG_TYPE]   = {0x1109ecfd0, 0x10, 0xad8c5411a9f176c3},
@@ -141,6 +168,8 @@ static const struct native_build PMSG_BUILDS[] = {
         [PMSG_PANE_TYPE] = {0x110cb4190, 0x10, 0xbbc09f99db8c3f2a},
         [PMSG_TEXT]   = {0x103c9638c, 0x4, 0x33390b3b21178b31},   // ldp x25, x24, [x24, #0x38]
         [PMSG_CHANNEL_AT] = {0x103c963d0, 0x4, 0x8d9f037945e21a9e},   // ldp x26, x25, [x21]
+        [PMSG_FILE_AT] = {0x10210a1f0, 0x40, 0xd11121d7b9e19105},   // ldr x8, [x19, #0x10] .. add x10, x21, #0x400 .. add x10, x10, #0x418
+        [PMSG_SOURCE_AT] = {0x103c638bc, 0x4, 0xf4948ec33f2c95c6},   // ldr x8, [x24, #0x3b8]
      }},
     {"2.0.102170",
      .fn = {
@@ -151,9 +180,11 @@ static const struct native_build PMSG_BUILDS[] = {
         [CB_FOCUS]    = {0x10aa1305c, 0x40, 0x7d875ab426070033},
         [CB_BOUNDS]   = {0x10aa1d010, 0xc, 0x28715139d7364f73},   // mov w12, #0x2c08; str q0, [x20, x12]; str x15, [x20, #0x2c18]
         [PMSG_READ]   = {0x10ab1a24c, 0x40, 0x94dc3cc26121654b},
+        [PMSG_FILES]  = {0x10210a1b0, 0x3c, 0xba911c74bb79fa11},
      },
      .start = {
         [CB_PART]     = START(A64(0xa9ba6ffc), A64(0xa90167fa), A64(0xa9025ff8), A64(0xa90357f6)),   // stp x28, x27, [sp, #-0x60]!; stp x26, x25 / x24, x23 / x22, x21
+        [PMSG_FILES]  = START(A64(0xa9bd57f6), A64(0xa9014ff4), A64(0xa9027bfd), A64(0x910083fd)),   // stp x22, x21, [sp, #-0x30]!; stp x20, x19; stp x29, x30; add x29, sp, #0x20
      },
      .data = {
         [PMSG_TYPE]   = {0x1109edbe0, 0x10, 0xad8c5411a9f176c3},
@@ -161,6 +192,8 @@ static const struct native_build PMSG_BUILDS[] = {
         [PMSG_PANE_TYPE] = {0x110cb4da0, 0x10, 0xbbc09f99db8c3f2a},
         [PMSG_TEXT]   = {0x103c9638c, 0x4, 0x33390b3b21178b31},   // ldp x25, x24, [x24, #0x38]
         [PMSG_CHANNEL_AT] = {0x103c963d0, 0x4, 0x8d9f037945e21a9e},   // ldp x26, x25, [x21]
+        [PMSG_FILE_AT] = {0x10210a1f0, 0x40, 0xd11121d7b9e19105},   // ldr x8, [x19, #0x10] .. add x10, x21, #0x400 .. add x10, x10, #0x418
+        [PMSG_SOURCE_AT] = {0x103c638bc, 0x4, 0xf4948ec33f2c95c6},   // ldr x8, [x24, #0x3b8]
      }},
 #endif
     {0},

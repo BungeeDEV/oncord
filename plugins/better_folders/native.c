@@ -175,6 +175,11 @@ typedef void (*bar_settle_fn)(uint32_t window_lo, uint32_t window_hi, void *app,
 typedef void (*bar_stop_fn)(void *closure, const void *event, void *window, void *app);
 
 static int bar_wide;
+#define BAR_SLIDE_MS 160
+static struct {
+    float part, from;                // how much of the bar shows, 0 to 1
+    long long since;                 // 0: at rest
+} bar_slide;
 static int bar_pointed;              // the pointer was on it when the left button went down
 static const void *bar_density_key;
 static bar_motion_fn bar_orig_motion;
@@ -196,9 +201,9 @@ static float bar_one_width(void) {
 __attribute__((noinline)) static float bar_width(void) {
     uint64_t back = (uint64_t)((uintptr_t)RAW(__builtin_return_address(0)) - base);
     float w = bar_one_width();
-    if (bar_wide)
+    if (bar_slide.part > 0)
         for (int i = BF_WIDE1; i <= BF_WIDE6; i++)
-            if (bf_b->fn[i].addr == back) return 2 * w;
+            if (bf_b->fn[i].addr == back) return bar_slide.part < 1 ? w + (float)(int)(w * bar_slide.part) : 2 * w;
     return w;
 }
 
@@ -329,6 +334,24 @@ static void bar_redraw(void) {
     for (size_t i = 0; i < bar_views.n; i++) rd_notify(bar_views.app, bar_views.id[i][0], bar_views.id[i][1]);
 }
 
+static void bar_step(void) {
+    float t = (float)(oncord_now_ms() - bar_slide.since) / BAR_SLIDE_MS, to = (float)bar_wide;
+    if (t < 0 || t > 1) t = 1;
+    float left = (1 - t) * (1 - t) * (1 - t);   // quick at first
+    bar_slide.part = to + (bar_slide.from - to) * left;
+    if (t >= 1 || rd_after(8, bar_step)) bar_slide.part = to, bar_slide.since = 0;
+    bar_redraw();
+}
+
+// The window was measured before this: once more, with the room.
+static void bar_set(int open, int slide) {
+    bar_wide = open, bar_pointed = 0;
+    bar_slide.from = bar_slide.part, bar_slide.since = oncord_now_ms();
+    if (slide && !rd_after(1, bar_step)) return;
+    bar_slide.part = (float)open, bar_slide.since = 0;
+    rd_after(1, bar_redraw);
+}
+
 static void bar_measure(uint8_t *rail, void **cx) {
     ((bar_reload_fn)NATIVE_AT(bf_b, BF_RELOAD))(rail, cx);
     const uint8_t *tiles, *folders;
@@ -379,19 +402,18 @@ static void bar_beside(void *out, uint8_t *rail, void *window, void **cx) {
     int open = 0;
     memcpy(&ntiles, rail + RAIL_ITEMS_AT + 8, 8);
     for (uint64_t i = 0; rl_bar.folded && i < ntiles && !open; i++) open = bar_is_open(rail, i);
-    if (open != bar_wide) {   // the window was measured before this: once more, with the room
-        bar_wide = open, bar_pointed = 0;
-        bar_find_views(window, cx);
-        rd_after(1, bar_redraw);
-    }
-    if (!open) return;
+    static int drawn;
+    if (open != bar_wide || bar_slide.since) bar_find_views(window, cx);
+    if (open != bar_wide) bar_set(open, drawn && bf_on("sidebarAnim"));
+    drawn = 1;
+    if (!open && !bar_slide.since) return;
     bx_box row, bar, list;
     bx_any any;
     uint8_t *rs = bx_row(row, 0), *bs = bx_new(bar), *ls = bx_column(list, 4);
     if (!rs || !bs || !ls) return;
     float w = bar_one_width();
     bar_full_height(rs), bar_full_height(bs);
-    bx_len(bs, BX_SIZE, w), bx_len(ls, BX_SIZE, w);
+    bx_len(bs, BX_SIZE, bar_slide.since ? (float)(int)(w * bar_slide.part) : w), bx_len(ls, BX_SIZE, w);
     bx_side(ls, BX_PADDING, BX_BOTTOM, 28);   // the list reaches a little behind the user panel
     bs[BAR_OVERFLOW] = BAR_HIDDEN, bs[BAR_OVERFLOW + 1] = BAR_SCROLL;
     uint8_t *inter = *(uint8_t **)(bar + 8);

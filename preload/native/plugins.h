@@ -86,6 +86,7 @@ struct native_plugin {
     void (*install)(const struct native_build *b);
     struct native_plugin *prev;
     const struct native_build *b;
+    const char *setting;                 // a switch of the plugin, off at first: without it nothing is checked or installed
 };
 
 // Registers a plugin, at the end of its native.c. Each links to the one before it:
@@ -93,7 +94,10 @@ struct native_plugin {
 //     #undef NATIVE_PLUGINS
 //     #define NATIVE_PLUGINS (&my_plugin)
 #define NATIVE_PLUGIN(var, name_, builds_, nfn_, ndata_, install_) \
-    static struct native_plugin var = {name_, builds_, nfn_, ndata_, install_, NATIVE_PLUGINS, NULL}
+    static struct native_plugin var = {name_, builds_, nfn_, ndata_, install_, NATIVE_PLUGINS, NULL, NULL}
+// A part that only a setting (off at first, read at start) needs, with a table of its own.
+#define NATIVE_PLUGIN_IF(var, name_, setting_, builds_, nfn_, ndata_, install_) \
+    static struct native_plugin var = {name_, builds_, nfn_, ndata_, install_, NATIVE_PLUGINS, NULL, setting_}
 #define NATIVE_PLUGINS NULL
 
 // For a plugin that is only byte patches, written at start if it's on. what_: for the log. Its
@@ -232,12 +236,13 @@ static const struct native_build *native_entry_few(const struct native_plugin *p
 // Must run before any hook goes in: a hook changes the bytes a later check would read.
 static void native_plugins_check(void) {
     for (struct native_plugin *p = native_plugin_list; p; p = p->prev) {
-        const struct native_build *b = found_few ? native_entry_few(p) : native_entry(p->builds);
         p->b = NULL;
+        if (p->setting && !native_setting_on(p->name, p->setting, 0)) continue;
+        const struct native_build *b = found_few ? native_entry_few(p) : native_entry(p->builds);
         if (!b) {
             if (native_on(p->name)) fprintf(stderr, "[oncord] %s: not ported to Phoenix %s on " NATIVE_OS " yet, off\n", p->name, B->version);
             else LOG("%s: not ported to this build\n", p->name);
-            set_unfit(p->name);
+            if (!p->setting) set_unfit(p->name);   // the rest works without the part
             continue;
         }
         int bad = native_misfit(p, b);
@@ -246,7 +251,7 @@ static void native_plugins_check(void) {
                 bad >= 200 ? "patch" : bad >= 100 ? "data"
                                                   : "function",
                 bad % 100);
-            set_unfit(p->name);
+            if (!p->setting) set_unfit(p->name);
             continue;
         }
         p->b = b;

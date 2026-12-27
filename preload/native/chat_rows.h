@@ -7,7 +7,7 @@
 #ifndef ONCORD_CHAT_ROWS_H
 #define ONCORD_CHAT_ROWS_H
 
-#define CR_MAX_TABLES 32
+#define CR_MAX_TABLES 40
 #define CR_MAX_OPTS 16
 #define CR_NAME_MAX 200          // bytes; Discord allows 32 characters
 

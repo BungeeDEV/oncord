@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Adds the plugins' entries to the right-click menu of a person, a server, a role and a group chat
-// (menu_entries.h). Addresses and layouts: native.addr.h.
+// Adds the plugins' entries to the right-click menu of a person, a server, a role, a group chat and
+// a channel (menu_entries.h). Addresses and layouts: native.addr.h.
 
 // Person   CM_USER gets the person's and server's ids. CM_ROWS is shared by several menus, so rows
 //          go in only when the return address is one of the person menu's calls.
@@ -10,6 +10,7 @@
 // Role     CM_RMENU for a mention; CM_RPROFILE and CM_RDEPLOY for one in a profile (server 0:
 //          unknown)
 // Group    CM_GMENU, whose argument is the channel's id
+// Channel  CM_CMENU, for the server's list and not the overlay's. Hooked only if a plugin has an entry for it at start
 
 #include "../../preload/native/menu_entries.h"
 #include "native.addr.h"
@@ -250,6 +251,17 @@ CM_HOOK void *cm_gmenu(void *out, uint64_t channel, void *cx) {
     return r;
 }
 
+#define CM_LIST_MENU "ChannelListVoiceChannelContextMenu"
+typedef void *(*cm_cmenu_fn)(void *out, uint64_t channel, const char *name, size_t len, void *window, void *cx);
+static cm_cmenu_fn cm_orig_cmenu;
+
+CM_HOOK void *cm_cmenu(void *out, uint64_t channel, const char *name, size_t len, void *window, void *cx) {
+    void *r = CALL_OUT(cm_orig_cmenu, out, channel, name, len, window, cx);
+    if (channel && name && len == sizeof CM_LIST_MENU - 1 && !memcmp(name, CM_LIST_MENU, len))
+        me_add_menu_items((struct me_vec *)out, &cm_fns, ME_CHANNEL, CM_NAME, channel, 0);
+    return r;
+}
+
 #if NATIVE_MAC
 // Every hooked function here returns through x8. The stubs branch, so the C functions see Phoenix's
 // return address (cm_rows and cm_srows check it).
@@ -261,6 +273,7 @@ ME_X8_STUB(oncord_cm_sbuild_stub, cm_sbuild);
 ME_X8_STUB(oncord_cm_ssub_stub, cm_ssub);
 ME_X8_STUB(oncord_cm_select_stub, cm_select);
 ME_X8_STUB(oncord_cm_gmenu_stub, cm_gmenu);
+ME_X8_STUB(oncord_cm_cmenu_stub, cm_cmenu);
 #define CM_D(name) ((void *)oncord_cm_##name##_stub)
 #else
 #define CM_D(name) ((void *)cm_##name)
@@ -275,6 +288,13 @@ static void cm_install_roles(const struct native_build *b) {
     if (!cm_orig_rmenu) fprintf(stderr, "[oncord] " CM_NAME ": couldn't hook the role mention menu\n");
     if (!cm_orig_rprofile) fprintf(stderr, "[oncord] " CM_NAME ": couldn't hook the profile role menu\n");
     if (cm_orig_rmenu && cm_orig_rprofile) LOG(CM_NAME ": hooked the role menus\n");
+}
+
+static int cm_wants(int kind) {
+    me_reload();
+    for (size_t i = 0; i < me_n; i++)
+        if (me_list[i].kind == kind) return 1;
+    return 0;
 }
 
 static void cm_install(const struct native_build *b) {
@@ -313,6 +333,12 @@ static void cm_install(const struct native_build *b) {
         cm_orig_gmenu = (cm_gmenu_fn)native_hook(b, CM_GMENU, CM_D(gmenu));
         if (!cm_orig_gmenu) fprintf(stderr, "[oncord] " CM_NAME ": couldn't hook the group chat menu\n");
         else LOG(CM_NAME ": hooked the group chat menu\n");
+    }
+
+    if (b->fn[CM_CMENU].addr && cm_wants(ME_CHANNEL)) {
+        cm_orig_cmenu = (cm_cmenu_fn)native_hook(b, CM_CMENU, CM_D(cmenu));
+        if (!cm_orig_cmenu) fprintf(stderr, "[oncord] " CM_NAME ": couldn't hook the channel menu\n");
+        else LOG(CM_NAME ": hooked the channel menu\n");
     }
 }
 

@@ -10,6 +10,7 @@ from helpers import FakeApi  # noqa: E402
 from parity_common import P, answer, dispatch, menu, set_setting, turn_on  # noqa: E402
 
 import discord_users  # noqa: E402
+import menus  # noqa: E402
 import oncord_api  # noqa: E402
 
 
@@ -93,6 +94,27 @@ def test_parity_view_icons():
     pl.on_command(look["buttons"][0][1])
     assert links == [look["picture"]]
     pl.dialogs.show = lambda *a, **k: False
+
+    # a click on the banner in a full profile: the server's own, else theirs, and only where there is one
+    def opens(uid, banner=None, here=None):
+        user = {"id": uid, "username": "b", "avatar": None, "banner": banner}
+        there = {"guild_id": "3", "banner": here}
+        body = {"user": user, "user_profile": {"banner": banner}, "guild_member": {}, "guild_member_profile": there}
+        answer(f"/api/v9/users/{uid}/profile?guild_id=3", body)
+        plugin, load = menus.menu_picture(f"/oncord/user/{N}/banner-click/{uid}/0/1.png?size=1024")
+        return plugin, load()
+
+    got, said = [], []
+    pl.download = lambda link, limit: got.append(link) or b"picture"
+    menus.notify = said.append
+    assert opens("700", "aa", "bb") == (N, b"picture") and "/guilds/3/users/700/banners/bb." in got[-1]
+    assert opens("701", "aa") == (N, b"picture") and "/banners/701/aa." in got[-1]
+    assert opens("702") == (N, None) and said == ["b has no banner."] and len(got) == 2
+    assert {"700", "701"} <= set(pl.BANNERS.lines) and "702" not in pl.BANNERS.lines
+    opens("701")
+    lines = pl.BANNERS.path.read_text(encoding="utf-8").splitlines()
+    assert "700\t1" in lines and "701\t1" not in lines, lines
+    assert pl.SETTINGS.store.bannerClick is False
 
     def member(uid, avatar=None):
         return {"user": {"id": str(uid), "username": "u", "banner": None}, "avatar": avatar, "joined_at": "x"}

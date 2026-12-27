@@ -338,7 +338,7 @@ def _apply(line, names, options):
     if kind == MENU_CLICK and (
         len(fields) == 4
         or len(fields) == 5
-        and fields[4].strip() in ("user", "server", "role", "group", "button", "hover")
+        and fields[4].strip() in ("user", "server", "role", "group", "channel", "button", "hover")
     ):
         hooks["menu_click"](*fields[:2], *(f.strip() for f in fields[2:]))
         return False

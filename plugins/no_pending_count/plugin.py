@@ -19,5 +19,11 @@ SETTINGS = define_settings(
             "description": "Leaves them out of the Home button's badge too",
             "default": True,
         },
+        "nitroOffers": {
+            "type": "bool",
+            "label": "Nitro offers",
+            "description": "Hides the label next to Nitro too, when Discord has an offer for you",
+            "default": False,
+        },
     },
 )

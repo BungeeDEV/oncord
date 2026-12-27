@@ -453,6 +453,12 @@ static int pf_install(const struct native_build *b) {
     return pf_orig_last || pf_orig_column ? 0 : -1;
 }
 
+// Only for pf_full_user. 0 when in.
+static __attribute__((unused)) int pf_watch(const struct native_build *b) {
+    if (!pf_state) pf_state = pf_install(b) ? -1 : 1;
+    return pf_orig_view ? 0 : -1;
+}
+
 // Shows native-profile-<file>.txt while the plugin is on. where: PF_SMALL, PF_FULL or both. 0 when
 // in.
 static int pf_add(const struct native_build *b, const char *name, const char *file, int where, int order) {

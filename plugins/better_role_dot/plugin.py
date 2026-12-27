@@ -25,6 +25,12 @@ SETTINGS = define_settings(
             "options": [("hex", "#rrggbb"), ("rgb", "rgb(r, g, b)"), ("hsl", "hsl(h, s%, l%)")],
             "default": "hex",
         },
+        "bothStyles": {
+            "type": "bool",
+            "label": "Dot and coloured name",
+            "description": "Colours the name as well when Discord shows a role dot next to it, after a restart",
+            "default": False,
+        },
     },
 )
 

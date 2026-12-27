@@ -7,6 +7,8 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
 from parity_common import ME, P, answer, dispatch, menu, set_setting, turn_on
 
+import menus
+
 
 def test_parity_permissions_viewer():
     pv = P["PermissionsViewer"]
@@ -153,6 +155,19 @@ def test_window():
         rows = shown[-1][1]["rows"]
         assert [r[1] for r in rows] == ["Mod", "@everyone", "77"], rows
         assert rows[2][2:] == ("Person", "Allowed: Send Messages and Create Posts. Denied: Add Reactions")
+
+        # a channel's menu has the entry only with the setting
+        def entries():
+            return [e[1] for e in menus.menu_entries() if e[0] == "PermissionsViewer" and e[4] == "channel"]
+
+        assert not entries()
+        set_setting("PermissionsViewer", "channelMenu", True)
+        assert entries() == ["channel"]
+        answers["/channels/13"] = dict(answers["/channels/9"], id="13", name="Talks", type=4)
+        assert menu("channel", "PermissionsViewer", "channel", "13") is None
+        assert shown[-1][0][1:] == ("Permissions in Talks", "What this category changes for roles and people")
+        assert menu("channel", "PermissionsViewer", "channel", "9") is None
+        assert shown[-1][0][1] == "Permissions in #talk"
         n = len(shown)
         assert "changes nothing" in command.run("10", {}) and "belong to a server" in command.run("11", {})
         assert "Couldn't read" in command.run("12", {}) and len(shown) == n

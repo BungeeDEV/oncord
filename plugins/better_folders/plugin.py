@@ -18,6 +18,12 @@ SETTINGS = define_settings(
             "description": "Shows them beside the server list, where they can't be dragged",
             "default": True,
         },
+        "sidebarAnim": {
+            "type": "bool",
+            "label": "Slide the bar",
+            "description": "Slides the bar open and closed instead of showing it at once",
+            "default": False,
+        },
         "closeOthers": {
             "type": "bool",
             "label": "Only one open folder",

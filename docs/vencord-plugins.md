@@ -22,11 +22,11 @@ too, also for a data plugin. Settings have Vencord's names, and its defaults unl
 | [anonymiseFileNames](https://github.com/Vendicated/Vencord/tree/main/src/plugins/anonymiseFileNames) | AnonymiseFileNames | native | The same. |
 | [autoDndWhilePlaying](https://github.com/Vendicated/Vencord/tree/main/src/plugins/autoDndWhilePlaying.discordDesktop) | AutoDndWhilePlaying | data | Changes the status others see, not the one saved in your account. You can choose the games and apps it's for. |
 | [BadgeAPI](https://github.com/Vendicated/Vencord/tree/main/src/plugins/_api/badges) | OncordBadges | data | oncord's own list of badges. |
-| [betterFolders](https://github.com/Vendicated/Vencord/tree/main/src/plugins/betterFolders) | BetterFolders | native | The folder sidebar without its animation or dragging, and opening and closing folders by where you go. Not keeping a folder's servers in the list while it is open in the sidebar. |
+| [betterFolders](https://github.com/Vendicated/Vencord/tree/main/src/plugins/betterFolders) | BetterFolders | native | The folder sidebar without dragging, its animation as a setting, and opening and closing folders by where you go. An open folder always keeps its small icons in the list. |
 | [betterGifAltText](https://github.com/Vendicated/Vencord/tree/main/src/plugins/betterGifAltText) | BetterGifAltText | data | GIFs sent as files; those from the picker have no text to change. |
 | [betterGifPicker](https://github.com/Vendicated/Vencord/tree/main/src/plugins/betterGifPicker) | BetterGifPicker | native | The same. |
 | [betterRoleContext](https://github.com/Vendicated/Vencord/tree/main/src/plugins/betterRoleContext) | BetterRoleContext | native | Copy Role Colour and Open Role Icon. Editing a role is Phoenix's own entry. |
-| [betterRoleDot](https://github.com/Vendicated/Vencord/tree/main/src/plugins/betterRoleDot) | BetterRoleDot | native | Click the dot, or use the role's menu. A click copies the first colour of a gradient, the menu all. |
+| [betterRoleDot](https://github.com/Vendicated/Vencord/tree/main/src/plugins/betterRoleDot) | BetterRoleDot | native | Click the dot, or use the role's menu. A click copies the first colour of a gradient, the menu all. Dot and coloured name together, a setting, in chat and the member list. |
 | [betterSearch](https://github.com/Vendicated/Vencord/tree/main/src/plugins/betterSearch) | BetterSearch | data | No suggestions while you type a filter; its settings list them all. |
 | [betterSessions](https://github.com/Vendicated/Vencord/tree/main/src/plugins/betterSessions) | BetterSessions | data | You name your devices in its settings, and Discord's Devices page shows the names; no exact times and no icons for the app there. |
 | [betterUploadButton](https://github.com/Vendicated/Vencord/tree/main/src/plugins/betterUploadButton) | BetterUploadButton | native | Shift+click opens the menu, instead of a right click. |
@@ -37,7 +37,7 @@ too, also for a data plugin. Settings have Vencord's names, and its defaults unl
 | [clearURLs](https://github.com/Vendicated/Vencord/tree/main/src/plugins/clearURLs) | ClearURLs | data | The same. |
 | [clientTheme](https://github.com/Vendicated/Vencord/tree/main/src/plugins/clientTheme) | ClientTheme | native | Backgrounds; text and accent colours stay Phoenix's. |
 | [colorSighted](https://github.com/Vendicated/Vencord/tree/main/src/plugins/colorSighted) | ColorSighted | native | The phone shape stays. |
-| [ContextMenuAPI](https://github.com/Vendicated/Vencord/blob/main/src/plugins/_api/contextMenu.ts) | ContextMenuAPI | native | The menus of people, servers, roles and group chats. |
+| [ContextMenuAPI](https://github.com/Vendicated/Vencord/blob/main/src/plugins/_api/contextMenu.ts) | ContextMenuAPI | native | The menus of people, servers, roles, group chats and channels. |
 | [ContextMenuAPI](https://github.com/Vendicated/Vencord/blob/main/src/plugins/_api/contextMenu.ts) | MessageMenuAPI | native | The menu of a message. |
 | [copyEmojiMarkdown](https://github.com/Vendicated/Vencord/tree/main/src/plugins/copyEmojiMarkdown) | CopyEmojiMarkdown | data | In an emoji's menu in chat. A reaction has none: there from the message's menu, for all of them. |
 | [copyFileContents](https://github.com/Vendicated/Vencord/tree/main/src/plugins/copyFileContents) | CopyFileContents | data | The button is over the message, not on the file. |
@@ -91,7 +91,7 @@ too, also for a data plugin. Settings have Vencord's names, and its defaults unl
 | [noMiddleClickPaste](https://github.com/Vendicated/Vencord/tree/main/src/plugins/noMiddleClickPaste) | NoMiddleClickPaste | native | Linux only: Windows and macOS don't paste on a middle click. |
 | [noMosaic](https://github.com/Vendicated/Vencord/tree/main/src/plugins/noMosaic) | NoMosaic | native | No setting for videos. |
 | [noOnboardingDelay](https://github.com/Vendicated/Vencord/tree/main/src/plugins/noOnboardingDelay) | NoOnboardingDelay | native | The same. |
-| [noPendingCount](https://github.com/Vendicated/Vencord/tree/main/src/plugins/noPendingCount) | NoPendingCount | native | Friend requests, and message requests on the Home button; their own row keeps its number. Not offers. |
+| [noPendingCount](https://github.com/Vendicated/Vencord/tree/main/src/plugins/noPendingCount) | NoPendingCount | native | Friend requests, and message requests on the Home button; their own row keeps its number. A setting hides the label of an offer next to Nitro too; its number doesn't exist in Phoenix. |
 | [noProfileThemes](https://github.com/Vendicated/Vencord/tree/main/src/plugins/noProfileThemes) | NoProfileThemes | data | Removes profile effects too. |
 | [noReplyMention](https://github.com/Vendicated/Vencord/tree/main/src/plugins/noReplyMention) | NoReplyMention | native | The same. |
 | [noServerEmojis](https://github.com/Vendicated/Vencord/tree/main/src/plugins/noServerEmojis) | NoServerEmojis | native | The same. "The server you're in" goes by its name. |
@@ -106,13 +106,13 @@ too, also for a data plugin. Settings have Vencord's names, and its defaults unl
 | [overrideForumDefaults](https://github.com/Vendicated/Vencord/tree/main/src/plugins/overrideForumDefaults) | OverrideForumDefaults | data | The same. |
 | [pauseInvitesForever](https://github.com/Vendicated/Vencord/tree/main/src/plugins/pauseInvitesForever) | PauseInvitesForever | data | In the server's menu below Security Actions, after a question. |
 | permissionFreeWill | — | not needed | Phoenix never blocks the change this plugin allows. |
-| [permissionsViewer](https://github.com/Vendicated/Vencord/tree/main/src/plugins/permissionsViewer) | PermissionsViewer | native | In the small profile, and in a window from the menu of a person or a server. A channel's are in /permissions, as Phoenix's channel menu has no entries of oncord. |
+| [permissionsViewer](https://github.com/Vendicated/Vencord/tree/main/src/plugins/permissionsViewer) | PermissionsViewer | native | In the small profile, and in a window from the menu of a person or a server. A channel's are in /permissions, or in its menu with a setting. |
 | [petpet](https://github.com/Vendicated/Vencord/tree/main/src/plugins/petpet) | petpet | data | /petpet for a person's avatar (their server one too), the address of a picture or a file on your PC, with a size and a speed, saved on your PC. The file isn't uploaded: a window asks for it. oncord's own drawing of the hand. |
 | pictureInPicture | — | built in | Settings → Chat → Sticky media playback. |
 | [pinDms](https://github.com/Vendicated/Vencord/tree/main/src/plugins/pinDms) | PinDMs | native | Groups with a name and a colour, from the menu of a DM or a group chat. A click on the title folds a group. |
 | [plainFolderIcon](https://github.com/Vendicated/Vencord/tree/main/src/plugins/plainFolderIcon) | PlainFolderIcon | native | The same. |
 | [platformIndicators](https://github.com/Vendicated/Vencord/tree/main/src/plugins/platformIndicators) | PlatformIndicators | native | Drawn next to names; no VR icon. Phoenix draws the phone on a picture for Online only. |
-| [previewMessage](https://github.com/Vendicated/Vencord/tree/main/src/plugins/previewMessage) | PreviewMessage | native | The text only: files waiting in the chat bar aren't in the preview, and without text there is no button. |
+| [previewMessage](https://github.com/Vendicated/Vencord/tree/main/src/plugins/previewMessage) | PreviewMessage | native | The text, and with a setting that is off at first the files waiting in the chat bar: pictures of up to 10 MB are shown, other files are only named. |
 | [quickMention](https://github.com/Vendicated/Vencord/tree/main/src/plugins/quickMention) | QuickMention | native | The same. |
 | [quickReply](https://github.com/Vendicated/Vencord/tree/main/src/plugins/quickReply) | QuickReply | native | The same. |
 | [readAllNotificationsButton](https://github.com/Vendicated/Vencord/tree/main/src/plugins/readAllNotificationsButton) | ReadAllNotifications | native | It asks first. Also in the servers' menus. |
@@ -122,7 +122,7 @@ too, also for a data plugin. Settings have Vencord's names, and its defaults unl
 | [revealAllSpoilers](https://github.com/Vendicated/Vencord/tree/main/src/plugins/revealAllSpoilers) | RevealSpoilers | data | Opens every spoiler; Vencord opens those you Ctrl+click. |
 | [reverseImageSearch](https://github.com/Vendicated/Vencord/tree/main/src/plugins/reverseImageSearch) | ReverseImageSearch | data | In a picture's menu, an entry for each engine. |
 | [reviewDB](https://github.com/Vendicated/Vencord/tree/main/src/plugins/reviewDB) | ReviewDB | native | Reading only: a button in the small profile and entries in the menus of people and servers open the reviews. Nothing is asked before that, so the button has no faces, and a count only with a setting. Writing, reporting and deleting need a login at ReviewDB: a button opens its website. No notice about new reviews, no badges. |
-| [roleColorEverywhere](https://github.com/Vendicated/Vencord/tree/main/src/plugins/roleColorEverywhere) | RoleColorEverywhere | native | Mentions, voice channels, the typing line, role headings, who reacted and who voted; a DM has no roles. No colour in the text of messages, and no names in the chat bar. |
+| [roleColorEverywhere](https://github.com/Vendicated/Vencord/tree/main/src/plugins/roleColorEverywhere) | RoleColorEverywhere | native | Mentions, voice channels, the typing line, role headings, who reacted and who voted; a DM has no roles. The text of messages too, with a setting that is off at first and without Vencord's strength of it. No names in the chat bar. |
 | [secretRingTone](https://github.com/Vendicated/Vencord/tree/main/src/plugins/secretRingTone) | SecretRingToneEnabler | native | The same. |
 | [sendTimestamps](https://github.com/Vendicated/Vencord/tree/main/src/plugins/sendTimestamps) | SendTimestamps | native | The same, with a month and a text field instead of a date box. The hour starts at the next full one. |
 | [serverInfo](https://github.com/Vendicated/Vencord/tree/main/src/plugins/serverInfo) | ServerInfo | native | A dialog, from the server's menu. No lists of friends and blocked people, and no banner. |
@@ -156,7 +156,7 @@ too, also for a data plugin. Settings have Vencord's names, and its defaults unl
 | [validUser](https://github.com/Vendicated/Vencord/tree/main/src/plugins/validUser) | ValidUser | data | Looks up one person when the mouse rests on the message, not on the mention itself. |
 | [vcDoubleClick](https://github.com/Vendicated/Vencord/tree/main/src/plugins/vcDoubleClick) | VoiceChatDoubleClick | native | The same. |
 | [vcNarrator](https://github.com/Vendicated/Vencord/tree/main/src/plugins/vcNarrator) | VcNarrator | data | Uses your system's speech program instead of a browser voice, with a list of its voices and the test buttons. |
-| [viewIcons](https://github.com/Vendicated/Vencord/tree/main/src/plugins/viewIcons) | ViewIcons | native | From menus, in a dialog. Clicking a picture itself does what Phoenix does. |
+| [viewIcons](https://github.com/Vendicated/Vencord/tree/main/src/plugins/viewIcons) | ViewIcons | native | From menus, in a dialog. In a full profile Phoenix opens the avatar itself; a setting, off at first, does that for the banner. A small profile's pictures open the full one. |
 | [viewRaw](https://github.com/Vendicated/Vencord/tree/main/src/plugins/viewRaw) | ViewRaw | data | The button shows the data as a file on a message only you see, as Phoenix has no window for it. |
 | [voiceDownload](https://github.com/Vendicated/Vencord/tree/main/src/plugins/voiceDownload) | VoiceDownload | data | The button is over the message, not on the player. |
 | [voiceMessages](https://github.com/Vendicated/Vencord/tree/main/src/plugins/voiceMessages) | VoiceMessages | native | Sound files up to 20 minutes. Records with your system's microphone, not the one chosen in Discord. Never as a reply. |

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ContextMenuAPI: where Phoenix builds the menus of a person, a server, a role and a group chat.
+// ContextMenuAPI: where Phoenix builds the menus of a person, a server, a role, a group chat and a channel.
 // Which functions to look for came from Sunbird's and phoecord's menu locators (facts only).
 
 // Several of these are shared with other menus, so rows go in only when the call came from one of
@@ -45,6 +45,11 @@
 //           "EDIT_GDM", "INSTANT_INVITES", "LEAVE_GROUP_DM" and "COPY_ID_CHANNEL". No code calls it
 //           directly: it's at +0x38 of a table of nine functions its crate registers.
 
+// The menu of a channel in a server's list, optional too:
+// CM_CMENU  build(out: &mut Vec<MenuItem>, channel: u64, name: *const u8, len, window, cx): the one function that
+//           loads "FavoritesGuild.FAVORITES_GUILD_GO_TO_SERVER". `name` is "ChannelListVoiceChannelContextMenu" for
+//           every kind of channel, or the overlay's.
+
 // CM_VIEWER  Phoenix's picture viewer, optional (preload/native/viewer.h says what it takes). The one function that
 //            loads both "user_profile_avatar" and "user_profile_widget_clip"; both functions whole.
 // CM_VIEWER_MAP  makes the map its wrapper for a message's pictures gives it (the wrapper sets the target's first word
@@ -52,7 +57,8 @@
 
 enum { CM_USER, CM_ROWS, CM_PROPS, CM_WITH_ID, CM_WITH_ICON, CM_GROW, CM_CORE, CM_SUBNEW,
        CM_SROWS, CM_SNEW, CM_SGROW, CM_SELECT, CM_SBUILD, CM_SSUB, CM_NFN,
-       CM_RMENU = CM_NFN, CM_RPROFILE, CM_RDEPLOY, CM_GMENU, CM_VIEWER, CM_VIEWER_MAP };
+       CM_RMENU = CM_NFN, CM_RPROFILE, CM_RDEPLOY, CM_GMENU, CM_VIEWER, CM_VIEWER_MAP,
+       CM_CMENU };
 enum { CMD_USER_SITE, CMD_DM_SITE, CMD_SERVER_SITE, CMD_SUBMENU_FLAG, CMD_NDATA,
        CMD_SERVER_SITE2 = CMD_NDATA, CMD_RPROFILE_SITE };
 
@@ -78,6 +84,7 @@ static const struct native_build CM_BUILDS[] = {
         [CM_RPROFILE]  = {0xbb994d3,  0x40,  0x0671cb794d9f4ce0},
         [CM_RDEPLOY]   = {0xbafe4c2,  0x40,  0x6c6856b913ecb9c1},
         [CM_GMENU]     = {0xce00c86,  0x40,  0xcd3bca29dd8b7899},
+        [CM_CMENU]     = {0xdb7a613, 0x3b, 0x18e522d0882489f5},
         [CM_VIEWER]    = {0xf8a6098,  0x55d, 0xe557a5eb3e837604},
         [CM_VIEWER_MAP] = {0xf8b82b7,  0x92,  0x24993ed6dbe18004},
      },
@@ -92,6 +99,7 @@ static const struct native_build CM_BUILDS[] = {
         [CM_RPROFILE] = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x81, 0xec, 0x78, 0x02, 0x00, 0x00),   // ... sub rsp, 0x278
         [CM_RDEPLOY]  = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x83, 0xec, 0x68),   // ... push rbx; sub rsp, 0x68
         [CM_GMENU]    = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x81, 0xec, 0x00, 0x10, 0x00, 0x00),   // ... sub rsp, 0x1000 (then a page touch and the rest)
+        [CM_CMENU]    = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x81, 0xec, 0x00, 0x10, 0x00, 0x00),   // ... sub rsp, 0x1000 (then a page touch and the rest)
      },
      .data = {
         [CMD_USER_SITE]   = {0xbd8465a,  0x6, 0xad80cdd686123a06},   // call [rip+x] -> CM_ROWS, in CM_USER
@@ -120,6 +128,7 @@ static const struct native_build CM_BUILDS[] = {
         [CM_RPROFILE]  = {0xbb99813,  0x40,  0x0671cb794d9f4ce0},
         [CM_RDEPLOY]   = {0xbafe802,  0x40,  0x72370315116cf090},
         [CM_GMENU]     = {0xce00fc6,  0x40,  0xe2d0adb924529cda},
+        [CM_CMENU]     = {0xdb7a953, 0x3b, 0x18e522d0882489f5},
         [CM_VIEWER]    = {0xf8a63d8,  0x55d, 0x3db30fbe4ad2c85b},
         [CM_VIEWER_MAP] = {0xf8b85f7,  0x92,  0x776aee6af843ac45},
      },
@@ -134,6 +143,7 @@ static const struct native_build CM_BUILDS[] = {
         [CM_RPROFILE] = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x81, 0xec, 0x78, 0x02, 0x00, 0x00),   // ... sub rsp, 0x278
         [CM_RDEPLOY]  = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x83, 0xec, 0x68),   // ... push rbx; sub rsp, 0x68
         [CM_GMENU]    = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x81, 0xec, 0x00, 0x10, 0x00, 0x00),   // ... sub rsp, 0x1000 (then a page touch and the rest)
+        [CM_CMENU]    = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x81, 0xec, 0x00, 0x10, 0x00, 0x00),   // ... sub rsp, 0x1000 (then a page touch and the rest)
      },
      .data = {
         [CMD_USER_SITE]   = {0xbd8499a,  0x6, 0x8aab41be9f30b144},   // call [rip+x] -> CM_ROWS, in CM_USER
@@ -162,6 +172,7 @@ static const struct native_build CM_BUILDS[] = {
         [CM_RPROFILE]  = {0xbb9b7d3,  0x40,  0x0671cb794d9f4ce0},
         [CM_RDEPLOY]   = {0xbb007c2,  0x40,  0x21811d1314ba92a1},
         [CM_GMENU]     = {0xce02f86,  0x40,  0x9f3552d94dcf83da},
+        [CM_CMENU]     = {0xdb7c913, 0x3b, 0x18e522d0882489f5},
         [CM_VIEWER]    = {0xf8a8398,  0x55d, 0xafa8cea004b3aed7},
         [CM_VIEWER_MAP] = {0xf8ba5b7,  0x92,  0xa1510e13a67362e9},
      },
@@ -176,6 +187,7 @@ static const struct native_build CM_BUILDS[] = {
         [CM_RPROFILE] = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x81, 0xec, 0x78, 0x02, 0x00, 0x00),   // ... sub rsp, 0x278
         [CM_RDEPLOY]  = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x83, 0xec, 0x68),   // ... push rbx; sub rsp, 0x68
         [CM_GMENU]    = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x81, 0xec, 0x00, 0x10, 0x00, 0x00),   // ... sub rsp, 0x1000 (then a page touch and the rest)
+        [CM_CMENU]    = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x81, 0xec, 0x00, 0x10, 0x00, 0x00),   // ... sub rsp, 0x1000 (then a page touch and the rest)
      },
      .data = {
         [CMD_USER_SITE]   = {0xbd8695a,  0x6, 0x08a620708877654f},   // call [rip+x] -> CM_ROWS, in CM_USER
@@ -244,6 +256,7 @@ static const struct native_build CM_BUILDS[] = {
         [CM_RPROFILE]  = {0x13b1ee0,  0x40,  0xcd0ac31f53d0588c},
         [CM_RDEPLOY]   = {0x136f4f6,  0x40,  0x26d204f86e08e042},
         [CM_GMENU]     = {0x2b8c900,  0x40,  0x704fcdc49c249592},
+        [CM_CMENU]     = {0x3c786fa, 0x40, 0x430eb222c759dc78},
         [CM_VIEWER]    = {0x54f033c,  0x5ac, 0xf2eb70cfb70f5682},
         [CM_VIEWER_MAP] = {0x549b0f6,  0x86,  0x1ead553afce58796},
      },
@@ -258,6 +271,7 @@ static const struct native_build CM_BUILDS[] = {
         [CM_RPROFILE] = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x81, 0xec, 0xd0, 0x02, 0x00, 0x00),   // push rbp; push r15; push r14; push r12; push rsi; push rdi; push rbx; sub rsp, 0x2d0
         [CM_RDEPLOY]  = START(0x55, 0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x81, 0xec, 0xd0, 0x00, 0x00, 0x00, 0x48, 0x8d, 0xac, 0x24, 0x80, 0x00, 0x00, 0x00),   // push rbp; push r14; push rsi; push rdi; push rbx; sub rsp, 0xd0; lea rbp, [rsp + 0x80]
         [CM_GMENU]    = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x53, 0xb8, 0x98, 0x11, 0x00, 0x00),   // ... push rbx; mov eax, 0x1198 (then __chkstk)
+        [CM_CMENU]    = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x53, 0xb8, 0xe8, 0x1d, 0x00, 0x00),   // ... push rbx; mov eax, 0x1de8 (then __chkstk)
      },
      .data = {
         [CMD_USER_SITE]    = {0x1264d9c,  0x5, 0xae6378e89e7469b6},   // call CM_ROWS, in CM_USER
@@ -287,6 +301,7 @@ static const struct native_build CM_BUILDS[] = {
         [CM_RPROFILE]  = {0x13b1ee0,  0x40,  0xcd0ac31f53d0588c},
         [CM_RDEPLOY]   = {0x136f4f6,  0x40,  0x26d204f86e08e042},
         [CM_GMENU]     = {0x2b8c900,  0x40,  0xdc77a57777b5aa6d},
+        [CM_CMENU]     = {0x3c786fa, 0x40, 0x80e55ef39240e503},
         [CM_VIEWER]    = {0x54f033c,  0x5ac, 0x4369d49fda9efa25},
         [CM_VIEWER_MAP] = {0x549b0f6,  0x86,  0x0beb4c2dfbae3b9c},
      },
@@ -301,6 +316,7 @@ static const struct native_build CM_BUILDS[] = {
         [CM_RPROFILE] = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x81, 0xec, 0xd0, 0x02, 0x00, 0x00),   // push rbp; push r15; push r14; push r12; push rsi; push rdi; push rbx; sub rsp, 0x2d0
         [CM_RDEPLOY]  = START(0x55, 0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x81, 0xec, 0xd0, 0x00, 0x00, 0x00, 0x48, 0x8d, 0xac, 0x24, 0x80, 0x00, 0x00, 0x00),   // push rbp; push r14; push rsi; push rdi; push rbx; sub rsp, 0xd0; lea rbp, [rsp + 0x80]
         [CM_GMENU]    = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x53, 0xb8, 0x98, 0x11, 0x00, 0x00),   // ... push rbx; mov eax, 0x1198 (then __chkstk)
+        [CM_CMENU]    = START(0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x53, 0xb8, 0xe8, 0x1d, 0x00, 0x00),   // ... push rbx; mov eax, 0x1de8 (then __chkstk)
      },
      .data = {
         [CMD_USER_SITE]    = {0x1264d9c,  0x5, 0xae6378e89e7469b6},   // call CM_ROWS, in CM_USER
@@ -371,6 +387,7 @@ static const struct native_build CM_BUILDS[] = {
         [CM_RPROFILE]  = {0x100e572c0, 0x40,  0xc1b6e7b58f7ac9b6},
         [CM_RDEPLOY]   = {0x100e24670, 0x40,  0xea18353cc74faa74},
         [CM_GMENU]     = {0x101f65aec, 0x40,  0x8d83b980e20e1b1c},
+        [CM_CMENU]     = {0x102cc1cb8, 0x40, 0x3d82dc8c265120d3},
         [CM_VIEWER]    = {0x1049da968, 0x49c, 0xc664281bc69bc86d},
         [CM_VIEWER_MAP] = {0x104a358ac, 0x84,  0x50d61d4292dd51ce},
      },
@@ -385,6 +402,7 @@ static const struct native_build CM_BUILDS[] = {
         [CM_RPROFILE] = START(A64(0x6dbb23e9), A64(0xa9015ff8), A64(0xa90257f6), A64(0xa9034ff4)),   // stp d9, d8, [sp, #-0x50]!; stp x24, x23 / x22, x21 / x20, x19
         [CM_RDEPLOY]  = START(A64(0xd102c3ff), A64(0x6d0623e9), A64(0xa9075ff8), A64(0xa90857f6)),   // sub sp, sp, #0xb0; stp d9, d8, [sp, #0x60]; stp x24, x23 / x22, x21
         [CM_GMENU]    = START(A64(0xa9ba6ffc), A64(0xa90167fa), A64(0xa9025ff8), A64(0xa90357f6)),   // stp x28, x27, [sp, #-0x60]!; stp x26, x25 / x24, x23 / x22, x21
+        [CM_CMENU]    = START(A64(0xa9ba6ffc), A64(0xa90167fa), A64(0xa9025ff8), A64(0xa90357f6)),   // stp x28, x27, [sp, #-0x60]!; stp x26, x25 / x24, x23 / x22, x21
      },
      .data = {
         [CMD_USER_SITE]    = {0x100f26574, 0x4, 0x055d6a15f1b2c5bf},   // bl CM_ROWS, after the person builder
@@ -413,6 +431,7 @@ static const struct native_build CM_BUILDS[] = {
         [CM_RPROFILE]  = {0x100e572c0, 0x40,  0xc1b6e7b58f7ac9b6},
         [CM_RDEPLOY]   = {0x100e24670, 0x40,  0xea18353cc74faa74},
         [CM_GMENU]     = {0x101f65aec, 0x40,  0x8d83b980e20e1b1c},
+        [CM_CMENU]     = {0x102cc1cb8, 0x40, 0x3d82dc8c265120d3},
         [CM_VIEWER]    = {0x1049da968, 0x49c, 0x11b3f4d3d933c553},
         [CM_VIEWER_MAP] = {0x104a358ac, 0x84,  0x3ba06f5c567a7f9b},
      },
@@ -427,6 +446,7 @@ static const struct native_build CM_BUILDS[] = {
         [CM_RPROFILE] = START(A64(0x6dbb23e9), A64(0xa9015ff8), A64(0xa90257f6), A64(0xa9034ff4)),   // stp d9, d8, [sp, #-0x50]!; stp x24, x23 / x22, x21 / x20, x19
         [CM_RDEPLOY]  = START(A64(0xd102c3ff), A64(0x6d0623e9), A64(0xa9075ff8), A64(0xa90857f6)),   // sub sp, sp, #0xb0; stp d9, d8, [sp, #0x60]; stp x24, x23 / x22, x21
         [CM_GMENU]    = START(A64(0xa9ba6ffc), A64(0xa90167fa), A64(0xa9025ff8), A64(0xa90357f6)),   // stp x28, x27, [sp, #-0x60]!; stp x26, x25 / x24, x23 / x22, x21
+        [CM_CMENU]    = START(A64(0xa9ba6ffc), A64(0xa90167fa), A64(0xa9025ff8), A64(0xa90357f6)),   // stp x28, x27, [sp, #-0x60]!; stp x26, x25 / x24, x23 / x22, x21
      },
      .data = {
         [CMD_USER_SITE]    = {0x100f26574, 0x4, 0x055d6a15f1b2c5bf},   // bl CM_ROWS, after the person builder

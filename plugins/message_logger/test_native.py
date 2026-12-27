@@ -15,6 +15,7 @@ table = check_native.native_plugins()["message_logger"]
 assert table["name"] == "MessageLogger" and set(table["os"]) == {"linux", "windows", "mac"}
 src = (ROOT / "plugins" / "message_logger" / "native.c").read_text(encoding="utf-8")
 cr = (NATIVE / "chat_rows.h").read_text(encoding="utf-8")
+rc = (NATIVE / "run_colour.h").read_text(encoding="utf-8")
 
 body = src[src.index("#define MLOG_NAME") : src.rindex("#if NATIVE_MAC", 0, src.index("oncord_mlog_orig_prep"))]
 CODE = (
@@ -37,7 +38,9 @@ static const char *native_setting(const char *p, const char *k, const char *t) {
 }
 """
     + function(cr, "cr_hsla")
-    + "\n"
+    + "\n#define NATIVE_MAC 0\nstruct native_build;\n"
+    + "static void *native_hook(const struct native_build *b, int i, void *to) { (void)b; (void)i; return to; }\n"
+    + rc
     + body
     + r"""
 static uint32_t got_tag, got_rgb;
@@ -83,7 +86,7 @@ static void color(uint32_t rgb, float out[4]) {
     memcpy(st + 0x20, &one, 4);
     memcpy(st + 0x24, &rgb, 4);
     float white[4] = {0, 0, 1, 0.5f};
-    mlog_color(out, NULL, NULL, white, st);
+    rc_color(out, NULL, NULL, white, st);
 }
 static void put(const char *text) {
     static int k;
@@ -98,7 +101,7 @@ int main(int argc, char **argv) {
     (void)argc;
     snprintf(mlog_path, sizeof mlog_path, "%s", argv[1]);
     mlog_orig_push = fake_push;
-    mlog_orig_color = fake_color;
+    rc_orig = fake_color, rc_log_cb = mlog_color;
     start(5); assert(!say("no file", 0, 0, 0)); mlog_leave();
     put("10\t1\td\t0\n11\t1\tdh\t0\n12\t1\t-\t2\n13\t1\td\t1\nbad\n14\t1\n15 x\t1\td\t0\n16\t1\td\t0");
     // deleted: red, links and role colours too, mentions not

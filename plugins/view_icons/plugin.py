@@ -4,6 +4,7 @@ sends Phoenix; others are asked for. Animated pictures are always WebP, whatever
 
 import re
 
+import chat_rows
 import dialogs
 from oncord_api import (
     CDN,
@@ -12,6 +13,7 @@ from oncord_api import (
     copy_text,
     default_avatar,
     define_settings,
+    download,
     fetch_message,
     fetch_profile,
     group_menu,
@@ -23,6 +25,7 @@ from oncord_api import (
     open_link,
     server_menu,
     user_menu,
+    viewer_picture,
     walk,
 )
 
@@ -52,13 +55,22 @@ SETTINGS = define_settings(
             "default": "1024",
             "options": [(n, n) for n in ("128", "256", "512", "1024", "2048", "4096")],
         },
+        "bannerClick": {
+            "type": "bool",
+            "label": "Click a banner",
+            "description": "Opens the banner in someone's full profile with a click, after a restart",
+            "default": False,
+        },
     },
 )
 
 KEEP = 20000  # people
+LIMIT = 32 << 20  # bytes of a banner
 users = Recent(KEEP)  # user id -> {"avatar", "banner", "decoration", "name", "discriminator"}
 member_avatars = Recent(KEEP)  # user id -> {guild id: {"avatar", "banner"}}, only for people who have one there
 guilds = {}  # guild id -> {"icon", "banner", "name"}
+profile_guilds = Recent(200)  # user id -> the server that Discord last sent their profile for
+BANNERS = chat_rows.ChatFile("view-icons")  # who has one in their profile: native.c's click
 groups = {}  # group chat's channel id -> {"icon", "name"}
 
 
@@ -174,7 +186,13 @@ def on_response(req, data):
         note_guild(data)
     m = re.match(r"^/users/(\d+|@me)/profile$", path)
     if m and isinstance(data, dict):
-        profile(data)
+        uid = profile(data)
+        if uid:
+            gid = str((data.get("guild_member_profile") or {}).get("guild_id") or "")
+            profile_guilds[uid] = gid
+            here = users[uid].get("banner") or member_avatars.get(uid, {}).get(gid, {}).get("banner")
+            if BANNERS.set(uid, "1" if here else None):
+                BANNERS.write()
     scan(data)
     return False
 
@@ -305,6 +323,26 @@ def menu_user_banner(uid, gid):
     if not rec.get("banner"):
         return f"{rec.get('name') or uid} has no banner."
     return opened(url(f"banners/{uid}", rec["banner"]), f"Banner of {rec.get('name') or uid}", 40)
+
+
+def clicked_banner(uid, _gid):
+    """What the viewer shows: the banner of the profile that is open."""
+    rec = know_user(uid, banner=True) or {}
+    gid = profile_guilds.get(uid)
+    server = member_avatars.get(uid, {}).get(gid, {}).get("banner")
+    if server:
+        link = url(f"guilds/{gid}/users/{uid}/banners", server)
+    elif rec.get("banner"):
+        link = url(f"banners/{uid}", rec["banner"])
+    else:
+        return f"{rec.get('name') or uid} has no banner."
+    try:
+        return download(link, limit=LIMIT)
+    except OSError:
+        return "Couldn't load that banner."
+
+
+viewer_picture(NAME, "banner-click", clicked_banner)
 
 
 def know_guild(gid):

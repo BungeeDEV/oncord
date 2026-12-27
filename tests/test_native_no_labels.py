@@ -23,6 +23,7 @@ KNOWN = {
     "us-logout": "a fixed id in Phoenix, not made from the label",
     r"\x09us-oncord": "made from the title we write ourselves (page_title.c)",
     r"\x06oncord": "the same title",
+    "ChannelListVoiceChannelContextMenu": "a fixed name in Phoenix, for its statistics",
     "PhoenixPHOENIX": "bytes of the program, not of a text on screen",
     "(edited)": "MessageLogger writes it itself",
     "currentServer": "a setting's value, from NoServerEmojis' plugin.py",

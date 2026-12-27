@@ -14,10 +14,18 @@
 //                  +0x34)
 // The two of the Home button then add the message requests. The last two patches of a build, one in each, make that
 // sum 0 as well: by then the friend requests in it are 0.
+// The other table is only for a setting:
+//   NPN_ROW        the DM list's Nitro row, the one with "dm-nitro-tab-badge-now". Its state has the offer's label at
+//                  +0xa0, -1 without one, and looks at it three times: for the tooltip, for a countdown and for the
+//                  label. The patch makes the third jump over the label, as if there was none. On
+//                  Linux only in the tables from 2.0.102204 on.
 
 enum { NP_DM_ROW, NP_HOME_BADGE, NP_HOME_COUNT, NP_TITLE, NP_APP_BADGE, NP_NFN };
 enum { NP_NDATA };
+enum { NPN_NFN, NPN_ROW = NPN_NFN };
+enum { NPN_NDATA };
 #define NP_FRIENDS (NATIVE_MAC ? 5 : 6)   // the patches for friend requests
+#define NP_MESSAGES 2                     // and for message requests, after them
 
 static const struct native_build NP_BUILDS[] = {
 #if NATIVE_LINUX
@@ -202,6 +210,39 @@ static const struct native_build NP_BUILDS[] = {
         {0x10e166b60, FROM(A64(0x2906218d)), TO(A64(0xf900199f))},   // stp w13, w8, [x12, #0x30] -> str xzr, [x12, #0x30]
         {0x10e161530, FROM(A64(0x2b130008)), TO(A64(0x2b1f03e8))},   // adds w8, w0, w19 -> adds w8, wzr, wzr
         {0x10e1658a4, FROM(A64(0x2b000268)), TO(A64(0x2b1f03e8))},   // adds w8, w19, w0 -> the same
+     }},
+#endif
+    {0},
+};
+
+static const struct native_build NPN_BUILDS[] = {
+#if NATIVE_LINUX
+    {"2.0.102204",
+     .fn = {[NPN_ROW] = {0xc36a635, 0x1ae7, 0xa4fdc59f5d8b58b8}},
+     .patch = {
+        {0xc36aa0c, FROM(0x74, 0x32), TO(0xeb, 0x32)},   // je past the label -> jmp
+     }},
+#elif NATIVE_WINDOWS
+    {"2.0.101989",
+     .fn = {[NPN_ROW] = {0x18db0a0, 0x19b5, 0x9ae489285a6a75ee}},
+     .patch = {
+        {0x18db56b, FROM(0x74, 0x36), TO(0xeb, 0x36)},   // je past the label -> jmp
+     }},
+    {"2.0.102170",
+     .fn = {[NPN_ROW] = {0x18db0a0, 0x19b5, 0xe868a714b010257a}},
+     .patch = {
+        {0x18db56b, FROM(0x74, 0x36), TO(0xeb, 0x36)},   // je past the label -> jmp
+     }},
+#elif NATIVE_MAC
+    {"2.0.101989",
+     .fn = {[NPN_ROW] = {0x101579c00, 0x18bc, 0x275b38b2196e657b}},
+     .patch = {
+        {0x101579f20, FROM(A64(0x54000200)), TO(A64(0x14000010))},   // b.eq past the label -> b
+     }},
+    {"2.0.102170",
+     .fn = {[NPN_ROW] = {0x101579c00, 0x18bc, 0x1a97fc69d3e3c3d6}},
+     .patch = {
+        {0x101579f20, FROM(A64(0x54000200)), TO(A64(0x14000010))},   // b.eq past the label -> b
      }},
 #endif
     {0},

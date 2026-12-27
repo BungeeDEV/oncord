@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Names in the colour of their role, in mentions, voice channels, the lists of who reacted and who
-// voted, and a role's own colour on its heading in the member list.
+// voted, a role's own colour on its heading in the member list, and what people write.
 
 // Phoenix has every colour in its store. A mention's comes from the walk's own resolver, the others
 // are looked up here, with the store locked for reading as Phoenix's own code does.
 
 #include "../../preload/native/mentions.h"
+#include "../../preload/native/message_text.h"
+#include "../../preload/native/run_colour.h"
 #include "native.addr.h"
 
 #define RCE "RoleColorEverywhere"
@@ -325,3 +327,129 @@ static void rce_install(const struct native_build *b) {
 NATIVE_PLUGIN(role_color_everywhere, "RoleColorEverywhere", RCE_BUILDS, RCE_NFN, RCE_NDATA, rce_install);
 #undef NATIVE_PLUGINS
 #define NATIVE_PLUGINS (&role_color_everywhere)
+
+// What people write. Phoenix prepares a message on any thread and keeps the result.
+// RCT_FIRST comes first and says whose message it is; the walk's paragraphs then start in that person's colour,
+// from the resolver that Phoenix asks for a mention's. Links and mentions keep their own. The kept colour is the role's
+// with a mark, and each draw makes it readable in the theme of that moment.
+
+#define RCT_AUTHOR_AT 0x1d0      // in a message: its author, whose id is at +0x38
+#define RCT_AUTHOR_ID 0x38
+#define RCT_CHAT 0x68            // in the theme's colours: background-base-lower
+#define RCT_CONTRAST 4.5f        // as WORDS in core/readable.py
+
+THREAD_VAR(uint64_t, rct_author)
+
+static __attribute__((used)) void rct_note(const uint8_t *message) {
+    const uint8_t *person = NULL;
+    uint64_t id = 0;
+    if (message && native_on(RCE) && native_setting_on(RCE, "messages", 0)) {
+        memcpy(&person, message + RCT_AUTHOR_AT, sizeof person);
+        if (person && !mem_read(&id, person + RCT_AUTHOR_ID, sizeof id)) id = 0;
+    }
+    *rct_author() = id;
+}
+
+static int rct_paragraph(uint8_t *style) {
+    uint64_t author = *rct_author();
+    if (!author || *mt_inside() <= 0) return 0;
+    if ((mn_u32(style + RC_TAG_AT) & 1) || mn_u32(style + MN_VARIANT_AT) != UINT32_MAX) return 0;
+    uint32_t some = 1, rgb = mn_member_colour(author);
+    if (!rgb) return 0;
+    rgb |= RC_ROLE;
+    memcpy(style + RC_TAG_AT, &some, 4);
+    memcpy(style + RC_RGB_AT, &rgb, 4);
+    return 1;
+}
+
+// How bright 0xRRGGBB is, 0 to 1
+static float rct_bright(uint32_t rgb) {
+    static const float part[] = {0.0722f, 0.7152f, 0.2126f};
+    float sum = 0.0f;
+    for (int i = 0; i < 3; i++) {
+        float c = (float)(rgb >> 8 * i & 0xff) / 255.0f;
+        sum += part[i] * c * (c * (c * 0.305306f + 0.682171f) + 0.012523f);   // near sRGB's curve
+    }
+    return sum;
+}
+
+// The same hue and saturation with the lightness l, 0 to 1
+static uint32_t rct_lit(uint32_t rgb, float l) {
+    int max = 0, min = 255;
+    for (int i = 0; i < 24; i += 8) {
+        int c = (int)(rgb >> i & 0xff);
+        if (c > max) max = c;
+        if (c < min) min = c;
+    }
+    float was = (float)(max + min) / 510.0f;
+    float room = was < 0.5f ? was : 1.0f - was, now = l < 0.5f ? l : 1.0f - l;
+    uint32_t out = 0;
+    for (int i = 0; i < 24; i += 8) {
+        float c = l + (room > 0.0f ? ((float)(rgb >> i & 0xff) / 255.0f - was) * now / room : 0.0f);
+        c = c < 0.0f ? 0.0f : c;
+        out |= (uint32_t)((c > 1.0f ? 1.0f : c) * 255.0f + 0.5f) << i;
+    }
+    return out;
+}
+
+// The role's colour, moved towards the normal text as far as it takes to read it
+static uint32_t rct_readable(uint32_t rgb, const uint32_t *colours, const float *normal) {
+    float behind = rct_bright(colours[RCT_CHAT / 4] >> 8), far = normal[2] > 0.5f ? 1.0f : 0.0f;
+    float need = far > 0.0f ? (behind + 0.05f) * RCT_CONTRAST - 0.05f : (behind + 0.05f) / RCT_CONTRAST - 0.05f;
+    float has = rct_bright(rgb);
+    if (far > 0.0f ? has >= need : has <= need) return rgb;
+    float bad = 1.0f - far, good = far;
+    for (int i = 0; i < 8; i++) {
+        float l = (bad + good) / 2.0f;
+        has = rct_bright(rct_lit(rgb, l));
+        if (far > 0.0f ? has >= need : has <= need) good = l;
+        else bad = l;
+    }
+    return rct_lit(rgb, good);
+}
+
+#if NATIVE_MAC
+// first(out: x8, message: x0, seven more in x1 .. x7): note the message, then go on with everything as it was
+__attribute__((used, visibility("hidden"))) void *oncord_rct_orig;
+__attribute__((used, visibility("hidden"))) void oncord_rct_note(const uint8_t *message) { rct_note(message); }
+__asm__(
+    ".text\n.p2align 2\n.private_extern _oncord_rct_stub\n_oncord_rct_stub:\n"
+    "    .cfi_startproc\n    stp x29, x30, [sp, #-0x60]!\n    mov x29, sp\n"
+    "    .cfi_def_cfa w29, 0x60\n    .cfi_offset w30, -0x58\n    .cfi_offset w29, -0x60\n"
+    "    stp x0, x1, [sp, #0x10]\n    stp x2, x3, [sp, #0x20]\n    stp x4, x5, [sp, #0x30]\n"
+    "    stp x6, x7, [sp, #0x40]\n    str x8, [sp, #0x50]\n    bl _oncord_rct_note\n"
+    "    ldp x0, x1, [sp, #0x10]\n    ldp x2, x3, [sp, #0x20]\n    ldp x4, x5, [sp, #0x30]\n"
+    "    ldp x6, x7, [sp, #0x40]\n    ldr x8, [sp, #0x50]\n    ldp x29, x30, [sp], #0x60\n"
+    "    .cfi_def_cfa wsp, 0\n    .cfi_restore w30\n    .cfi_restore w29\n"
+    "    adrp x16, _oncord_rct_orig@PAGE\n    ldr x16, [x16, _oncord_rct_orig@PAGEOFF]\n"
+    "    br x16\n    .cfi_endproc\n");
+void oncord_rct_stub(void);
+#define RCT_DETOUR ((void *)oncord_rct_stub)
+#else
+static mn_fwd_fn rct_orig;
+static void *rct_first(MN_PARAMS) {
+    rct_note(a1);
+    return rct_orig(MN_PASS);
+}
+#define RCT_DETOUR ((void *)rct_first)
+#endif
+
+static void rct_install(const struct native_build *b) {
+    rc_role_cb = rct_readable;
+    int in = !rc_hook(b, RCT_COLOR) && !mt_hook(b, RCT_PREP, RCT_D_SITE1);
+    if (in) {
+        void *orig = native_hook(b, RCT_FIRST, RCT_DETOUR);
+#if NATIVE_MAC
+        oncord_rct_orig = RAW(orig);   // the stub calls it with a plain br
+#else
+        rct_orig = (mn_fwd_fn)orig;
+#endif
+        in = orig != NULL;
+    }
+    if (in) mn_paragraph_cb = rct_paragraph;   // needs the walk, which rce_install hooks
+    LOG(RCE ": text of messages %s\n", in ? "in" : "off");
+}
+
+NATIVE_PLUGIN_IF(role_color_text, "RoleColorEverywhere", "messages", RCT_BUILDS, RCT_NFN, RCT_NDATA, rct_install);
+#undef NATIVE_PLUGINS
+#define NATIVE_PLUGINS (&role_color_text)

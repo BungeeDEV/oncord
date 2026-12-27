@@ -28,6 +28,7 @@ FILES = [
     "preload/native/mouse.h",
     "preload/native/profile.h",
     "preload/native/rail.h",
+    "preload/native/run_colour.h",
     "plugins/mention_avatars/native.c",
     "plugins/message_logger/native.c",
     "plugins/pin_dms/native.c",

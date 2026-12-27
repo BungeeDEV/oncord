@@ -147,6 +147,9 @@ static void (*ml_before_row)(int k, uint8_t *props);
 // IrcColors. `coloured`: the name has a colour from a role.
 static int (*ml_name_colour)(uint64_t server, uint64_t user, int coloured, float hsla[4]);
 
+// BetterRoleDot, for a name without one: the colour of the dot beside it.
+static int (*ml_dot_colour)(const uint8_t *props, float hsla[4]);
+
 static void *ml_row_any(int k, void *out, const uint8_t *props, void *theme, void *app, void *more) {
     uint64_t guild[2];
     rd_start();
@@ -161,6 +164,7 @@ static void *ml_row_any(int k, void *out, const uint8_t *props, void *theme, voi
     } own, ours = {.tag = 1};
     memcpy(&own, props + ML_ROW_COLOUR, sizeof own);
     int recolour = ml_name_colour && own.tag <= 1 && ml_name_colour(ml_row.server, ml_row.user, own.tag != 0, ours.hsla);
+    if (!recolour && ml_dot_colour && own.tag == 0) recolour = ml_dot_colour(props, ours.hsla);
     uint32_t chosen = recolour && cr_chosen_colour ? cr_chosen_colour(ml_row.user) : 0;
     if (chosen) cr_hsla(chosen, ours.hsla);
     if (recolour) memcpy((uint8_t *)props + ML_ROW_COLOUR, &ours, sizeof ours);

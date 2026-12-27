@@ -75,6 +75,12 @@ def test_local_file():
     path = file["url"].split(".com", 1)[1]
     assert local_only.file_answer(path + "?format=x").content == "héllo".encode() and file["size"] == 6
     assert local_only.is_ours(file["id"]) and local_only.file_answer("/attachments/30/123456789012345678/a.txt") is None
+    big = b"x" * (local_only.KEEP_BYTES // 2 + 1)
+    for i in range(2):
+        oncord_api.local_file(msg, f"{i}.png", big, "image/png", width=1, height=2)
+    first, last = (f["url"].split(".com", 1)[1] for f in msg["attachments"][-2:])
+    assert local_only.file_answer(first) is None and local_only.file_answer(last).headers["content-type"] == "image/png"
+    local_only.keep_file("1", b"")
 
 
 def test_room():

@@ -195,7 +195,9 @@ def table_of(text):
     return out
 
 
-REGISTERED = re.compile(r'NATIVE_(?:PATCH_)?PLUGIN\((\w+),\s*"(\w+)",\s*(\w+),\s*(\w+),\s*(\w+),\s*(?:\w+|"[^"]*")\);')
+REGISTERED = re.compile(
+    r'NATIVE_(?:PATCH_)?PLUGIN(?:_IF)?\((\w+),\s*"(\w+)",\s*(?:"\w+",\s*)?(\w+),\s*(\w+),\s*(\w+),\s*(?:\w+|"[^"]*")\);'
+)
 
 
 def native_plugins():

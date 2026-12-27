@@ -91,6 +91,7 @@ A native side that isn't there (ARM64, an Intel Mac, `ONCORD_NATIVE=0`) writes n
 | `?Plugin⇥action⇥server id⇥0⇥server` | the same in a server's menu |
 | `?Plugin⇥action⇥role id⇥server id or 0⇥role` | the same in a role's menu |
 | `?Plugin⇥action⇥channel id⇥0⇥group` | the same in a group chat's menu |
+| `?Plugin⇥action⇥channel id⇥0⇥channel` | the same in the menu of a channel in a server's list |
 | `?Plugin⇥action⇥channel id⇥message id⇥picture\|emoji\|text⇥what` | the same for a picture's address, an emoji (id or character) or marked text. `%`, tabs and line ends in it are written `%25`, `%09`, `%0a` |
 
 Lines that fit none of these, or name a plugin that doesn't exist, are ignored.
@@ -101,7 +102,7 @@ opens a page the known way, or because Log Out's row never came by. The proxy lo
 ## The menu files
 
 `native-message-menu.txt` lists the entries plugins added (`message_menu`, `user_menu`,
-`server_menu`, `role_menu`, `group_menu`, `picture_menu`, `emoji_menu`, `text_menu` in `core/menus.py`):
+`server_menu`, `role_menu`, `group_menu`, `channel_menu`, `picture_menu`, `emoji_menu`, `text_menu` in `core/menus.py`):
 
     Plugin⇥action⇥label⇥icon[⇥menu[⇥hide|show|(empty)[⇥unless[⇥needs⇥place]]]]
 

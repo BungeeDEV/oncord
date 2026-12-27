@@ -159,7 +159,7 @@ static void pic_install(void) {
             LOG("platforms: no icons in chat (function %d isn't there on this build)\n", need[i]);
             return;
         }
-    static struct native_plugin pic = {"PlatformIndicators", PIC_BUILDS, PIC_NFN, PIC_NDATA, NULL, NULL, NULL};
+    static struct native_plugin pic = {"PlatformIndicators", PIC_BUILDS, PIC_NFN, PIC_NDATA, NULL, NULL, NULL, NULL};
     const struct native_build *b = native_entry(PIC_BUILDS);
     if (!b || native_misfit(&pic, b) >= 0) {
         LOG("platforms: no icons in chat (the header's name producer isn't the one known)\n");

@@ -54,6 +54,7 @@ from host import api_hooks as hooks  # noqa: F401
 from menus import (  # noqa: F401
     Ask,
     ask_menu,
+    channel_menu,
     emoji_menu,
     group_menu,
     menu_click,
@@ -72,6 +73,7 @@ from menus import (  # noqa: F401
     server_menu,
     text_menu,
     user_menu,
+    viewer_picture,
 )
 from message_notes import button_name, message_note  # noqa: F401
 from open_channel import MessageCopies, OpenLookups  # noqa: F401
@@ -237,20 +239,25 @@ def local_message(channel_id, content, nonce=None):
     return msg
 
 
-def local_file(msg, name, text):
-    """Phoenix shows it in its viewer and loads it from oncord."""
+def local_file(msg, name, data, kind="text/plain; charset=utf-8", size=None, **more):
+    """Phoenix shows it in its viewer and loads it from oncord. data: a text or bytes, or None and its size for one that
+    is only named."""
     fid = new_id(next(_counter) & 0xFFF)
-    body = text.encode()
-    url = f"{CDN}/attachments/{msg['channel_id']}/{fid}/{name}"
-    local_only.keep_file(fid, body)
+    body = data.encode() if isinstance(data, str) else data
+    url = f"{CDN}/attachments/{msg['channel_id']}/{fid}/{name if isinstance(data, str) else 'file'}"  # no name of theirs in an address
+    if body is None:
+        local_only.ours(fid)
+    else:
+        local_only.keep_file(fid, body, kind)
     msg["attachments"].append(
         {
             "id": fid,
             "filename": name,
-            "size": len(body),
+            "size": size if body is None else len(body),
             "url": url,
-            "proxy_url": url.replace(CDN, "https://media.discordapp.net"),
-            "content_type": "text/plain; charset=utf-8",
+            "proxy_url": url,  # the media server's requests don't come by here
+            "content_type": kind,
+            **more,
         }
     )
 

@@ -397,7 +397,7 @@ menu_file.write_text(
     "A\tone\tOne\tCopy\n"  # a message entry (no 5th field)
     "B\ttwo\tTwo\t\tuser\n"
     "C\tthree\tThree\t\tserver\n"
-    "D\tfour\tFour\t\tchannel\n"  # a menu this build doesn't know: skipped
+    "D\tfour\tFour\t\tplanet\n"  # a menu this build doesn't know: skipped
     "E\tfive\t\t\tuser\n"  # no label: skipped
     "A\tone\tOne again\t\tserver\n"  # the same name in another menu: its own slot
     "F\tsix\tSix\t\tuser\thide\n"  # shown only for the ids listed

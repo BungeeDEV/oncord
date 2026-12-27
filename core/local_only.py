@@ -14,11 +14,12 @@ from host import OLD_CHAT_ID, ONCORD_COMMAND_IDS, ONCORD_USER_ID
 from logs import log, where
 
 KEEP_FILES = 20
+KEEP_BYTES = 40 << 20
 ALWAYS = frozenset((ONCORD_USER_ID, OLD_CHAT_ID, *ONCORD_COMMAND_IDS))
 GONE = object()
 KEEP = 20000
 MAX_UPLOAD = 1 << 20
-_files = {}  # id -> the bytes of a file on one of our messages
+_files = {}  # id -> (the bytes of a file on one of our messages, its content type)
 _messages = {}  # ids of oncord's messages and their files
 
 _NUMBER = re.compile(rb"(?<!\d)\d{17,20}(?!\d)")
@@ -42,18 +43,18 @@ def ours(message_id):
         _messages.pop(next(iter(_messages)), None)
 
 
-def keep_file(file_id, data):
+def keep_file(file_id, data, kind="text/plain; charset=utf-8"):
     ours(file_id)
-    _files[str(file_id)] = data
-    while len(_files) > KEEP_FILES:
+    _files[str(file_id)] = data, kind
+    while len(_files) > KEEP_FILES or (len(_files) > 1 and sum(len(d) for d, _ in _files.values()) > KEEP_BYTES):
         _files.pop(next(iter(_files)), None)
 
 
 def file_answer(path):
     """None if it isn't one we still have."""
     m = _FILE.match(path)
-    data = _files.get(m.group(1)) if m else None
-    return data if data is None else http.Response.make(200, data, {"content-type": "text/plain; charset=utf-8"})
+    kept = _files.get(m.group(1)) if m else None
+    return kept and http.Response.make(200, kept[0], {"content-type": kept[1]})
 
 
 def is_ours(value):

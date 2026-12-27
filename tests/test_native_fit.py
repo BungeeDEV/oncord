@@ -83,6 +83,22 @@ FAKE(p_patch, "OtherPatch", "2.0", CODE_FNV, 0x56);
 FAKE(p_old, "OnlyOld", "1.9", CODE_FNV, 0x55);
 #undef NATIVE_PLUGINS
 #define NATIVE_PLUGINS (&p_old)
+static const struct native_build part_builds[] = {{"2.0", .fn = {{0x100, 0x40, 1}}}, {0}};   // doesn't fit
+NATIVE_PLUGIN_IF(p_part_off, "Fits", "off", part_builds, 1, 0, put_in);
+#undef NATIVE_PLUGINS
+#define NATIVE_PLUGINS (&p_part_off)
+NATIVE_PLUGIN_IF(p_part_on, "Fits", "on", part_builds, 1, 0, put_in);
+#undef NATIVE_PLUGINS
+#define NATIVE_PLUGINS (&p_part_on)
+static const struct native_build good_builds[] = {{"2.0", .fn = {{0x100, 0x40, CODE_FNV}}}, {0}};
+static int parts;
+static void part_in(const struct native_build *b) { (void)b; parts++; }
+NATIVE_PLUGIN_IF(p_good_off, "Fits", "off", good_builds, 1, 0, part_in);
+#undef NATIVE_PLUGINS
+#define NATIVE_PLUGINS (&p_good_off)
+NATIVE_PLUGIN_IF(p_good_on, "Fits", "on", good_builds, 1, 0, part_in);
+#undef NATIVE_PLUGINS
+#define NATIVE_PLUGINS (&p_good_on)
 """
 
 
@@ -123,7 +139,7 @@ int main(int argc, char **argv) {
     code_end = sizeof code;
     native_plugins_check();
     native_plugins_install();
-    printf("installed %d, writes %d\n", installed, writes);
+    printf("installed %d, writes %d, parts %d\n", installed, writes, parts);
     fit_write(1);
     load_state();
     for (size_t i = 0; i < nplugins; i++)
@@ -141,9 +157,10 @@ int main(int argc, char **argv) {
         (d / "native-state.txt").write_text(
             "Fits\t1\tx\nChanged\t1\tx\nOtherPatch\t0\tx\nOnlyOld\t1\tx\n"
             "%Changed\t*\tplugin\tChanged\tChat\t0\t1\n%OnlyOld\t*\tplugin\tOnly Old\tChat\t0\n"
+            "%Fits\ton\tbool\t1\tOn\t\n%Fits\toff\tbool\t0\tOff\t\n"
         )
         lines = run(program, d).splitlines()
-        assert lines[0] == "installed 1, writes 0", lines
+        assert lines[0] == "installed 1, writes 0, parts 1", lines
         fit = (d / "native-fit.txt").read_text(encoding="utf-8").splitlines()
         assert fit[0].split("\t")[1:] == ["2.0", "1"] and sorted(fit[1:]) == ["Changed", "OnlyOld", "OtherPatch"], fit
         off = "Off with this Discord version. It comes back with an oncord update."

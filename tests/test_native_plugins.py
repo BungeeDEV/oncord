@@ -100,6 +100,20 @@ for stem, p in plugins.items():
 twice = {where: names for where, names in hooked.items() if len(names) > 1}
 assert not twice, f"hooked by plugins that don't know of each other: {twice}"
 
+# Parts for a setting that is off at first: checked and hooked only with it, so nobody else can notice them
+PARTS = {
+    "RoleColorEverywhere": {"messages": 1},
+    "BetterRoleDot": {"bothStyles": 1},
+    "ViewIcons": {"bannerClick": 2},
+    "NoPendingCount": {"nitroOffers": 1},
+}
+found = {}
+for p in check_native.native_plugins().values():
+    for name, setting in re.findall(r'NATIVE_PLUGIN_IF\(\w+, "(\w+)", "(\w+)"', p["code"]):
+        of = found.setdefault(name, {})
+        of[setting] = of.get(setting, 0) + 1
+assert found == PARTS, found
+
 print(
     f"{len(plugins)} native plugins:", ", ".join(f"{p['name']} ({'/'.join(sorted(p['os']))})" for p in plugins.values())
 )

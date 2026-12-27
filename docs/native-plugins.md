@@ -99,6 +99,9 @@ NATIVE_PLUGIN(my_plugin, "MyPlugin", XX_BUILDS, XX_NFN, XX_NDATA, xx_install);
 `NATIVE_PATCH_PLUGIN(my_plugin, "MyPlugin", XX_BUILDS, XX_NFN, XX_NDATA, "folders stay closed")` is enough for one that
 only has patches. Those are written at start, so set `RESTART_NEEDED = True`.
 
+A part that only a setting needs, one that is off at first and read at start, gets its own table and
+`NATIVE_PLUGIN_IF(my_part, "MyPlugin", "mySetting", ...)`: while the setting is off nothing of it is checked or hooked.
+
 `preload/native/plugins.h` says what a plugin can use. The main ones:
 
 | | |
@@ -142,6 +145,7 @@ needs from the example's `native.addr.h`. `profile.h` and `dialog.h` have a tabl
 | `chat_rows.h` | colours, short texts and icons in a message's header, or in the preview above a reply | IrcColors, ReplyTimestamp |
 | `mentions.h` | the look of @mentions | RoleColorEverywhere |
 | `message_text.h` | what is drawn for a message's text, which itself stays as it is | FakeNitro, MentionAvatars |
+| `run_colour.h` | the colour of a piece of a message's text, at every draw | MessageLogger, RoleColorEverywhere |
 | `redraw.h` | drawing a view again, and a timer on the UI thread | InAppNotices |
 | `overlay.h` | drawing over the whole window | Oneko |
 | `panel.h` | rows above your account in the bottom left, and a button beside the microphone | CallTimer, GameActivityToggle |
@@ -161,7 +165,7 @@ needs from the example's `native.addr.h`. `profile.h` and `dialog.h` have a tabl
 | `member_list.h` | a line above the member list, and marks after the names in it | MemberCount, ShowHiddenThings, UserVoiceShow |
 | `rail.h` | a line under Home in the server list | ServerListIndicators |
 | `menu_entries.h` | right-click menus | from Python: `oncord_api.message_menu()` and the like |
-| `viewer.h` | opening a picture in Discord's own viewer | from Python: `user_menu(picture=...)` |
+| `viewer.h` | opening a picture in Discord's own viewer | from Python: `user_menu(picture=...)`, `viewer_picture()` |
 
 ### Chat rows
 

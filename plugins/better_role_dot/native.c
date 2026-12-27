@@ -98,6 +98,101 @@ static void brd_install(const struct native_build *b) {
     else fprintf(stderr, "[oncord] BetterRoleDot: couldn't hook the dot, only in the menu\n");
 }
 
+// The coloured name too, where Discord shows the dot next to it: in chat and the member list. Its rows have the dot's
+// colour, so nothing is looked up.
+
+// A dot: u64 -2 for none, -1 for one colour, else a gradient; at +0x30 the (first) colour, an Hsla
+#define BDB_NO_DOT (-2)
+#define BDB_COLOUR 0x30
+#define BDB_ROW_DOT 0x88   // in the props of a member's row
+
+static int bdb_dot_colour(const uint8_t *dot, float hsla[4]) {
+    int64_t kind;
+    memcpy(&kind, dot, sizeof kind);
+    if (kind == BDB_NO_DOT) return 0;
+    memcpy(hsla, dot + BDB_COLOUR, 4 * sizeof *hsla);
+    for (int i = 0; i < 4; i++)
+        if (!(hsla[i] >= 0 && hsla[i] <= 1)) return 0;
+    return 1;
+}
+
+static int bdb_member(const uint8_t *props, float hsla[4]) {
+    return native_on("BetterRoleDot") && bdb_dot_colour(props + BDB_ROW_DOT, hsla);
+}
+static uint64_t bdb_same(uint64_t server, uint64_t user) { return (void)server, (void)user, 0; }
+
+// A header makes its dot first, then its name.
+struct bdb_seen {
+    uint64_t message;
+    uint32_t rgba;
+};
+THREAD_VAR(struct bdb_seen, bdb_last)
+
+static uint32_t bdb_rgba(const float c[4]) {
+    uint32_t rgba = 0xff;
+    float a = c[1] * (c[2] < 0.5f ? c[2] : 1 - c[2]);
+    for (int i = 0; i < 3; i++) {   // red, green, blue
+        float k = (float)(i == 0 ? 0 : i == 1 ? 8
+                                              : 4) +
+            c[0] * 12;
+        while (k >= 12) k -= 12;
+        float d = k - 3 < 9 - k ? k - 3 : 9 - k;
+        float v = c[2] - a * (d < -1 ? -1 : d > 1 ? 1
+                                                  : d);
+        rgba |= (uint32_t)(v * 255 + 0.5f) << (24 - 8 * i);
+    }
+    return rgba;
+}
+
+static void bdb_note(const uint8_t *id, const uint8_t *dot) {
+    // the id is a Rust String: its capacity, text and length
+    const char *text;
+    size_t n;
+    float hsla[4];
+    memcpy(&text, id + 8, sizeof text);
+    memcpy(&n, id + 16, sizeof n);
+    if (n < 10 || n > 29 || memcmp(text, "role-dot-", 9)) return;   // a reply's or a command's
+    uint64_t message = 0;
+    for (size_t i = 9; i < n; i++) {
+        if (text[i] < '0' || text[i] > '9') return;
+        message = message * 10 + (uint64_t)(text[i] - '0');
+    }
+    if (bdb_dot_colour(dot, hsla)) *bdb_last() = (struct bdb_seen){message, bdb_rgba(hsla)};
+}
+
+#if NATIVE_WINDOWS
+typedef void *(*bdb_dot_fn)(const uint8_t *id, const uint8_t *dot, float size, uint32_t flag, void *ctx);
+static bdb_dot_fn bdb_orig;
+static void *bdb_dot(const uint8_t *id, const uint8_t *dot, float size, uint32_t flag, void *ctx) {
+    bdb_note(id, dot);
+    return bdb_orig(id, dot, size, flag, ctx);
+}
+#else
+typedef void *(*bdb_dot_fn)(const uint8_t *id, const uint8_t *dot, uint32_t flag, void *ctx, float size);
+static bdb_dot_fn bdb_orig;
+static void *bdb_dot(const uint8_t *id, const uint8_t *dot, uint32_t flag, void *ctx, float size) {
+    bdb_note(id, dot);
+    return bdb_orig(id, dot, flag, ctx, size);
+}
+#endif
+
+static int bdb_name(uint64_t message, int coloured, uint32_t *rgba) {
+    struct bdb_seen *seen = bdb_last();
+    if (coloured || seen->message != message || !native_on("BetterRoleDot")) return 0;
+    *rgba = seen->rgba;
+    return 1;
+}
+
+static void bdb_install(const struct native_build *b) {
+    if (!cr_hook_names(b, BDB_NAME, bdb_name)) bdb_orig = (bdb_dot_fn)native_hook(b, BDB_DOT, (void *)bdb_dot);
+    int listed = !ml_after_names(b, 2, bdb_same, NULL);
+    if (listed) ml_dot_colour = bdb_member;
+    LOG("BetterRoleDot: names %s, member list %s\n", bdb_orig ? "hooked" : "not hooked", listed ? "hooked" : "not hooked");
+}
+
+NATIVE_PLUGIN_IF(better_role_dot_both, "BetterRoleDot", "bothStyles", BDB_BUILDS, BDB_NFN, BDB_NDATA, bdb_install);
+#undef NATIVE_PLUGINS
+#define NATIVE_PLUGINS (&better_role_dot_both)
 NATIVE_PLUGIN(better_role_dot, "BetterRoleDot", BRD_BUILDS, BRD_NFN, BRD_NDATA, brd_install);
 #undef NATIVE_PLUGINS
 #define NATIVE_PLUGINS (&better_role_dot)

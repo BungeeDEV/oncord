@@ -18,7 +18,7 @@ from logs import what
 
 TARGETS = ("picture", "emoji", "text")  # the thing in a message that was right-clicked
 ON_BAR = ("button", "hover")  # on a message too, but not menus
-MENUS = ("message", *TARGETS, "user", "server", "role", "group", *ON_BAR)
+MENUS = ("message", *TARGETS, "user", "server", "role", "group", "channel", *ON_BAR)
 _menu = {}  # (menu, plugin, action) ->
 _answers = {}  # (menu, plugin, action) -> {id: True/False}
 MENU_KEEP = 5000  # per entry
@@ -33,6 +33,7 @@ _PLACES = {
     "server": "server",
     "role": "role",
     "group": "group chat",
+    "channel": "channel",
     "button": "message",
     "hover": "message",
 }
@@ -150,7 +151,12 @@ def user_menu(plugin, action, label, handler, icon="", when=None, shown_unknown=
     needs = "picture" if picture else ""
     _add_entry("user", plugin, action, label, handler, icon, when, shown_unknown, place=_place(top), needs=needs)
     if picture:
-        _pictures[str(plugin), str(action)] = picture
+        viewer_picture(plugin, action, picture)
+
+
+def viewer_picture(plugin, action, picture):
+    """picture, as in user_menu, for an address that the plugin's native part opens in Discord's viewer."""
+    _pictures[str(plugin), str(action)] = picture
 
 
 _pictures = {}  # (plugin, action)
@@ -166,7 +172,7 @@ def menu_picture(path):
 
     def load():
         got = None
-        if ("user", plugin, action) in _menu and (plugin, action) in _pictures:
+        if (plugin, action) in _pictures:
             with user_context():
                 got = _pictures[plugin, action](uid, gid if gid != "0" else None)
         if isinstance(got, bytes):
@@ -198,6 +204,11 @@ def role_menu(plugin, action, label, handler, icon="", when=None, shown_unknown=
 def group_menu(plugin, action, label, handler, icon="", when=None, shown_unknown=False, top=False):
     """handler(channel_id)"""
     _add_entry("group", plugin, action, label, handler, icon, when, shown_unknown, place=_place(top))
+
+
+def channel_menu(plugin, action, label, handler, icon="", when=None, shown_unknown=False, top=False):
+    """A channel or category in a server's list: handler(channel_id)"""
+    _add_entry("channel", plugin, action, label, handler, icon, when, shown_unknown, place=_place(top))
 
 
 class Ask:

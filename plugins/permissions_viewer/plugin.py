@@ -10,6 +10,7 @@ import profile_lines
 from oncord_api import (
     SlashCommand,
     api,
+    channel_menu,
     copy_text,
     define_settings,
     known_user,
@@ -36,6 +37,12 @@ SETTINGS = define_settings(
             "description": "Which role is named first",
             "default": 0,
             "options": [(0, "Highest Role"), (1, "Lowest Role")],
+        },
+        "channelMenu": {
+            "type": "bool",
+            "label": "Channel menu",
+            "description": "Adds View Permissions to the menu of channels and categories, after a restart",
+            "default": False,
         },
     },
 )
@@ -317,14 +324,17 @@ def view_channel(cid, _values=None):
     gid = str(c.get("guild_id") or "")
     if not gid:
         return "Permissions belong to a server: use it in a channel of one."
+    kind, mark = ("category", "") if c.get("type") == 4 else ("channel", "#")
     roles = oncord_guilds.roles(gid, ask=True)
     rows = [overwrite_row(roles, gid, o) for o in c.get("permission_overwrites") or [] if isinstance(o, dict)]
     rows = sorted((r for r in rows if r[3]), key=lambda r: r[0])
     if not rows:
-        return "This channel changes nothing: everyone has what their roles give them."
+        return f"This {kind} changes nothing: everyone has what their roles give them."
     more = f"The first {ROWS} of {len(rows)}. " if len(rows) > ROWS else ""
-    text = more + "What this channel changes for roles and people"
-    if dialogs.show(NAME, f"Permissions in #{c.get('name') or cid}", text, rows=[("", *r[1:]) for r in rows[:ROWS]]):
+    text = more + f"What this {kind} changes for roles and people"
+    if dialogs.show(
+        NAME, f"Permissions in {mark}{c.get('name') or cid}", text, rows=[("", *r[1:]) for r in rows[:ROWS]]
+    ):
         return None
     return NO_WINDOW
 
@@ -336,3 +346,5 @@ def slash_commands():
 user_menu(NAME, "copy", "Copy Permissions", menu_copy)
 user_menu(NAME, "view", "View Permissions", menu_view)
 server_menu(NAME, "view", "View Permissions", page_of)
+# no label, no entry
+channel_menu(NAME, "channel", lambda: "View Permissions" if SETTINGS.store.channelMenu else "", view_channel)

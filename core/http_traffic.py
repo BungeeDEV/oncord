@@ -45,6 +45,15 @@ DOUBLED_ICON = re.compile(
 )
 
 
+def server_connect_error(data):
+    # with a note of the error, mitmproxy answers all that Phoenix asks later with it, though you are online again
+    data.server.error = None
+
+
+def tls_failed_server(data):
+    data.conn.error = None
+
+
 def request(flow):
     _send_to_asked_host(flow)
     if gateway.is_gateway(flow):

@@ -79,7 +79,13 @@ import updater  # noqa: E402
 
 # mitmproxy finds its hooks by name
 from gateway import websocket_end, websocket_message  # noqa: E402,F401
-from http_traffic import request, response, responseheaders  # noqa: E402,F401
+from http_traffic import (  # noqa: E402,F401
+    request,
+    response,
+    responseheaders,
+    server_connect_error,
+    tls_failed_server,
+)
 
 facade.join(
     __name__,

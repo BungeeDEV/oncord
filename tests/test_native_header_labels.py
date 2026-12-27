@@ -89,7 +89,9 @@ def test_native_header_labels():
     static void *producer(CR_PARAMS) {
         const struct { uint32_t tag; float hsla[4]; } *c = a3;
         seen_colour = c && c->tag ? (uint32_t)c->hsla[0] : 0;
-        struct node *n = node_new(); snprintf(n->text, 32, "Ana"); return n;
+        struct node *n = node_new(); snprintf(n->text, 32, "Ana");
+        cr_put(n->style, CR_S_FONT_SIZE, 0, 16.0f); cr_put(n->style, CR_S_LINE_HEIGHT, 0, 22.0f);
+        return n;
     }
     /* a line builder: [lead, name, extras...] */
     static void *line(void *metrics, void *lead, void *name, void **extras) {
@@ -150,11 +152,12 @@ def test_native_header_labels():
         struct node *row = l->kids[2];
         const uint8_t *s = row->style;
         printf("display %%d dir %%d wrap %%d align %%d", s[CR_S_DISPLAY], s[CR_S_DIRECTION], s[CR_S_WRAP], s[CR_S_ALIGN_ITEMS]);
-        len("grow", s, CR_S_GROW); len("shrink", s, CR_S_SHRINK); len("gap", s, CR_S_GAP);
+        len("grow", s, CR_S_GROW); len("shrink", s, CR_S_SHRINK); len("gap", s, CR_S_GAP); len("height", s, CR_S_HEIGHT);
         int touched = 0;
-        for (int i = 0; i < 0x280; i++) touched |= l->kids[0]->style[i] | l->kids[1]->style[i] | l->kids[3]->style[i];
-        printf(" | lead, name, tag %%s |", touched ? "styled" : "as they were");
+        for (int i = 0; i < 0x280; i++) touched |= l->kids[0]->style[i] | l->kids[3]->style[i];
+        printf(" | lead, tag %%s |", touched ? "styled" : "as they were");
         len("strut margin", row->kids[0]->style, CR_S_MARGIN_RIGHT);
+        len("size", row->kids[0]->style, CR_S_FONT_SIZE); len("line", row->kids[0]->style, CR_S_LINE_HEIGHT);
         len("label shrink", row->kids[1]->style, CR_S_SHRINK);
         printf("\n");
         /* the line builder alone (no producer call before it): nothing added */
@@ -179,7 +182,12 @@ def test_native_header_labels():
     )
     one_line = "\n".join(
         [line for line in cr.splitlines() if line.startswith(("#define CR_S_", "#define CR_LABEL_GAP"))]
-        + ["static cr_style_fn cr_node_style;", "static char cr_line_token;", "THREAD_VAR(void *, cr_row)"]
+        + [
+            "static cr_style_fn cr_node_style;",
+            "static char cr_line_token;",
+            "THREAD_VAR(void *, cr_row)",
+            "THREAD_VAR(void **, cr_row_name)",
+        ]
         + [function(cr, f) for f in ("cr_put", "cr_after_name")]
     )
     i, j = cr.index("typedef void *(*cr_label_fn)"), cr.index("static int cr_hook_producer(")
@@ -209,8 +217,8 @@ def test_native_header_labels():
         out
     )  # a taken slot: in the row, last
     assert out[10] == (
-        "display 1 dir 0 wrap 0 align 5 grow 1/0 shrink 1/0 gap 0/4"
-        " | lead, name, tag as they were | strut margin 0/-4 label shrink 1/0"
+        "display 1 dir 0 wrap 0 align 5 grow 1/0 shrink 1/0 gap 0/4 height 0/22"
+        " | lead, tag as they were | strut margin 0/-4 size 0/16 line 0/22 label shrink 1/0"
     ), out
     assert out[11] == "line{ Bo time}", out  # no message noted: nothing
     assert out[12] == "line{ Ana APP time}", out  # no style function: no label

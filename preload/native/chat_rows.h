@@ -293,14 +293,18 @@ static int cr_rename(const uint8_t *node, const char *was, size_t n, const char 
 // so labels go in the first extra, in a row of ours: [icons..., labels..., the extra that was
 // there].
 
-// An svg has no baseline, so the row starts with a zero-width space.
+// An svg has no baseline, so the row starts with a zero-width space, in the name's size and line
+// height. The row is as high as the name's line: what stands in its middle is level with the name.
 
 // StyleRefinement offsets, the same on every OS:
+#define CR_S_FONT_SIZE 0x38     // Option<AbsoluteLength>: u32 tag 0 = px, then the f32
+#define CR_S_LINE_HEIGHT 0x58   // Option<DefiniteLength>, as the font size
 #define CR_S_GROW 0xf0          // Option<f32>: u32 tag 1, then the f32
 #define CR_S_SHRINK 0xf8
 #define CR_S_GAP 0x1b8          // column gap: Option<DefiniteLength>, u32 tag 0 = px, then the f32
 #define CR_S_MARGIN_RIGHT 0x220 // margins (0x218): Option<Length> top, right, bottom, left; tag 0 = px
 #define CR_S_INSET 0x1c8        // as the margins
+#define CR_S_HEIGHT 0x1f0       // Option<Length>, as a margin
 #define CR_S_POSITION 0x275     // u8: 1 absolute
 #define CR_S_WRAP 0x276         // u8: 0 no wrap
 #define CR_S_DISPLAY 0x277      // u8: 1 flex
@@ -323,6 +327,7 @@ static void cr_put(uint8_t *s, size_t at, uint32_t tag, float v) {
 
 static char cr_line_token;
 THREAD_VAR(void *, cr_row)
+THREAD_VAR(void **, cr_row_name)   // the name before the row
 
 // `line` is &cr_line_token or what this returned before. Returns the row the label went in.
 static void *cr_after_name(void *line, void *label) {
@@ -344,6 +349,14 @@ static void *cr_after_name(void *line, void *label) {
         if (!z) return line;
         cr_put(z, CR_S_MARGIN_RIGHT, 0, -CR_LABEL_GAP);
         cr_put(z, CR_S_SHRINK, 1, 0.0f);
+        const uint8_t *name = *cr_row_name() ? cr_node_style(*cr_row_name()) : NULL;
+        if (name) {
+            memcpy(z + CR_S_FONT_SIZE, name + CR_S_FONT_SIZE, 8);
+            memcpy(z + CR_S_LINE_HEIGHT, name + CR_S_LINE_HEIGHT, 8);
+            uint32_t unit;
+            memcpy(&unit, name + CR_S_LINE_HEIGHT, 4);
+            if (unit == 0) memcpy(s + CR_S_HEIGHT, name + CR_S_LINE_HEIGHT, 8);
+        }
         *cr_row() = cr_add(row, strut);
         return cr_after_name(*cr_row(), label);
     }
@@ -443,11 +456,12 @@ static void *cr_name_hook(CR_PARAMS) {
 typedef void *(*cr_line_fn)(void *metrics, void *lead, void *name, void **extras);
 static cr_line_fn cr_orig_line[2];
 
-static void cr_line_extras(void **extras) {
+static void cr_line_extras(void **name, void **extras) {
     uint64_t id = *cr_line_message();
     *cr_line_message() = 0;
     if (!id || !extras) return;
     *cr_row() = NULL;
+    *cr_row_name() = *name ? name : NULL;
     void *r = &cr_line_token;
     for (size_t i = 0; i < cr_nicon; i++) r = cr_icon_cbs[i](r, id);
     for (size_t i = 0; i < cr_nlabel; i++) r = cr_label_cbs[i](r, id);
@@ -457,13 +471,14 @@ static void cr_line_extras(void **extras) {
         extras[0] = extras[0] ? cr_add(r, extras[0]) : r;
     }
     *cr_row() = NULL;
+    *cr_row_name() = NULL;
 }
 static void *cr_line_hook0(void *metrics, void *lead, void *name, void **extras) {
-    cr_line_extras(extras);
+    cr_line_extras(&name, extras);
     return cr_orig_line[0](metrics, lead, name, extras);
 }
 static void *cr_line_hook1(void *metrics, void *lead, void *name, void **extras) {
-    cr_line_extras(extras);
+    cr_line_extras(&name, extras);
     return cr_orig_line[1](metrics, lead, name, extras);
 }
 

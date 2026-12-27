@@ -252,6 +252,7 @@ static void *(*cr_node_new)(void) = node_new;
 static char cr_line_token;
 static void *row;
 static void **cr_row(void) { return &row; }
+static void ***cr_row_name(void) { static void **none; return &none; }
 static void *cr_text_node(const char *t, uint32_t rgba) { (void)rgba; return mk(t); }
 """
     + "\n".join(ln for ln in cr.splitlines() if ln.startswith(("#define CR_S_", "#define CR_LABEL_GAP")))

@@ -122,7 +122,7 @@ def test_native_page_gets_them():
         lines = oncord_native.STATE.read_text(encoding="utf-8").splitlines()
     finally:
         oncord_native.DIR, oncord_native.STATE = kept
-    description = P["AutoDndWhilePlaying"].DESCRIPTION
+    description = plugin_info.page_description(P["AutoDndWhilePlaying"])
     assert f"AutoDndWhilePlaying\t0\t{description}" in lines
     assert "%AutoDndWhilePlaying\t*\tplugin\tAuto DND While Playing\tUtility\t0" in lines
     assert "%MessageLogger\t*\tplugin\tMessage Logger\tChat\t1\t1" in lines

@@ -187,7 +187,7 @@ In the notes, "native" means that it needs oncord's native part, which works on 
 | Plugin | What it does | Vencord's | Notes |
 |---|---|---|---|
 | **AlwaysTrust** | Opens web links without asking if you're sure | [alwaysTrust](https://github.com/Vendicated/Vencord/tree/main/src/plugins/alwaysTrust) | native, restart |
-| **AutoDndWhilePlaying** | Changes your status while a game runs and puts it back afterwards | [autoDndWhilePlaying](https://github.com/Vendicated/Vencord/tree/main/src/plugins/autoDndWhilePlaying.discordDesktop) |  |
+| **AutoDndWhilePlaying** | Changes your status while a game runs and puts it back afterwards. Choose the games and apps in its settings | [autoDndWhilePlaying](https://github.com/Vendicated/Vencord/tree/main/src/plugins/autoDndWhilePlaying.discordDesktop) |  |
 | **CopyFileContents** | Copies the text of files attached to messages loaded since you switched it on | [copyFileContents](https://github.com/Vendicated/Vencord/tree/main/src/plugins/copyFileContents) |  |
 | **CustomIdle** | Changes when you show as idle, and can keep you idle after you come back | [customIdle](https://github.com/Vendicated/Vencord/tree/main/src/plugins/customIdle) | first set the minutes in its settings |
 | **DirectFileDownload** | Saves files from messages in Downloads instead of opening your browser. Click a file's name or its download button | [directFileDownload](https://github.com/Vendicated/Vencord/tree/main/src/plugins/directFileDownload.desktop) | native |

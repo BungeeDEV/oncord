@@ -20,7 +20,7 @@ too, also for a data plugin. Settings have Vencord's names, and its defaults unl
 | [alwaysExpandRoles](https://github.com/Vendicated/Vencord/tree/main/src/plugins/alwaysExpandRoles) | AlwaysExpandRoles | native | The same. |
 | [alwaysTrust](https://github.com/Vendicated/Vencord/tree/main/src/plugins/alwaysTrust) | AlwaysTrust | native | Web links and downloads. Links to other apps still ask, and Discord's blocked sites stay blocked. |
 | [anonymiseFileNames](https://github.com/Vendicated/Vencord/tree/main/src/plugins/anonymiseFileNames) | AnonymiseFileNames | native | The same. |
-| [autoDndWhilePlaying](https://github.com/Vendicated/Vencord/tree/main/src/plugins/autoDndWhilePlaying.discordDesktop) | AutoDndWhilePlaying | data | Changes the status others see, not the one saved in your account. |
+| [autoDndWhilePlaying](https://github.com/Vendicated/Vencord/tree/main/src/plugins/autoDndWhilePlaying.discordDesktop) | AutoDndWhilePlaying | data | Changes the status others see, not the one saved in your account. You can choose the games and apps it's for. |
 | [BadgeAPI](https://github.com/Vendicated/Vencord/tree/main/src/plugins/_api/badges) | OncordBadges | data | oncord's own list of badges. |
 | [betterFolders](https://github.com/Vendicated/Vencord/tree/main/src/plugins/betterFolders) | BetterFolders | native | The folder sidebar without its animation or dragging, and opening and closing folders by where you go. Not keeping a folder's servers in the list while it is open in the sidebar. |
 | [betterGifAltText](https://github.com/Vendicated/Vencord/tree/main/src/plugins/betterGifAltText) | BetterGifAltText | data | GIFs sent as files; those from the picker have no text to change. |
@@ -202,6 +202,8 @@ People
 - RelationshipNotifier: clicking its notice doesn't open the profile.
 
 Your activity and status
+- AutoDndWhilePlaying goes by the games Phoenix sends as your activity, so by their names and not their program files. A
+  game that Discord doesn't show changes nothing.
 - CustomIdle can't make you idle sooner than Phoenix's own 10 minutes. Picking the status you already had looks like coming back.
   "Exit Idle" is in your own right-click menu, as oncord's banners take no clicks. Whether you're at the PC (`afk`, which
   decides about notifications on your phone) goes out as Phoenix says it.

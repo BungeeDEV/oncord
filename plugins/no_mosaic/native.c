@@ -11,7 +11,7 @@
 #define NM_ITEMS 0x08         // the model: items pointer, count, the other attachments' count
 #define NM_COUNT 0x10
 #define NM_OTHERS 0x28
-#define NM_NO_NOTICE 0xa1
+#define NM_NO_NOTICE 0x9f     // not 0xa1: that also stops a picture from opening
 #define NM_MOST 50            // more items than this isn't a real message (10 at most): left alone
 
 typedef void *(*nm_mosaic_fn)(void *self, uint8_t *model, void *cx);

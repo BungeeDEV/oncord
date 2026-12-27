@@ -5,7 +5,8 @@
 //            "MessageMediaMosaic.module__visualMediaIt...". The model's items are a Vec (pointer
 //            +8, count +0x10); a count of 1 draws that item unscaled, larger ones call NM_ROWS.
 //            Then come the other attachments (a list at +0x20/+0x28) and, unless the byte at +0x9f
-//            or +0xa1 is set, a "clip-message-notice".
+//            or +0xa1 is set, a "clip-message-notice". Each item is told +0xa1 too and then doesn't
+//            react to clicks. +0x9f is only used for a grid, the other attachments and the notice.
 // NM_CHILD   (column, element) -> column: the callee NM_MOSAIC calls most
 // NM_ROWS    rows(out, &model, items, count). Its `imul ..., 0x2d8` (arm64 `mov w8, #0x2d8`) is an
 //            item's size, which the plugin steps by. Checked whole for it, as NM_MOSAIC is for the

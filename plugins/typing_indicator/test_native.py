@@ -201,6 +201,12 @@ static void text_rows(struct cr_table *t) {
     t->typing = 700; ti_list(NULL, NULL, app, 0);
     ti_can_draw = 0; ti_list(NULL, NULL, app, 0);
     ti_can_draw = 1, who = "1";
+    /* 91 px: the open channel's button is where its dots would be */
+    memcpy(rows[0] + TI_ROW_NAME, "\13photo-share", 12);
+    ti_list(NULL, NULL, app, 0);
+    rows[0][TI_ROW_OPEN] = 1; ti_list(NULL, NULL, app, 0);
+    memcpy(rows[0] + TI_ROW_NAME, "\6random", 7);
+    ti_list(NULL, NULL, app, 0);
     printf("own name %%.*s\n", 6, rows[0] + TI_ROW_NAME + 1);
 }
 int main(void) {
@@ -243,12 +249,13 @@ code = HARNESS % {
         "TI_ARCS",
         "TI_FOREVER",
         "TI_LONG",
+        "TI_LONG_OPEN",
         "TI_STATIC",
         "TI_SHARED",
         "TI_NAME_LEFT",
         "TI_DOTS_WIDE",
     ),
-    "props": defines(addr, "TI_PROPS_ID", "TI_VIEW_REVS", "TI_ROW_NAME", "TI_ROW_ID", "TI_ROW_SIZE"),
+    "props": defines(addr, "TI_PROPS_ID", "TI_VIEW_REVS", "TI_ROW_NAME", "TI_ROW_ID", "TI_ROW_OPEN", "TI_ROW_SIZE"),
     "structs": src[src.index("struct ti_rev {") : src.index("typedef struct ti_revs *(*ti_revs_fn)")]
     + src[src.index("struct ti_row {") : src.index("static struct ti_row ti_rows[TI_ROWS];")],
     "slot": function(src, "ti_slot"),
@@ -309,6 +316,9 @@ assert got[14:] == [
     "faces a from 0",
     "row random copy 1 args 1",
     "faces a from 0",
+    dots[0],
+    "row photo-share \u2022\u2022\u2022 copy 1 args 1",
+    "row \u2022\u2022\u2022 photo-share copy 1 args 1",
     dots[0],
     "own name random",  # Phoenix's own row is never written to
 ], got[14:]

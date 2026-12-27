@@ -5,7 +5,7 @@
 // Text channels, news, forums and threads (discord_desktop_channel_list::mana_list):
 // TI_ROW    (row, theme, ...), draws one row ("sidebar-channel", "channel-row"). It only reads the
 //           row: + 0x78 the name and + 0x90 its screen reader text, both SharedStrings, + 0xd8 the
-//           channel id, + 0xfc its type.
+//           channel id, + 0xfc its type, + 0x106 whether it's the open channel.
 // TI_LIST   (out, captures, app, i), the list's "make row i" closure, which ends up in TI_ROW for
 //           these
 // TI_REVS   (view, app), lends the list its row numbers (rows as 16 bytes, key and number; the Vec
@@ -43,6 +43,7 @@ enum { TI_NAME_SITE, TI_NDATA };
 #define TI_VIEW_REVS 0x1c0
 #define TI_ROW_NAME 0x78
 #define TI_ROW_ID 0xd8
+#define TI_ROW_OPEN 0x106
 #define TI_ROW_SIZE 0x120
 static const struct native_build TI_BUILDS[] = {
 #if NATIVE_LINUX

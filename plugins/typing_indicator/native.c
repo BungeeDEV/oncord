@@ -24,6 +24,7 @@
 #define TI_DOTS " \xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2"
 #define TI_ROWS 1024
 #define TI_LONG 110                     // px: a wider name gets its dots in front, its end is cut off in a narrow list
+#define TI_LONG_OPEN 82                 // the same in the open channel, whose row always has a button
 #define TI_ARCS 4096
 #define TI_FACE 16.0f
 #define TI_FACES_RIGHT 36.0f
@@ -144,11 +145,11 @@ static float ti_width(const char *text, size_t len) {
     return px;
 }
 
-static uint64_t *ti_dotted(const char *name, size_t len) {
+static uint64_t *ti_dotted(const char *name, size_t len, float room) {
     char buf[256];
     size_t dots = sizeof TI_DOTS - 1;
     if (len + dots > sizeof buf) return NULL;
-    if (ti_width(name, len) > TI_LONG) {
+    if (ti_width(name, len) > room) {
         memcpy(buf, &TI_DOTS[1], dots - 1);
         buf[dots - 1] = ' ';
         memcpy(buf + dots, name, len);
@@ -173,7 +174,7 @@ static size_t ti_cut(char out[4 * TI_SHORT + 4], const char *text, size_t len) {
 // The same for a SharedString: its first byte is the length of a short text that follows, or says
 // that a pointer (+ 8) and a length (+ 0x10) do. The one written is ours, so nothing needs to
 // release it. Returns how much of the row the name and the dots need, 0 without dots.
-static float ti_dot_name(uint8_t *name, int dots, int faces) {
+static float ti_dot_name(uint8_t *name, int dots, int faces, float room) {
     size_t len = name[0];
     const char *text = (const char *)name + 1;
     if (len > TI_SHARED) return 0;
@@ -186,8 +187,8 @@ static float ti_dot_name(uint8_t *name, int dots, int faces) {
         size_t n = ti_cut(fit, text, len);
         if (n) text = fit, len = n;
     }
-    uint64_t *arc = dots ? ti_dotted(text, len) : text == fit ? ti_arc_of(text, len)
-                                                              : NULL;
+    uint64_t *arc = dots ? ti_dotted(text, len, room) : text == fit ? ti_arc_of(text, len)
+                                                                    : NULL;
     float wide = dots ? TI_NAME_LEFT + ti_width(text, len) + TI_DOTS_WIDE : 0;
     if (!arc) return wide;
     name[0] = TI_SHARED;
@@ -205,7 +206,7 @@ static __attribute__((used)) void *ti_label(void *out, void *builder, uint64_t *
         *r = (struct ti_row){ti_channel, ti_channel, ti_cx[0], ((uint32_t *)ti_cx)[2], ((uint32_t *)ti_cx)[3],
             ti_look(who), 0};
     }
-    uint64_t *ours = who && arc ? ti_dotted((const char *)(arc + 2), len) : NULL;
+    uint64_t *ours = who && arc ? ti_dotted((const char *)(arc + 2), len, TI_LONG) : NULL;
     if (!ours) return CALL_OUT(ti_orig_label, out, builder, arc, len);
     __atomic_fetch_sub(&arc[0], 1, __ATOMIC_RELEASE);        // the caller moved its reference to us
     __atomic_fetch_add(&ours[0], 1, __ATOMIC_RELAXED);       // the one we pass on
@@ -260,7 +261,8 @@ static __attribute__((used)) void *ti_text_row(const uint8_t *row, void *a, void
     float wide = 0;
     if (who) {
         memcpy(copy, row, sizeof copy);
-        wide = ti_dot_name((uint8_t *)copy + TI_ROW_NAME, *who != '0' || !faces, faces != NULL);
+        wide = ti_dot_name((uint8_t *)copy + TI_ROW_NAME, *who != '0' || !faces, faces != NULL,
+            row[TI_ROW_OPEN] ? TI_LONG_OPEN : TI_LONG);
         row = (const uint8_t *)copy;
     }
     void *node = ti_orig_row(row, a, b, c, d, e, f);

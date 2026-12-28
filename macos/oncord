@@ -144,8 +144,10 @@ fi
 
 echo "oncord: starting Phoenix $VERSION"
 echo "        plugin log: $DATA/oncord.log   Phoenix output: $DATA/phoenix.log"
-DYLD_INSERT_LIBRARIES=$DYLIB \
-ONCORD_PORT=$PORT \
-ONCORD_CA=$CA \
-    nohup "$COPY/Contents/MacOS/$NAME" "$@" >>"$DATA/phoenix.log" 2>&1 </dev/null &
+# Not with nohup or env: macOS takes DYLD_INSERT_LIBRARIES away from whatever its own programs start.
+(
+    trap "" HUP
+    export DYLD_INSERT_LIBRARIES="$DYLIB" ONCORD_PORT="$PORT" ONCORD_CA="$CA"
+    exec "$COPY/Contents/MacOS/$NAME" "$@" >>"$DATA/phoenix.log" 2>&1 </dev/null
+) &
 disown 2>/dev/null || true

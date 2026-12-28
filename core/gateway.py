@@ -131,6 +131,8 @@ def _on_server_message(flow, stream, msg):
             logins.signed_in(flow, payload.get("d"))
         with logins.from_connection(logins.of(flow)), menus.updates_together():
             result = _dispatch(payload.get("t"), payload.get("d"), works)
+        if payload.get("t") == "READY":
+            presence.signed_in(logins.of(flow))
         if result is oncord_api.DROP:
             msg.drop()  # not encoded, so our stream stays in sync
             return
@@ -272,7 +274,7 @@ def on_client_message(msg, flow=None):
         msg.content = injector.compact(payload)
     sent = oncord_api.presence_of(op, d)
     if sent is not None:
-        presence.sent(connection, sent)
+        presence.sent(connection, sent, op)
     return None
 
 
@@ -282,6 +284,7 @@ def _another_account(connection):
         for p in plugin_loader.active().with_hook("on_account"):
             plugin_loader.call(p, "on_account")
         oncord_api.menu_update("user", *account.yours)
+    presence.switched_account()
 
 
 def _connection(flow, op, d):

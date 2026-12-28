@@ -196,6 +196,17 @@ def _in_front(connection):
     return first if first["front"] or len({_who(c) for c in same}) == 1 else None
 
 
+def in_front():
+    """Is what runs now about the account on the screen of its Discord? None if that isn't known."""
+    here = getattr(_now, "connection", None)
+    if here is None or here is nowhere:
+        return True
+    if here["launch"] is None:
+        return True if len(connected_accounts()) < 2 else None
+    first = _in_front(here)
+    return first and _who(first) == _who(here)
+
+
 def _fronts():
     """The accounts on the screen of each Discord, and all of one that hasn't said which."""
     return {_who(_in_front(c) or c) for c in _there()}

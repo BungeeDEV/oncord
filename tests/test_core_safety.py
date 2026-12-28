@@ -25,6 +25,7 @@ from mitmproxy.test import tflow, tutils
 import host
 import logins
 import oncord_api as A
+import presence
 
 
 def imports_of(tree):
@@ -505,6 +506,7 @@ def test_core_safety():
         ("AUTO_PER_HOUR", A.AUTO_PER_HOUR),
         ("AUTO_CACHE", A.AUTO_CACHE),
         ("PRESENCE_GAP", oncord.PRESENCE_GAP),
+        ("SWITCH_GAP", presence.SWITCH_GAP),
     ):
         shown = re.search(r"`" + const + r"` = ([\d.]+)", doc)
         assert shown and float(shown.group(1)) == float(value), (

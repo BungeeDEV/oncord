@@ -1,23 +1,25 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """What oncord reads from the synced settings: how Discord writes times and dates (13:12 or 1:12 PM, 24 Dec or 12/24),
-and whether it may show your activity."""
+your status, and whether it may show your activity."""
 
 import base64
 
 import chat_rows
+import logins
 import settings_proto
 import volumes
 
 APPEARANCE, HOUR_CYCLE = 13, 9  # field numbers
 LOCALIZATION, LOCALE, TEXT = 12, 1, 1
-STATUS, SHOW_ACTIVITY, ON = 11, 3, 1
+STATUS, PICKED, SHOW_ACTIVITY, ON = 11, 1, 3, 1
 AUTO, HOURS_12, HOURS_24 = 0, 1, 2
 AMERICAN = "en-US"
 # languages in which Phoenix writes 12 hours by itself
 TWELVE = {AMERICAN, "el", "es-419", "hi", "ko", "zh-TW"}
 
 FILE = chat_rows.ChatFile("clock")
-_now = {"locale": AMERICAN, "cycle": AUTO, "sharing": True}
+_now = {"locale": AMERICAN, "cycle": AUTO}
+_accounts = {}  # account id -> what isn't the same for all of yours
 
 
 def hours_24():
@@ -28,9 +30,18 @@ def american():
     return _now["locale"] == AMERICAN
 
 
-def sharing_activity():
-    """Discord's own setting. True if it isn't known."""
-    return _now["sharing"]
+def _yours(account=None):
+    return _accounts.setdefault(account or logins.this_account(), {"sharing": True, "status": None})
+
+
+def sharing_activity(account=None):
+    """Discord's own setting, of that account or the one that what runs now is about. True if it isn't known."""
+    return _yours(account)["sharing"]
+
+
+def saved_status(account=None):
+    """The status that was picked in Discord, or None if it isn't known."""
+    return _yours(account)["status"]
 
 
 def _last(message, number, kind):
@@ -49,7 +60,10 @@ def learn(packed):
     status = _last(data, STATUS, settings_proto.BYTES)
     if status is not None:
         show = _last(status, SHOW_ACTIVITY, settings_proto.BYTES)  # left out: never changed, so on
-        new["sharing"] = show is None or bool(_last(show, ON, settings_proto.VARINT))
+        _yours()["sharing"] = show is None or bool(_last(show, ON, settings_proto.VARINT))
+        picked = _last(status, PICKED, settings_proto.BYTES)
+        text = _last(picked, TEXT, settings_proto.BYTES) if picked else None
+        _yours()["status"] = text.decode("utf-8", "replace") if text else "online"
     language = _last(data, LOCALIZATION, settings_proto.BYTES)
     locale = _last(language, LOCALE, settings_proto.BYTES) if language else None
     name = _last(locale, TEXT, settings_proto.BYTES) if locale else None
@@ -75,7 +89,7 @@ def on_dispatch(event, d):
     if not isinstance(d, dict):
         return
     if event == "READY" and isinstance(d.get("user_settings_proto"), str):
-        _now["sharing"] = True  # it may be another account
+        _yours().update(sharing=True, status="online")  # what is left out was never changed
         learn(d["user_settings_proto"])
     elif event == "USER_SETTINGS_PROTO_UPDATE" and isinstance(d.get("settings"), dict):
         settings = d["settings"]

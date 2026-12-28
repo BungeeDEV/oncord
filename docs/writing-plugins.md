@@ -185,6 +185,7 @@ All from `oncord_api`. Look here first:
 | `fetch_message(channel, message)` | one message, or what went wrong |
 | `is_mine(id)`, `someone_else(id)` | two accounts can be connected, and `my_id()` is only the last one. Check `someone_else()` before you change how anyone looks |
 | `this_account()` | the account whose event, request or click this is, or None if it isn't certain |
+| `in_front()` | is that the account on the screen of its Discord? None if it isn't certain. After a switch, `on_send` gets the last presence of each once more |
 | `introduce(users)` | makes Phoenix know people, so a card or mention of them has a name |
 | `created_ms(id)`, `new_id()`, `id_number(id)` | ids: when made, a new one, comparing |
 | `default_avatar(user_id)`, `CDN` | pictures |

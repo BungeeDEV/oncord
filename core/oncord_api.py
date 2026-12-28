@@ -55,6 +55,7 @@ from host import api_hooks as hooks
 from logins import (  # noqa: F401
     connected_accounts,
     connection_data,
+    in_front,
     keeping,
     lacks,
     on_screen,

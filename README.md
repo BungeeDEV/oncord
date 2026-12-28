@@ -40,11 +40,21 @@ Many are ports of [Vencord's plugins](https://github.com/Vendicated/Vencord/tree
 
 AI was heavily used during development.
 
-- [Vencord](https://github.com/Vendicated/Vencord) (GPL-3.0): most plugins are based on theirs.
-- [Sunbird](https://github.com/sunbird-tools/sunbird) (EUPL-1.2) and [phoecord](https://github.com/Nanda070/phoecord) (GPL-3.0): both were used to find hooks and addresses, to save time instead of reverse engineering it from scratch. A few parts are based on their code.
-- [ClearURLs](https://github.com/ClearURLs/Rules) (LGPL-3.0): the tracker list in our ClearURLs plugin.
+### Vencord
 
-Did we miss something? [Tell us](https://github.com/orqz/oncord/issues).
+Most plugins are based on [theirs](https://github.com/Vendicated/Vencord).
+
+### Sunbird and phoecord
+
+[Sunbird](https://github.com/sunbird-tools/sunbird) and [phoecord](https://github.com/Nanda070/phoecord) were both used to find hooks and addresses. A few parts are based on their code.
+
+### ClearURLs
+
+The tracker list in our ClearURLs plugin is [theirs](https://github.com/ClearURLs/Rules).
+
+### Did we miss something?
+
+Tell us [on GitHub](https://github.com/orqz/oncord/issues) or in [our Discord](https://oncord.dev/discord).
 
 ## Can I get banned?
 

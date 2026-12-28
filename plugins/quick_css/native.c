@@ -103,6 +103,13 @@ static int palette_load(void) {
     return 1;
 }
 
+// 0: Phoenix's own
+__attribute__((unused)) static uint32_t palette_own(long token) {
+    for (size_t k = npalette; k-- > 0;)
+        if ((long)palette[k].token == token) return palette[k].rgba;
+    return 0;
+}
+
 // Ours where the palette has one, Phoenix's own back elsewhere
 static void palette_paint(struct palette_table *p) {
     if (p->gen == palette_gen) memset(p->kept, 0, B->ntokens);   // Phoenix wrote it anew: its colours are its own

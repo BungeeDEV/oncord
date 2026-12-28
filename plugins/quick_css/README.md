@@ -54,5 +54,9 @@ Pick one under Gradient on the Themes page, or put it in `quickcss.css` or a the
 
 It lies behind the whole window. Two to six colours, an angle or `to right`, and percentages if you like. The file's colours
 for the chat, the lists, the chat bar, single parts and what is drawn over them don't count then. Its other colours do.
-Colours that would make text hard to read are drawn darker or lighter. With one of Discord's own Nitro themes on, that theme
-stays behind the chat. Only you see it.
+Colours that would make text hard to read are drawn darker or lighter. Only you see it.
+
+## With a Nitro theme
+
+Your gradient and background colours are drawn instead of Discord's own Nitro theme. The theme stays saved in your account, and
+shows again wherever you have no colour of your own.

@@ -216,10 +216,14 @@ static int gr_paint_pieces(uint8_t *window, const struct quad *q, const struct g
 }
 
 #include "native.parts.c"
+#include "native.nitro.c"
 
 static void paint_quad_hook(uint8_t *window, struct quad *q) {
     struct quad own;
-    if (nparts && q->kind <= 1 && parts_paint(window, q, &own)) q = &own;
+    int nitro_does = nitro_on ? nitro_paint(window, q, &own) : 0;
+    if (nitro_does < 0) return;
+    if (nitro_does) q = &own;
+    else if (nparts && q->kind <= 1 && parts_paint(window, q, &own)) q = &own;
     if (!ngradients || q->kind > 1 || !(q->w > 0) || !(q->h > 0)) {
         orig_paint_quad(window, q);
         return;
@@ -252,6 +256,7 @@ static void install_gradients(void) {
         fprintf(stderr, "[oncord] QuickCSS: no gradients in Phoenix %s, one colour instead\n", B->version);
     if (!orig_paint_quad || !fits(B, CURRENT_VIEW) || region_use())
         fprintf(stderr, "[oncord] QuickCSS: no colours for single parts in Phoenix %s\n", B->version);
+    else nitro_on = 1;
 }
 #else
 static int ngradients;

@@ -15,6 +15,8 @@ SOFTWARE = '#include "native.software.c"\n'  # asks for the graphics card: here 
 assert SOFTWARE in GRADIENT
 PARTS = '#include "native.parts.c"\n'  # test_parts.py
 assert PARTS in GRADIENT
+NITRO = '#include "native.nitro.c"\n'  # test_nitro.py
+assert NITRO in GRADIENT
 SRC = (pathlib.Path(__file__).parent / "native.c").read_text(encoding="utf-8")
 
 HARNESS = r"""
@@ -215,10 +217,12 @@ static struct { const char *version; } build = {"test"}, *B = &build;
 """
     + function((ROOT / "preload" / "native" / "chat_rows.h").read_text(encoding="utf-8"), "cr_hsla")
     + "\n"
-    + GRADIENT.replace(SOFTWARE, "static int none;\nstatic int software(void) { return none; }\n").replace(
+    + GRADIENT.replace(SOFTWARE, "static int none;\nstatic int software(void) { return none; }\n")
+    .replace(
         PARTS,
         "static int nparts;\n#define parts_paint(window, q, out) 0\n#define region_use() 0\n",
     )
+    .replace(NITRO, "static int nitro_on;\n#define nitro_paint(window, q, out) 0\n")
     + r"""
 #define MOST 6000
 static struct quad got[MOST];

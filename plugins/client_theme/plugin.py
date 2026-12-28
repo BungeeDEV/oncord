@@ -12,7 +12,7 @@ from oncord_api import define_settings
 
 NAME = "ClientTheme"
 DESCRIPTION = "Tints Discord's backgrounds with a colour you pick"
-DOCS_NOTE = "With a Nitro gradient theme on, only panels, fields and borders are tinted"
+DOCS_NOTE = "Drawn instead of a Nitro theme, if you have one on"
 SETUP = "pick a colour in its settings"
 CATEGORY = "Appearance"
 RESTART_NEEDED = False

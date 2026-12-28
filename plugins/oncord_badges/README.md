@@ -2,7 +2,11 @@
 # oncord Badges
 
 Every oncord downloads the whole list from [oncord.dev/badges.json](https://oncord.dev/badges.json) at start and every
-hour, so nobody's id is sent anywhere. The list and the icons are kept in `~/.local/share/oncord/` and work offline.
+hour, so nobody's Discord id is sent anywhere. The list and the icons are kept in `~/.local/share/oncord/` and work offline.
+
+oncord.dev also uses this to count the PCs that run oncord, by the IP addresses that load the list. The count only saves
+totals, but the server's log, which it's made from, keeps the addresses for about 2 weeks. More is on the
+[privacy page](https://oncord.dev/privacy/). With the plugin off, you aren't counted.
 
 To give someone a badge, add a line with their Discord user id to `site/badges.json` and deploy the site
 (`tools/deploy-site.sh`):

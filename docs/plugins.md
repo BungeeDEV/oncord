@@ -80,7 +80,7 @@ In the notes, "native" means that it needs oncord's native part, which works on 
 | **UserMessagesPronouns** | Shows people's pronouns next to their name | [userMessagesPronouns](https://github.com/Vendicated/Vencord/tree/main/src/plugins/userMessagesPronouns) | native |
 | **ValidReply** | Fills in replies that Discord shows without their message | [validReply](https://github.com/Vendicated/Vencord/tree/main/src/plugins/validReply) |  |
 | **ValidUser** | Shows real names in unknown mentions when the mouse rests on the message | [validUser](https://github.com/Vendicated/Vencord/tree/main/src/plugins/validUser) |  |
-| **WhoReacted** | ⚠ **RISKY:** Sends Discord requests by itself while you scroll, which the normal app doesn't do. Shows who reacted, and sends Discord requests for that while you scroll | [whoReacted](https://github.com/Vendicated/Vencord/tree/main/src/plugins/whoReacted) | native |
+| **WhoReacted** | ⚠ **RISKY:** Sends Discord requests by itself while you scroll, which the normal app doesn't do. Shows the avatars of people who reacted, inside each reaction | [whoReacted](https://github.com/Vendicated/Vencord/tree/main/src/plugins/whoReacted) | native |
 <!-- /gen -->
 
 ## Appearance
@@ -160,7 +160,7 @@ In the notes, "native" means that it needs oncord's native part, which works on 
 | **ServerInfo** | Shows the owner, age, members and boosts of a server. Right-click the server, then oncord | [serverInfo](https://github.com/Vendicated/Vencord/tree/main/src/plugins/serverInfo) | native |
 | **ServerListIndicators** | Shows how many friends are online and how many servers you're in | [serverListIndicators](https://github.com/Vendicated/Vencord/tree/main/src/plugins/serverListIndicators) | native |
 | **ShowHiddenChannels** | ⚠ **RISKY:** Shows channels that Discord hides from you. Lists the channels you can't open, and who can if Discord says so | [showHiddenChannels](https://github.com/Vendicated/Vencord/tree/main/src/plugins/showHiddenChannels) | native, restart |
-| **ShowHiddenThings** | ⚠ **RISKY:** Shows details that Discord only shows to moderators. Shows details that Discord keeps for moderators | [showHiddenThings](https://github.com/Vendicated/Vencord/tree/main/src/plugins/showHiddenThings) | native |
+| **ShowHiddenThings** | ⚠ **RISKY:** Shows details that Discord only shows to moderators. Shows timeouts, paused invites and what moderators see about a member | [showHiddenThings](https://github.com/Vendicated/Vencord/tree/main/src/plugins/showHiddenThings) | native |
 | **ShowTimeoutDuration** | Shows when someone's timeout ends, next to their name | [showTimeoutDuration](https://github.com/Vendicated/Vencord/tree/main/src/plugins/showTimeoutDuration) | native |
 <!-- /gen -->
 
@@ -172,7 +172,7 @@ In the notes, "native" means that it needs oncord's native part, which works on 
 | **AlwaysExpandRoles** | Opens profiles with the full list of roles | [alwaysExpandRoles](https://github.com/Vendicated/Vencord/tree/main/src/plugins/alwaysExpandRoles) | native, restart |
 | **CopyUserURLs** | Copies the link to someone's profile. Right-click a person | [copyUserURLs](https://github.com/Vendicated/Vencord/tree/main/src/plugins/copyUserURLs) |  |
 | **CustomRPC** | ⚠ **RISKY:** Tells Discord you're doing something that you made up. Shows an activity of your own making on your profile | [customRPC](https://github.com/Vendicated/Vencord/tree/main/src/plugins/customRPC) | first give the activity a name in its settings |
-| **Decor** | ⚠ **RISKY:** Sends the IDs of people you see to Decor, which isn't part of Discord. Shows avatar decorations from Decor, which gets the IDs of people you see | [decor](https://github.com/Vendicated/Vencord/tree/main/src/plugins/decor) |  |
+| **Decor** | ⚠ **RISKY:** Sends the IDs of people you see to Decor, which isn't part of Discord. Shows the avatar decorations people made with Decor | [decor](https://github.com/Vendicated/Vencord/tree/main/src/plugins/decor) |  |
 | **EditUsers** | Gives other people a name, picture and colour that only you see. Right-click a person, then oncord | [editUsers](https://github.com/Vendicated/Vencord/tree/main/src/plugins/editUsers) | native |
 | **FakeProfileThemes** | Shows the theme colours other people hide in their bio, without Nitro | [fakeProfileThemes](https://github.com/Vendicated/Vencord/tree/main/src/plugins/fakeProfileThemes) |  |
 | **MusicRichPresence** | Shows the music you scrobble as your activity | [musicRichPresence](https://github.com/Vendicated/Vencord/tree/main/src/plugins/musicRichPresence) | first fill in your application ID, username and API key in its settings |

@@ -32,7 +32,7 @@ from pictures import Pictures
 from settings_store import debug
 
 NAME = "Decor"
-DESCRIPTION = "Shows avatar decorations from Decor, which gets the IDs of people you see"
+DESCRIPTION = "Shows the avatar decorations people made with Decor"
 RISK = "Sends the IDs of people you see to Decor, which isn't part of Discord"
 CATEGORY = "Profiles"
 

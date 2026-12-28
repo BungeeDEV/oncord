@@ -50,7 +50,7 @@ for name in EVIDENCE:
 
 path = binary()
 if not path or not os.path.exists(path):
-    print("(no Linux Phoenix found: evidence not checked)")
+    print("SKIPPED: no Linux Phoenix found, so its texts weren't checked")
     sys.exit(0)
 with open(path, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as m:
     for name, (why, texts) in EVIDENCE.items():

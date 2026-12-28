@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Tells you when a new device logs in to your account, and shows the names you gave your devices. Discord never sees
-those. A reconnect sends READY again, so two checks are always MIN_INTERVAL apart: it mustn't look like polling."""
+those. A reconnect sends READY again, so two checks are always MIN_INTERVAL apart, to keep the requests few."""
 
 import threading
 import time

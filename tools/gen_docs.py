@@ -116,13 +116,14 @@ def table(category):
     return "\n".join(out) + "\n"
 
 
-def site_risk(p):
-    return f'<b class="risk">Risky: {html.escape(p["RISK"], quote=False)}.</b> ' if p.get("RISK") else ""
+def site_text(p):
+    risk = f'<b class="risk">Risky: {html.escape(p["RISK"], quote=False)}.</b> ' if p.get("RISK") else ""
+    return risk + html.escape(p["DESCRIPTION"], quote=False)
 
 
 def site_list(category):
     group = sorted((p for p in plugins() if p.get("CATEGORY") == category), key=lambda p: p["NAME"].lower())
-    text = {p["NAME"]: site_risk(p) + html.escape(p["DESCRIPTION"], quote=False) for p in group}
+    text = {p["NAME"]: site_text(p) for p in group}
     return "".join(f'\n<dt id="{name}">{name}</dt><dd>{what}.</dd>' for name, what in text.items()) + "\n"
 
 
@@ -181,12 +182,12 @@ def fill_readme(text, numbers):
     return MARKER.sub(repl, text)
 
 
-def fill_site(text, count, descriptions):
+def fill_site(text, count, about):
     """A page can't hide markers in its <meta> tags, so the site is filled by its wording."""
     text = re.sub(r"\b\d+(?= plugins\b)", str(count), text)
     return re.sub(
-        r"<dt>([^<]*)</dt><dd>[^<]*</dd>",
-        lambda m: f"<dt>{m.group(1)}</dt><dd>{html.escape(descriptions[m.group(1)], quote=False)}.</dd>",
+        r"<dt>([^<]*)</dt><dd>.*?</dd>",
+        lambda m: f"<dt>{m.group(1)}</dt><dd>{about[m.group(1)]}.</dd>",
         text,
     )
 
@@ -201,7 +202,7 @@ def outputs():
         CHANGELOG_MD: changelog_md(CHANGELOG_TXT.read_text(encoding="utf-8")),
         README: fill_readme(README.read_text(encoding="utf-8"), counts()),
         PLUGINS_MD: fill_readme(PLUGINS_MD.read_text(encoding="utf-8"), tables()),
-        SITE: fill_site(SITE.read_text(encoding="utf-8"), count, {p["NAME"]: p["DESCRIPTION"] for p in plugins()}),
+        SITE: fill_site(SITE.read_text(encoding="utf-8"), count, {p["NAME"]: site_text(p) for p in plugins()}),
     }
 
 

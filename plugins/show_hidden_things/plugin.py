@@ -21,7 +21,7 @@ from oncord_api import (
 )
 
 NAME = "ShowHiddenThings"
-DESCRIPTION = "Shows details that Discord keeps for moderators"
+DESCRIPTION = "Shows timeouts, paused invites and what moderators see about a member"
 RISK = "Shows details that Discord only shows to moderators"
 CATEGORY = "Servers & Members"
 HOW = None

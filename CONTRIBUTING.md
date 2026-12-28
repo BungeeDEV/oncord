@@ -40,14 +40,14 @@ are lined up by hand: keep their columns.
 - Off until you switch it on, except NoTrack, the badges and what other plugins need. While off, it makes no requests.
 - Act only on what the user does. No automatic messages, reactions, status cycling, mass deletes or anything else that makes
   an account behave like a bot.
-- Nothing that unlocks a paid Discord feature or makes Discord believe an account has one. Sending an ordinary link to a
-  picture anyone can open is fine.
+- Nothing that gets round a paid Discord feature or makes Discord believe an account has one. FakeNitro is the one
+  exception: it sends emojis and stickers you'd need Nitro for as links to their pictures.
 - Nothing that hides your voice state from others while you still listen.
 - A plugin about looks never changes your profile for other people.
 - Data goes to another service only when that's the point of the plugin, and its description says so.
 - No API key or application id of someone else. If a service needs one, make it a setting and stay idle until it's filled in.
-- Write it yourself. Reading another client to learn how Discord or Phoenix behaves is fine, copying from it isn't
-  ([originality.md](docs/originality.md)).
+- Write it yourself where you can. If a part is based on another project, its licence must fit GPL-3.0-or-later, and the
+  top of the file names the project, its author and its licence ([originality.md](docs/originality.md)).
 
 ## Branches and versions
 

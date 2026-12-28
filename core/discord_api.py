@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Plugin requests to Discord's API: they look like Phoenix's own and are kept few (docs/discord-requests.md).
+"""Plugin requests to Discord's API, sent with Phoenix's headers and kept few (docs/discord-requests.md).
 Automatic ones, which no click or setting started, are also read-only, capped and cached."""
 
 import collections

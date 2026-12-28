@@ -23,8 +23,9 @@ A port's folder is Vencord's plugin name in snake_case.
 The tools need capstone and numpy, which aren't in `requirements.txt`. Run them with `python -I` and `PHX=<binary>`. What helps
 most: a string only that function uses (`phx.py str "text"`), its source file and line in a Rust panic, its callers and callees,
 and the same function on another OS. [Sunbird](https://github.com/sunbird-tools/sunbird) and
-[phoecord](https://github.com/Nanda070/phoecord) have found many of the same functions. Learn facts from them, find the address
-again yourself and never copy their code ([originality.md](originality.md)).
+[phoecord](https://github.com/Nanda070/phoecord) have found many of the same functions. Find the address again yourself. If a
+part of your code is based on theirs, its licence must fit GPL-3.0-or-later, and the top of the file names the project, its
+author and its licence ([originality.md](originality.md)).
 
 ## 2. Write the table
 

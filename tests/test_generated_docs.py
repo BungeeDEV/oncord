@@ -34,7 +34,7 @@ sitemap = (G.SITE.parent / "sitemap.xml").read_text(encoding="utf-8")
 assert set(re.findall(r"<loc>https://oncord\.dev/([^<]*)</loc>", sitemap)) == pages
 
 assert (
-    G.fill_site("<b>38 plugins</b> <dt>A</dt><dd>old</dd>", 9, {"A": "Does <x>"})
+    G.fill_site("<b>38 plugins</b> <dt>A</dt><dd>old</dd>", 9, {"A": "Does &lt;x&gt;"})
     == "<b>9 plugins</b> <dt>A</dt><dd>Does &lt;x&gt;.</dd>"
 )
 

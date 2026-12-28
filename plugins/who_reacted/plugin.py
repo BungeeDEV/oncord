@@ -23,7 +23,7 @@ from logs import log
 from oncord_api import Budget, api, avatar_url, define_settings, hooks, introduce, is_mine, known_user
 
 NAME = "WhoReacted"
-DESCRIPTION = "Shows who reacted, and sends Discord requests for that while you scroll"
+DESCRIPTION = "Shows the avatars of people who reacted, inside each reaction"
 RISK = "Sends Discord requests by itself while you scroll, which the normal app doesn't do"
 CATEGORY = "Chat"
 

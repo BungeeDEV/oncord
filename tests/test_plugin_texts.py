@@ -6,12 +6,11 @@ import re
 import tempfile
 from pathlib import Path
 
-from parity_common import ROOT, P
+from parity_common import P
 
 import oncord  # noqa: F401
 import oncord_native
 import plugin_commands
-import plugin_files
 import plugin_info
 import plugin_loader
 
@@ -133,19 +132,6 @@ def test_native_page_gets_them():
     assert not any(key == "*" for p in P.values() if plugin_commands.plugin_settings(p) for key in p.SETTINGS.defs)
 
 
-def test_no_text_names_the_old_chat():
-    """There's no place to type a command."""
-    wrong = []
-    for _name, path in plugin_files.find_plugins(ROOT / "plugins")[0]:
-        texts = [path, *path.parent.glob("README.md"), *path.parent.glob("native.*")]
-        wrong += [
-            f"{t.parent.name}/{t.name}"
-            for t in texts
-            if re.search(r"oncord (?:DM|chat)|oncord_dm|NEEDS_CHAT", t.read_text(encoding="utf-8"))
-        ]
-    assert not wrong, "\n" + "\n".join(wrong)
-
-
 if __name__ == "__main__":
     test_names()
     test_every_plugin()
@@ -153,5 +139,4 @@ if __name__ == "__main__":
     test_every_setting()
     test_the_rules()
     test_native_page_gets_them()
-    test_no_text_names_the_old_chat()
     print("plugin texts ok")

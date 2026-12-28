@@ -112,7 +112,7 @@ def ask_apply(gid):
 
 
 def apply_later(guild_id, joined):
-    # clicking Join is your action, so api() lets the PATCH through
+    # nobody clicked for this write itself: it counts as part of the click on Join, or api() would refuse it
     threading.Thread(target=user_action(apply), args=(guild_id, joined.get("name"), joined), daemon=True).start()
 
 

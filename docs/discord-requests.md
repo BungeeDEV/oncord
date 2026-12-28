@@ -16,7 +16,7 @@ plugin asks Discord another way, is missing below, or if the numbers here aren't
 | No retry loops | Sent once. If the wait would be longer than 10 s (automatic) or 30 s (yours) it isn't sent, and `api()` returns `429, {"oncord": true, "retry_after": s}`. |
 | Few automatic ones | Those no click or setting of yours started: `AUTO_PER_MINUTE` = 20 a minute and `AUTO_PER_HOUR` = 120 an hour, for all plugins together. A resting mouse is no click. Their GETs are cached for `AUTO_CACHE` = 60 s. |
 | Not because of what a stranger writes | What a message names is looked up only by MessageLinkEmbeds, which is made for it (its limits are below), and ValidUser when you point at the message. |
-| No automatic writes | Only GET, unless a click or a setting change made it. The one exception is `POST /applications/<id>/external-assets`, which looks up image ids for an activity. |
+| No automatic writes | Only GET, unless a click or a setting change made it. The one exception is `POST /applications/<id>/external-assets`, which looks up image ids for an activity. NewGuildSettings sends `PATCH /users/@me/guilds/{g}/settings` by itself after you join a server, which counts as part of your click on Join. |
 | Nothing from plugins that are off | `api()` finds the calling plugin and refuses. |
 | Presence | oncord's own updates (op 3, the only thing it sends on the gateway) are never the same twice, and at most one per `PRESENCE_GAP` = 15 s on a connection, counting Phoenix's own. |
 | Your login stays with Discord | Other services (Decor, USRBG, ReviewDB, DeArrow, Giphy, Last.fm, ListenBrainz, MusicBrainz, Google Translate, oncord.dev, GitHub) get plain headers. Spotify gets Spotify's own token, which Discord hands out for your connected account. |

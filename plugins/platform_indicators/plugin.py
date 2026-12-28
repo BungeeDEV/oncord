@@ -31,6 +31,7 @@ from oncord_api import (
 NAME = "PlatformIndicators"
 DESCRIPTION = "Shows which devices people are online on"
 CATEGORY = "Profiles"
+RESTART_NEEDED = False
 
 
 def _changed(_value):

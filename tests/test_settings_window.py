@@ -47,13 +47,26 @@ def test_keeps_a_broken_file():
 
 
 def test_same_defaults_as_the_loader():
-    shown = {name: default for name, _desc, default in oncord_settings.find_plugins()}
+    shown = {name: default for name, _desc, default, _risk in oncord_settings.find_plugins()}
     for name, plugin in P.items():
         assert shown[name] == plugin_loader.is_enabled(plugin, {}), name
+
+
+def test_asks_about_a_risk():
+    CONFIG.write_text(json.dumps({"plugins": {}}))
+    asked = []
+    window.ask = lambda name, risk: asked.append(name)
+    assert window.on_plugin(True, "B", "Does a risky thing") is False
+    assert saved() == {"plugins": {}}
+    window.ask = lambda name, risk: asked.append(name) or True
+    for on in (True, False, True):
+        assert window.on_plugin(on, "B", "Does a risky thing")
+    assert saved() == {"plugins": {"B": True}, "risks_agreed": ["B"]} and asked == ["B", "B"]
 
 
 if __name__ == "__main__":
     test_keeps_changes_made_in_discord()
     test_keeps_a_broken_file()
     test_same_defaults_as_the_loader()
+    test_asks_about_a_risk()
     print("settings window ok")

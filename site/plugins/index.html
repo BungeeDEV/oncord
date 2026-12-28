@@ -15,7 +15,7 @@
 <meta name="theme-color" content="#01000b">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=1223F">
+<link rel="stylesheet" href="../style.css?v=1228A">
 </head>
 <body>
 <div class="clouds" id="clouds" aria-hidden="true">
@@ -74,7 +74,7 @@
 <dt id="CopyEmojiMarkdown">CopyEmojiMarkdown</dt><dd>Copies the text code of an emoji.</dd>
 <dt id="CustomCommands">CustomCommands</dt><dd>Adds your own / commands, which send a saved message.</dd>
 <dt id="Dearrow">Dearrow</dt><dd>Replaces YouTube titles and thumbnails, and sends the video IDs to DeArrow.</dd>
-<dt id="FakeNitro">FakeNitro</dt><dd>Sends emojis and stickers you'd need Nitro for as links to their pictures.</dd>
+<dt id="FakeNitro">FakeNitro</dt><dd><b class="risk">Risky: Gets round a limit that Discord sells Nitro for.</b> Sends emojis and stickers you'd need Nitro for as links to their pictures.</dd>
 <dt id="FavoriteEmojiFirst">FavoriteEmojiFirst</dt><dd>Puts your favourite emojis first in the suggestions.</dd>
 <dt id="FullSearchContext">FullSearchContext</dt><dd>Adds the plugins' message menu entries to search results' menus too.</dd>
 <dt id="GifPaste">GifPaste</dt><dd>Puts the GIF you pick in the chat bar instead of sending it.</dd>
@@ -90,8 +90,8 @@
 <dt id="MentionAvatars">MentionAvatars</dt><dd>Shows avatars and role icons in mentions.</dd>
 <dt id="MessageClickActions">MessageClickActions</dt><dd>Starts an edit or a reply when you double click a message.</dd>
 <dt id="MessageLatency">MessageLatency</dt><dd>Shows which messages took long to arrive.</dd>
-<dt id="MessageLinkEmbeds">MessageLinkEmbeds</dt><dd>Shows the message behind a message link.</dd>
-<dt id="MessageLogger">MessageLogger</dt><dd>Keeps deleted messages and the earlier text of edited ones.</dd>
+<dt id="MessageLinkEmbeds">MessageLinkEmbeds</dt><dd><b class="risk">Risky: Fetches linked messages by itself, which the normal app only does when you click.</b> Shows the message behind a message link.</dd>
+<dt id="MessageLogger">MessageLogger</dt><dd><b class="risk">Risky: Keeps what other people deleted or changed, which Discord removes for everyone.</b> Keeps deleted messages and the earlier text of edited ones.</dd>
 <dt id="MoreQuickReactions">MoreQuickReactions</dt><dd>Offers more quick reactions when you point at a message.</dd>
 <dt id="NoBlockedMessages">NoBlockedMessages</dt><dd>Removes every trace of blocked people's messages.</dd>
 <dt id="NoMaskedUrlPaste">NoMaskedUrlPaste</dt><dd>Pastes a link as it is, even over selected text.</dd>
@@ -123,7 +123,7 @@
 <dt id="UserMessagesPronouns">UserMessagesPronouns</dt><dd>Shows people's pronouns next to their name.</dd>
 <dt id="ValidReply">ValidReply</dt><dd>Fills in replies that Discord shows without their message.</dd>
 <dt id="ValidUser">ValidUser</dt><dd>Shows real names in unknown mentions when the mouse rests on the message.</dd>
-<dt id="WhoReacted">WhoReacted</dt><dd>Shows who reacted, and sends Discord requests for that while you scroll.</dd>
+<dt id="WhoReacted">WhoReacted</dt><dd><b class="risk">Risky: Sends Discord requests by itself while you scroll, which the normal app doesn't do.</b> Shows who reacted, and sends Discord requests for that while you scroll.</dd>
 <!-- /gen --></dl>
   </section>
   <section class="group">
@@ -158,7 +158,7 @@
 <dt id="ClearURLs">ClearURLs</dt><dd>Removes tracking from the links you send.</dd>
 <dt id="GameActivityToggle">GameActivityToggle</dt><dd>Switches your game activity on and off in one step.</dd>
 <dt id="IgnoreActivities">IgnoreActivities</dt><dd>Keeps the games and activities you choose off your profile.</dd>
-<dt id="NoTrack">NoTrack</dt><dd>Keeps usage data from reaching Discord.</dd>
+<dt id="NoTrack">NoTrack</dt><dd><b class="risk">Risky: Blocks usage data that Discord's app always sends, so Discord could notice it's missing.</b> Keeps usage data from reaching Discord.</dd>
 <dt id="SilentTyping">SilentTyping</dt><dd>Hides from others that you're typing.</dd>
 <dt id="StreamerModeOnStream">StreamerModeOnStream</dt><dd>Hides your private details with Streamer Mode while you share your screen.</dd>
 <!-- /gen --></dl>
@@ -168,7 +168,7 @@
     <dl class="list"><!-- gen:voice -->
 <dt id="BiggerStreamPreview">BiggerStreamPreview</dt><dd>Opens a stream's preview picture at full size.</dd>
 <dt id="CallTimer">CallTimer</dt><dd>Shows how long you've been in the current call.</dd>
-<dt id="DisableCallIdle">DisableCallIdle</dt><dd>Keeps you in quiet calls that Discord would end or move you out of.</dd>
+<dt id="DisableCallIdle">DisableCallIdle</dt><dd><b class="risk">Risky: Gets round the limits Discord has for quiet calls.</b> Keeps you in quiet calls that Discord would end or move you out of.</dd>
 <dt id="SecretRingToneEnabler">SecretRingToneEnabler</dt><dd>Rings with Discord's rare secret ringtone on every call.</dd>
 <dt id="UserVoiceShow">UserVoiceShow</dt><dd>Shows who is in voice, and in which channel.</dd>
 <dt id="VcNarrator">VcNarrator</dt><dd>Reads out who joins, leaves or moves in your voice channel.</dd>
@@ -198,8 +198,8 @@
 <dt id="RelationshipNotifier">RelationshipNotifier</dt><dd>Tells you when you lose a friend, group or server.</dd>
 <dt id="ServerInfo">ServerInfo</dt><dd>Shows the owner, age, members and boosts of a server.</dd>
 <dt id="ServerListIndicators">ServerListIndicators</dt><dd>Shows how many friends are online and how many servers you're in.</dd>
-<dt id="ShowHiddenChannels">ShowHiddenChannels</dt><dd>Lists the channels you can't open, and who can if Discord says so.</dd>
-<dt id="ShowHiddenThings">ShowHiddenThings</dt><dd>Shows details that Discord keeps for moderators.</dd>
+<dt id="ShowHiddenChannels">ShowHiddenChannels</dt><dd><b class="risk">Risky: Shows channels that Discord hides from you.</b> Lists the channels you can't open, and who can if Discord says so.</dd>
+<dt id="ShowHiddenThings">ShowHiddenThings</dt><dd><b class="risk">Risky: Shows details that Discord only shows to moderators.</b> Shows details that Discord keeps for moderators.</dd>
 <dt id="ShowTimeoutDuration">ShowTimeoutDuration</dt><dd>Shows when someone's timeout ends, next to their name.</dd>
 <!-- /gen --></dl>
   </section>
@@ -209,8 +209,8 @@
 <dt id="AccountPanelServerProfile">AccountPanelServerProfile</dt><dd>Opens your profile in the open server when you right-click your account.</dd>
 <dt id="AlwaysExpandRoles">AlwaysExpandRoles</dt><dd>Opens profiles with the full list of roles.</dd>
 <dt id="CopyUserURLs">CopyUserURLs</dt><dd>Copies the link to someone's profile.</dd>
-<dt id="CustomRPC">CustomRPC</dt><dd>Shows an activity of your own making on your profile.</dd>
-<dt id="Decor">Decor</dt><dd>Shows avatar decorations from Decor, which gets the IDs of people you see.</dd>
+<dt id="CustomRPC">CustomRPC</dt><dd><b class="risk">Risky: Tells Discord you're doing something that you made up.</b> Shows an activity of your own making on your profile.</dd>
+<dt id="Decor">Decor</dt><dd><b class="risk">Risky: Sends the IDs of people you see to Decor, which isn't part of Discord.</b> Shows avatar decorations from Decor, which gets the IDs of people you see.</dd>
 <dt id="EditUsers">EditUsers</dt><dd>Gives other people a name, picture and colour that only you see.</dd>
 <dt id="FakeProfileThemes">FakeProfileThemes</dt><dd>Shows the theme colours other people hide in their bio, without Nitro.</dd>
 <dt id="MusicRichPresence">MusicRichPresence</dt><dd>Shows the music you scrobble as your activity.</dd>
@@ -228,7 +228,7 @@
   <section class="group">
     <h2>Utility</h2>
     <dl class="list"><!-- gen:utility -->
-<dt id="AlwaysTrust">AlwaysTrust</dt><dd>Opens web links without asking if you're sure.</dd>
+<dt id="AlwaysTrust">AlwaysTrust</dt><dd><b class="risk">Risky: Takes away Discord's warning, so a bad link opens on the first click.</b> Opens web links without asking if you're sure.</dd>
 <dt id="AutoDndWhilePlaying">AutoDndWhilePlaying</dt><dd>Changes your status while a game runs and puts it back afterwards.</dd>
 <dt id="CopyFileContents">CopyFileContents</dt><dd>Copies the text of files attached to messages loaded since you switched it on.</dd>
 <dt id="CustomIdle">CustomIdle</dt><dd>Changes when you show as idle, and can keep you idle after you come back.</dd>

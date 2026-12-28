@@ -3,6 +3,7 @@
 
 NAME = "DisableCallIdle"
 DESCRIPTION = "Keeps you in quiet calls that Discord would end or move you out of"
+RISK = "Gets round the limits Discord has for quiet calls"
 CATEGORY = "Voice"
 NATIVE = True
 RESTART_NEEDED = False

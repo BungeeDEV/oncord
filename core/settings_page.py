@@ -126,7 +126,7 @@ def open_css():
 
 
 # sent to the page as made-up plugins; a native side that doesn't know them skips them
-THEMES, COLOURS, BACKUP, LIST = "~themes", "~colours", "~backup", "~list"
+THEMES, COLOURS, BACKUP, LIST, RISK = "~themes", "~colours", "~backup", "~list", "~risk"
 _backup_status = {"text": ""}
 _list_status = {"text": "", "until": 0.0}
 LIST_SECONDS = 6
@@ -134,6 +134,8 @@ LIST_SECONDS = 6
 
 def page_rows():
     """[(part, key, type, value, label, description, choices)], as plugin settings."""
+    import plugin_switch  # circular
+
     rows = [(THEMES, name, "bool", on, title, text, ()) for name, title, text, on in themes.listing()]
     rows += colours.rows(COLOURS)
     rows += own_plugins.page_rows()
@@ -141,6 +143,9 @@ def page_rows():
     rows.append((BACKUP, "left_out", "text", backup.LEFT_OUT_TEXT, "", "", ()))
     said = _list_status["text"] if time.monotonic() < _list_status["until"] else ""
     rows.append((LIST, "status", "text", said, "", "", ()))
+    rows += [
+        (RISK, name, "text", "1" if agreed else "0", risk, "", ()) for name, risk, agreed in plugin_switch.risk_rows()
+    ]
     return rows
 
 
@@ -153,7 +158,11 @@ def set_page_value(part, key, value):
             colours.change(key, value)
         except ValueError as e:
             log.warning("colours: %s: not %s, nothing changed", key, e)
-    return part in (THEMES, COLOURS, BACKUP, LIST, own_plugins.PART)
+    elif part == RISK and value == "1":
+        import plugin_switch  # circular
+
+        plugin_switch.agree(key)
+    return part in (THEMES, COLOURS, BACKUP, LIST, RISK, own_plugins.PART)
 
 
 def _say(text):

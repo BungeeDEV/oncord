@@ -36,7 +36,7 @@ MAX_BYTES = 1024 * 1024
 LOAD_SECONDS = 4.0
 DESCRIPTION_CHARS = 200
 HOOKS = ("on_request", "on_response", "on_dispatch", "on_send", "on_cdn", "on_resend", "on_switch", "on_command")
-_TEXTS = ("DESCRIPTION", "LABEL", "HOW", "SETUP")
+_TEXTS = ("DESCRIPTION", "LABEL", "HOW", "SETUP", "RISK")
 _NAME = re.compile(r"[A-Za-z0-9_-]{1,40}")
 _NAME_LINE = re.compile(r"""^NAME\s*=\s*(["'])([A-Za-z0-9_-]+)\1""", re.M)  # when the file can't be parsed
 _TAKEN = ("oncord", "themes")  # names that mean something else in core/
@@ -367,6 +367,10 @@ def entry(name):
     return next((e for e in _entries if e.key == name), None)
 
 
+def names():
+    return [e.key for e in _entries]
+
+
 def label(name):
     """Also for one of the user's own that is off."""
     mine = entry(name)
@@ -446,7 +450,11 @@ def shown():
 def switchable():
     """For Settings -> Connections."""
     ready = agreed()
-    return [row for row, mine in zip(rows(), list(_entries), strict=False) if ready and not mine.locked]
+    return [
+        (name, plugin_info.marked(plugin_info.risk(mine.info), text), on)
+        for (name, text, on), mine in zip(rows(), list(_entries), strict=False)
+        if ready and not mine.locked
+    ]
 
 
 def page_rows():

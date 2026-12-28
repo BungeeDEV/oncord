@@ -133,6 +133,7 @@ h3 { font-size: 17px; margin: 0 0 8px; font-weight: 600; }
 .list dt, .list dd { padding: 11px 0; border-bottom: 1px solid var(--rule); margin: 0; }
 .list dt { font: 15px var(--mono); padding-top: 13px; }
 .list dd { color: #b9b9be; }
+.risk { display: block; color: #ff7b80; }
 
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 20px; }
 .cols > div, .command pre { min-width: 0; }

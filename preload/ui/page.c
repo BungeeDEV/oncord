@@ -85,9 +85,43 @@ static const char *open_name, *edit_plugin, *edit_key;
 static int all_news;
 
 static const char *search = "";
+static const char *asking = "";   // the risky plugin whose question shows; it stays off meanwhile
+static int asks_plainly;          // drawn by view_page_plain, which has no buttons: a second click is the yes
+
+// The plugin's "%~risk" line, whose label is the risk and whose value is 1 once somebody said yes;
+// or -1.
+static long risk_line(const char *name) {
+    for (size_t i = 0; i < ui_nsettings; i++)
+        if (!strcmp(ui_settings[i].plugin, "~risk") && !strcmp(ui_settings[i].key, name)) return (long)i;
+    return -1;
+}
+
+static void risk_answer(int yes) {
+    const char *name = asking;
+    asking = "";
+    long risk = risk_line(name);
+    for (size_t i = 0; yes && risk >= 0 && i < nplugins; i++)
+        if (!strcmp(plugins[i].name, name)) {
+            set_setting((size_t)risk, "1");
+            on_toggle(&i, 1, NULL, NULL);
+            return;
+        }
+}
+
+// 1: the switch stays off for now.
+static int risk_asks(size_t index, int on) {
+    if (index >= nplugins) return 0;
+    const char *name = plugins[index].name;
+    long i = risk_line(name);
+    if (!on || i < 0 || ui_settings[i].value[0] == '1') return 0;
+    if (asks_plainly && !strcmp(asking, name)) risk_answer(1);
+    else asking = name;
+    return 1;
+}
 
 static void page_reset(void) {
     open_plugin = -1;
+    asking = "";
     editing = -1;
     all_news = 0;
     sky_wake();
@@ -95,7 +129,7 @@ static void page_reset(void) {
 
 static void page_left(void) {
     name_page(0);
-    search = shown_type = "";
+    search = shown_type = asking = "";
 }
 
 static void page_load(void) {
@@ -155,8 +189,9 @@ static void take_msg(uint64_t *m) {
     size_t index = (uint32_t)m[0] - VIEW_MSG;
     size_t act = index - BUTTON_MSG;
     if (index >= BUTTON_MSG + ACT_BACK && index < BUTTON_MSG + ACT_END) {
-        if (act == ACT_BACK) open_plugin = -1, editing = -1;
+        if (act == ACT_BACK) open_plugin = -1, editing = -1, asking = "";
         else if (act == ACT_NEWS) all_news = !all_news;
+        else if (act == ACT_RISK_YES || act == ACT_RISK_NO) risk_answer(act == ACT_RISK_YES);
         else if (act >= ACT_SHOW && act < ACT_SHOW + NSHOWN) shown_plugins = act - ACT_SHOW;
         else if (act == ACT_TYPE) shown_type = "";
         else if (act > ACT_TYPE && act <= ACT_TYPE + ntypes) shown_type = types[act - ACT_TYPE - 1];
@@ -215,7 +250,7 @@ static void take_msg(uint64_t *m) {
         }
         return;
     }
-    on_toggle(&index, ((uint8_t *)m)[8], NULL, NULL);
+    if (!risk_asks(index, ((uint8_t *)m)[8] & 1)) on_toggle(&index, ((uint8_t *)m)[8], NULL, NULL);
 }
 
 // `window` here is really the App. PhoenixPage starts with a WeakEntity of itself, its id the two
@@ -296,6 +331,7 @@ static const char *card_note(const struct plugin *p) {
 }
 
 static void *view_page_plain(void *style) {
+    asks_plainly = 1;
     page_load();
     node1_fn flex = (node1_fn)at(NODE_FLEX), col = (node1_fn)at(NODE_COL);
     node2_fn add = (node2_fn)at(NODE_ADD);
@@ -342,6 +378,12 @@ static void *view_page_plain(void *style) {
     if (oncord_tab == TAB_PLUGINS)
         for (size_t i = 0; i < cap && n < max_rows; i++) {
             struct plugin p = plugins[i];
+            long risk = risk_line(p.name);
+            if (risk >= 0) {
+                snprintf(line, sizeof line, "RISKY: %s. %s", ui_settings[risk].label,
+                    !strcmp(asking, p.name) ? "It is still off. Switch it on again if you want it." : p.desc);
+                p.desc = kept(whole_chars(line));
+            }
             if (card_note(&p)) p.desc = card_note(&p);
             rows[n++] = view_switch(&p, i, style);
         }
@@ -560,6 +602,27 @@ static void *view_switch_card(const char *name, const char *desc, void *button, 
     return desc[0] ? ADD(card, DESC(desc)) : card;
 }
 
+// What makes the plugin risky, or the question before it goes on. NULL without a risk.
+static void *view_risk(const struct plugin *p, void *style) {
+    long i = risk_line(p->name);
+    if (i < 0) return NULL;
+    int asks = !strcmp(asking, p->name);
+    char line[256];
+    snprintf(line, sizeof line, "RISKY%s%s%s", asks ? ": Switch on " : "", asks ? p->label : "", asks ? "?" : "");
+    void *box = view_card(RISK_BG, RISK_EDGE, style), *words = GAP(COL(NEW()), 2);
+    words = ADD(words, ((text_color_fn)at(TEXT_COLOR))(view_heading_as(ui_str(whole_chars(line)), CARD_LABEL_STYLE, style), RISK_TEXT));
+    snprintf(line, sizeof line, "%s.", ui_settings[i].label);
+    words = ADD(words, view_heading_as(ui_str(whole_chars(line)), CARD_LABEL_STYLE, style));
+    if (!asks) return ADD(box, words);
+    void *b[] = {
+        view_button_sized(MEDIUM, "oncord-risk-no", "Leave It Off", BLUE, NULL, ACT_RISK_NO, style),
+        view_button_sized(MEDIUM, "oncord-risk-yes", "Switch It On", RED, NULL, ACT_RISK_YES, style),
+    };
+    words = ADD(ADD(GAP(COL(NEW()), 12), words), view_buttons(b, 2));
+    return ADD(box, ADD(words, DESC("Client mods are against Discord's rules, and this plugin has a risk of its own. We don't know of anyone who got "
+                                    "banned for a client mod, but nobody can promise that it never happens.")));
+}
+
 static void *view_plugin_card(size_t i, void *style) {
     struct plugin *p = &plugins[i];
     void *cog = NULL;
@@ -572,7 +635,8 @@ static void *view_plugin_card(size_t i, void *style) {
     }
     snprintf(id, sizeof id, "oncord-switch-%s", p->name);
     void *sw = off ? NULL : view_bare_switch(*p, id, i, style);
-    void *card = view_switch_card(p->label, p->desc, cog, sw, style);
+    void *risk = view_risk(p, style), *card = view_switch_card(p->label, risk ? "" : p->desc, cog, sw, style);
+    if (risk) card = ADD(card, ADD(ADD(ADD(GAP(COL(NEW()), 8), NEW()), risk), DESC(p->desc)));
     return note ? ADD(card, view_coloured(DESC_TEXT, note, WARN_EDGE | 0xff, style)) : card;
 }
 
@@ -582,6 +646,8 @@ static void *view_plugin_settings(size_t pi, void *style) {
     void *back = view_button("oncord-back", "Back to Plugins", 1, "ArrowSmallLeft", ACT_BACK, style);
     page = ADD(page, ADD(DO(ITEMS_START, COL(NEW())), back));
     page = view_restart(page, style);
+    void *risk = view_risk(p, style);
+    if (risk) page = ADD(page, risk);
     void *rows[128];
     size_t n = 0;
     struct plugin self = *p;

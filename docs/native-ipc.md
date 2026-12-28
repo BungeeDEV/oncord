@@ -49,8 +49,9 @@ The first character says what a line is about.
 | `%Plugin⇥*⇥plugin⇥label⇥category⇥1\|0[⇥1\|0[⇥note]]` | how to show a plugin: its readable name, its group, and whether switching it needs a restart. Then a `1` if it still does its main job when its native part doesn't fit (`PARTLY_NATIVE`), and what is wrong with it. The third field is `own` for one of the user's own plugins, and `locked` if that can't be switched on: it gets no switch |
 | `#line` | a line of the About tab. `#*text` is a heading, `#-text` a list item, `#!apply` says that an update waits. `#!bunny`, `#!title`, `#!line`, `#!do` and `#!button`, each with a text, make the strip on the Updater page: the picture, the headline, the small line, and the button's action and label. `#!beta`: this is a beta. Line 1 is the version, line 2 the update's state in one sentence |
 
-A page that finds no `*` line for a plugin shows its name. `~themes`, `~colours`, `~backup`, `~list` and `~own` in a plugin's place are parts of
-the page (`core/settings_page.py`). One of the user's own plugins without a usable name is called `~own/folder`. Requests always use the
+A page that finds no `*` line for a plugin shows its name. `~themes`, `~colours`, `~backup`, `~list`, `~own` and `~risk` in a plugin's place are parts of
+the page (`core/settings_page.py`). `%~risk⇥Plugin⇥text⇥0⇥its RISK` makes the page ask before it switches that plugin on;
+after a yes it writes `%~risk⇥Plugin⇥1`, then `Plugin⇥1`, and the 0 becomes a 1. One of the user's own plugins without a usable name is called `~own/folder`. Requests always use the
 plugin's name, never the label. The groups are in `core/plugin_info.py`.
 
 ## `native-palette.txt`

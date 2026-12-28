@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 sys.path.insert(0, str(ROOT / "core"))
 import plugin_files  # noqa: E402
+import plugin_info  # noqa: E402
 import settings_store  # noqa: E402
 
 LOGO_SIZE = 44
@@ -29,6 +30,7 @@ window { background: #1e1f22; }
 .section { color: #b5bac1; font-size: 11px; font-weight: 700; letter-spacing: 1px; }
 .name { color: #f2f3f5; font-size: 14px; font-weight: 600; }
 .desc { color: #949ba4; font-size: 12px; }
+.risk { color: #f0686c; font-size: 13px; font-weight: 700; }
 .row { padding: 10px 0; border-bottom: 1px solid #2b2d31; }
 .footer { color: #6d6f78; font-size: 11px; }
 switch:checked { background: #4043ee; border-color: #4043ee; }
@@ -41,10 +43,10 @@ def save(section, key, value):
 
 
 def find_plugins():
-    """[(NAME, DESCRIPTION, ENABLED_BY_DEFAULT)]"""
+    """[(NAME, DESCRIPTION, ENABLED_BY_DEFAULT, RISK)]"""
     out = []
     for name, path in plugin_files.find_plugins(ROOT / "plugins")[0]:
-        info = {"NAME": name, "DESCRIPTION": "", "ENABLED_BY_DEFAULT": False}
+        info = {"NAME": name, "DESCRIPTION": "", "ENABLED_BY_DEFAULT": False, "RISK": ""}
         try:
             for node in ast.parse(path.read_text(encoding="utf-8")).body:
                 if isinstance(node, ast.Assign) and len(node.targets) == 1:
@@ -53,7 +55,7 @@ def find_plugins():
                         info[t.id] = node.value.value
         except SyntaxError:
             info["DESCRIPTION"] = "(this plugin file has a syntax error)"
-        out.append((info["NAME"], info["DESCRIPTION"], info["ENABLED_BY_DEFAULT"]))
+        out.append((info["NAME"], info["DESCRIPTION"], info["ENABLED_BY_DEFAULT"], info["RISK"]))
     return out
 
 
@@ -84,9 +86,10 @@ class SettingsWindow(Gtk.Window):
 
         body.pack_start(self._label("PLUGINS", "section"), False, False, 4)
         plugin_state = settings.get("plugins", {})
-        for name, desc, default in find_plugins():
+        for name, desc, default, risk in find_plugins():
             on = bool(plugin_state.get(name, default))
-            body.pack_start(self._row(name, desc, on, self.on_plugin, name), False, False, 0)
+            row = self._row(name, desc, on, self.on_plugin, name, risk, risk=risk)
+            body.pack_start(row, False, False, 0)
 
         body.pack_start(self._label("APPEARANCE", "section"), False, False, 18)
         animated = bool(settings.get("ui", {}).get("animated_logo", True))
@@ -105,16 +108,23 @@ class SettingsWindow(Gtk.Window):
         label.get_style_context().add_class(css_class)
         return label
 
-    def _row(self, name, desc, on, callback, *args):
+    def _row(self, name, desc, on, callback, *args, risk=""):
         row = Gtk.Box(spacing=12)
         row.get_style_context().add_class("row")
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         text.pack_start(self._label(name, "name"), False, False, 0)
+        if risk:
+            text.pack_start(self._label(plugin_info.marked(risk, "").strip(), "risk"), False, False, 0)
         if desc:
             text.pack_start(self._label(desc, "desc"), False, False, 0)
         row.pack_start(text, True, True, 0)
         switch = Gtk.Switch(active=on, valign=Gtk.Align.CENTER)
-        switch.connect("notify::active", lambda s, _p: callback(s.get_active(), *args))
+
+        def flipped(s, _p):
+            if callback(s.get_active(), *args) is False:
+                s.set_active(False)
+
+        switch.connect("notify::active", flipped)
         row.pack_end(switch, False, False, 0)
         return row
 
@@ -126,8 +136,28 @@ class SettingsWindow(Gtk.Window):
             pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(ASSETS / "icon-256.png"), LOGO_SIZE, LOGO_SIZE, True)
             self.logo.set_from_pixbuf(pix)
 
-    def on_plugin(self, on, name):
+    def ask(self, name, risk):
+        box = Gtk.MessageDialog(
+            transient_for=self,
+            modal=True,
+            message_type=Gtk.MessageType.WARNING,
+            text=f"RISKY: Switch on {name}?",
+            secondary_text=f"{risk}.",
+        )
+        box.add_buttons("Leave It Off", Gtk.ResponseType.CANCEL, "Switch It On", Gtk.ResponseType.YES)
+        box.set_default_response(Gtk.ResponseType.CANCEL)
+        yes = box.run() == Gtk.ResponseType.YES
+        box.destroy()
+        return yes
+
+    def on_plugin(self, on, name, risk=""):
+        """False if it stays off."""
+        if on and risk and name not in plugin_info.agreed(settings_store.load_settings()):
+            if not self.ask(name, risk):
+                return False
+            settings_store.edit_settings(lambda data: plugin_info.agree(data, name))
         save("plugins", name, on)
+        return True
 
     def on_animated(self, on):
         save("ui", "animated_logo", on)

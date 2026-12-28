@@ -82,7 +82,10 @@ enum {
     WHITE = 0xffffffff,
     CORD_BLUE = 0xa9abffff,
     WARN_BG = 0xf0b23214,
-    WARN_EDGE = 0xf0b23259
+    WARN_EDGE = 0xf0b23259,
+    RISK_BG = 0xe5484d1f,
+    RISK_EDGE = 0xe5484db3,
+    RISK_TEXT = 0xe5484dff
 };
 
 static void *view_card(uint32_t bg, uint32_t edge, void *style) {

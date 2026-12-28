@@ -26,6 +26,7 @@ from oncord_api import (
 
 NAME = "FakeNitro"
 DESCRIPTION = "Sends emojis and stickers you'd need Nitro for as links to their pictures"
+RISK = "Gets round a limit that Discord sells Nitro for"
 CATEGORY = "Chat"
 NATIVE = True
 RESTART_NEEDED = False

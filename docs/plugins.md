@@ -3,6 +3,9 @@
 Switch a plugin in **Settings → oncord → Plugins**. Its own settings are behind the cog next to its switch. Some plugins also add
 entries to Discord's right-click menus, under **oncord ▸**. Plugins start off, except the few marked "on by default".
 
+A plugin marked **RISKY** has a risk of its own, and the mark says which. oncord asks you once before you switch it on there, and it
+stays off until you say yes. If it's already on, it stays on. In `settings.json` or from a backup it goes on without the question.
+
 **Copy Plugins List** at the top of that page copies your versions, your system and which plugins are on, for a bug report.
 
 You can write plugins yourself and test them on a normal install: [writing-plugins.md](writing-plugins.md#your-first-plugin).
@@ -28,7 +31,7 @@ In the notes, "native" means that it needs oncord's native part, which works on 
 | **CopyEmojiMarkdown** | Copies the text code of an emoji. Right-click the emoji itself in chat | [copyEmojiMarkdown](https://github.com/Vendicated/Vencord/tree/main/src/plugins/copyEmojiMarkdown) |  |
 | **CustomCommands** | Adds your own / commands, which send a saved message | [customCommands](https://github.com/Vendicated/Vencord/tree/main/src/plugins/customCommands) | first add your messages in its settings |
 | **Dearrow** | Replaces YouTube titles and thumbnails, and sends the video IDs to DeArrow | [dearrow](https://github.com/Vendicated/Vencord/tree/main/src/plugins/dearrow) |  |
-| **FakeNitro** | Sends emojis and stickers you'd need Nitro for as links to their pictures | [fakeNitro](https://github.com/Vendicated/Vencord/tree/main/src/plugins/fakeNitro) | native |
+| **FakeNitro** | ⚠ **RISKY:** Gets round a limit that Discord sells Nitro for. Sends emojis and stickers you'd need Nitro for as links to their pictures | [fakeNitro](https://github.com/Vendicated/Vencord/tree/main/src/plugins/fakeNitro) | native |
 | **FavoriteEmojiFirst** | Puts your favourite emojis first in the suggestions | [favEmojiFirst](https://github.com/Vendicated/Vencord/tree/main/src/plugins/favEmojiFirst) | native |
 | **FullSearchContext** | Adds the plugins' message menu entries to search results' menus too | [fullSearchContext](https://github.com/Vendicated/Vencord/tree/main/src/plugins/fullSearchContext) | native, first switch on a plugin that adds to message menus |
 | **GifPaste** | Puts the GIF you pick in the chat bar instead of sending it | [gifPaste](https://github.com/Vendicated/Vencord/tree/main/src/plugins/gifPaste) | native |
@@ -44,8 +47,8 @@ In the notes, "native" means that it needs oncord's native part, which works on 
 | **MentionAvatars** | Shows avatars and role icons in mentions | [mentionAvatars](https://github.com/Vendicated/Vencord/tree/main/src/plugins/mentionAvatars) | native |
 | **MessageClickActions** | Starts an edit or a reply when you double click a message | [messageClickActions](https://github.com/Vendicated/Vencord/tree/main/src/plugins/messageClickActions) | native |
 | **MessageLatency** | Shows which messages took long to arrive | [messageLatency](https://github.com/Vendicated/Vencord/tree/main/src/plugins/messageLatency) | native |
-| **MessageLinkEmbeds** | Shows the message behind a message link | [messageLinkEmbeds](https://github.com/Vendicated/Vencord/tree/main/src/plugins/messageLinkEmbeds) |  |
-| **MessageLogger** | Keeps deleted messages and the earlier text of edited ones | [messageLogger](https://github.com/Vendicated/Vencord/tree/main/src/plugins/messageLogger) | native |
+| **MessageLinkEmbeds** | ⚠ **RISKY:** Fetches linked messages by itself, which the normal app only does when you click. Shows the message behind a message link | [messageLinkEmbeds](https://github.com/Vendicated/Vencord/tree/main/src/plugins/messageLinkEmbeds) |  |
+| **MessageLogger** | ⚠ **RISKY:** Keeps what other people deleted or changed, which Discord removes for everyone. Keeps deleted messages and the earlier text of edited ones | [messageLogger](https://github.com/Vendicated/Vencord/tree/main/src/plugins/messageLogger) | native |
 | **MoreQuickReactions** | Offers more quick reactions when you point at a message | [moreQuickReactions](https://github.com/Vendicated/Vencord/tree/main/src/plugins/moreQuickReactions) | native, restart |
 | **NoBlockedMessages** | Removes every trace of blocked people's messages | [noBlockedMessages](https://github.com/Vendicated/Vencord/tree/main/src/plugins/noBlockedMessages) |  |
 | **NoMaskedUrlPaste** | Pastes a link as it is, even over selected text | [noMaskedUrlPaste](https://github.com/Vendicated/Vencord/tree/main/src/plugins/noMaskedUrlPaste) | native, restart |
@@ -77,7 +80,7 @@ In the notes, "native" means that it needs oncord's native part, which works on 
 | **UserMessagesPronouns** | Shows people's pronouns next to their name | [userMessagesPronouns](https://github.com/Vendicated/Vencord/tree/main/src/plugins/userMessagesPronouns) | native |
 | **ValidReply** | Fills in replies that Discord shows without their message | [validReply](https://github.com/Vendicated/Vencord/tree/main/src/plugins/validReply) |  |
 | **ValidUser** | Shows real names in unknown mentions when the mouse rests on the message | [validUser](https://github.com/Vendicated/Vencord/tree/main/src/plugins/validUser) |  |
-| **WhoReacted** | Shows who reacted, and sends Discord requests for that while you scroll | [whoReacted](https://github.com/Vendicated/Vencord/tree/main/src/plugins/whoReacted) | native |
+| **WhoReacted** | ⚠ **RISKY:** Sends Discord requests by itself while you scroll, which the normal app doesn't do. Shows who reacted, and sends Discord requests for that while you scroll | [whoReacted](https://github.com/Vendicated/Vencord/tree/main/src/plugins/whoReacted) | native |
 <!-- /gen -->
 
 ## Appearance
@@ -114,7 +117,7 @@ In the notes, "native" means that it needs oncord's native part, which works on 
 | **ClearURLs** | Removes tracking from the links you send | [clearURLs](https://github.com/Vendicated/Vencord/tree/main/src/plugins/clearURLs) |  |
 | **GameActivityToggle** | Switches your game activity on and off in one step | [gameActivityToggle](https://github.com/Vendicated/Vencord/tree/main/src/plugins/gameActivityToggle) | native |
 | **IgnoreActivities** | Keeps the games and activities you choose off your profile | [ignoreActivities](https://github.com/Vendicated/Vencord/tree/main/src/plugins/ignoreActivities) | first choose what to hide in its settings |
-| **NoTrack** | Keeps usage data from reaching Discord | [noTrack](https://github.com/Vendicated/Vencord/blob/main/src/plugins/_core/noTrack.ts) | on by default |
+| **NoTrack** | ⚠ **RISKY:** Blocks usage data that Discord's app always sends, so Discord could notice it's missing. Keeps usage data from reaching Discord | [noTrack](https://github.com/Vendicated/Vencord/blob/main/src/plugins/_core/noTrack.ts) | on by default |
 | **SilentTyping** | Hides from others that you're typing | [silentTyping](https://github.com/Vendicated/Vencord/tree/main/src/plugins/silentTyping) | native |
 | **StreamerModeOnStream** | Hides your private details with Streamer Mode while you share your screen. Discord's Appearance settings say what Streamer Mode hides | [streamerModeOnStream](https://github.com/Vendicated/Vencord/tree/main/src/plugins/streamerModeOnStream) | native |
 <!-- /gen -->
@@ -125,7 +128,7 @@ In the notes, "native" means that it needs oncord's native part, which works on 
 |---|---|---|---|
 | **BiggerStreamPreview** | Opens a stream's preview picture at full size. Right-click someone who is streaming | [biggerStreamPreview](https://github.com/Vendicated/Vencord/tree/main/src/plugins/biggerStreamPreview) |  |
 | **CallTimer** | Shows how long you've been in the current call | [callTimer](https://github.com/Vendicated/Vencord/tree/main/src/plugins/callTimer) | native |
-| **DisableCallIdle** | Keeps you in quiet calls that Discord would end or move you out of | [disableCallIdle](https://github.com/Vendicated/Vencord/tree/main/src/plugins/disableCallIdle) | native |
+| **DisableCallIdle** | ⚠ **RISKY:** Gets round the limits Discord has for quiet calls. Keeps you in quiet calls that Discord would end or move you out of | [disableCallIdle](https://github.com/Vendicated/Vencord/tree/main/src/plugins/disableCallIdle) | native |
 | **SecretRingToneEnabler** | Rings with Discord's rare secret ringtone on every call | [secretRingTone](https://github.com/Vendicated/Vencord/tree/main/src/plugins/secretRingTone) | native, restart |
 | **UserVoiceShow** | Shows who is in voice, and in which channel | [userVoiceShow](https://github.com/Vendicated/Vencord/tree/main/src/plugins/userVoiceShow) | native |
 | **VcNarrator** | Reads out who joins, leaves or moves in your voice channel. On Linux it needs spd-say or the free program espeak-ng | [vcNarrator](https://github.com/Vendicated/Vencord/tree/main/src/plugins/vcNarrator) |  |
@@ -156,8 +159,8 @@ In the notes, "native" means that it needs oncord's native part, which works on 
 | **RelationshipNotifier** | Tells you when you lose a friend, group or server | [relationshipNotifier](https://github.com/Vendicated/Vencord/tree/main/src/plugins/relationshipNotifier) |  |
 | **ServerInfo** | Shows the owner, age, members and boosts of a server. Right-click the server, then oncord | [serverInfo](https://github.com/Vendicated/Vencord/tree/main/src/plugins/serverInfo) | native |
 | **ServerListIndicators** | Shows how many friends are online and how many servers you're in | [serverListIndicators](https://github.com/Vendicated/Vencord/tree/main/src/plugins/serverListIndicators) | native |
-| **ShowHiddenChannels** | Lists the channels you can't open, and who can if Discord says so | [showHiddenChannels](https://github.com/Vendicated/Vencord/tree/main/src/plugins/showHiddenChannels) | native, restart |
-| **ShowHiddenThings** | Shows details that Discord keeps for moderators | [showHiddenThings](https://github.com/Vendicated/Vencord/tree/main/src/plugins/showHiddenThings) | native |
+| **ShowHiddenChannels** | ⚠ **RISKY:** Shows channels that Discord hides from you. Lists the channels you can't open, and who can if Discord says so | [showHiddenChannels](https://github.com/Vendicated/Vencord/tree/main/src/plugins/showHiddenChannels) | native, restart |
+| **ShowHiddenThings** | ⚠ **RISKY:** Shows details that Discord only shows to moderators. Shows details that Discord keeps for moderators | [showHiddenThings](https://github.com/Vendicated/Vencord/tree/main/src/plugins/showHiddenThings) | native |
 | **ShowTimeoutDuration** | Shows when someone's timeout ends, next to their name | [showTimeoutDuration](https://github.com/Vendicated/Vencord/tree/main/src/plugins/showTimeoutDuration) | native |
 <!-- /gen -->
 
@@ -168,8 +171,8 @@ In the notes, "native" means that it needs oncord's native part, which works on 
 | **AccountPanelServerProfile** | Opens your profile in the open server when you right-click your account. Open a server, then right-click your avatar at the bottom left | [accountPanelServerProfile](https://github.com/Vendicated/Vencord/tree/main/src/plugins/accountPanelServerProfile) | native |
 | **AlwaysExpandRoles** | Opens profiles with the full list of roles | [alwaysExpandRoles](https://github.com/Vendicated/Vencord/tree/main/src/plugins/alwaysExpandRoles) | native, restart |
 | **CopyUserURLs** | Copies the link to someone's profile. Right-click a person | [copyUserURLs](https://github.com/Vendicated/Vencord/tree/main/src/plugins/copyUserURLs) |  |
-| **CustomRPC** | Shows an activity of your own making on your profile | [customRPC](https://github.com/Vendicated/Vencord/tree/main/src/plugins/customRPC) | first give the activity a name in its settings |
-| **Decor** | Shows avatar decorations from Decor, which gets the IDs of people you see | [decor](https://github.com/Vendicated/Vencord/tree/main/src/plugins/decor) |  |
+| **CustomRPC** | ⚠ **RISKY:** Tells Discord you're doing something that you made up. Shows an activity of your own making on your profile | [customRPC](https://github.com/Vendicated/Vencord/tree/main/src/plugins/customRPC) | first give the activity a name in its settings |
+| **Decor** | ⚠ **RISKY:** Sends the IDs of people you see to Decor, which isn't part of Discord. Shows avatar decorations from Decor, which gets the IDs of people you see | [decor](https://github.com/Vendicated/Vencord/tree/main/src/plugins/decor) |  |
 | **EditUsers** | Gives other people a name, picture and colour that only you see. Right-click a person, then oncord | [editUsers](https://github.com/Vendicated/Vencord/tree/main/src/plugins/editUsers) | native |
 | **FakeProfileThemes** | Shows the theme colours other people hide in their bio, without Nitro | [fakeProfileThemes](https://github.com/Vendicated/Vencord/tree/main/src/plugins/fakeProfileThemes) |  |
 | **MusicRichPresence** | Shows the music you scrobble as your activity | [musicRichPresence](https://github.com/Vendicated/Vencord/tree/main/src/plugins/musicRichPresence) | first fill in your application ID, username and API key in its settings |
@@ -188,7 +191,7 @@ In the notes, "native" means that it needs oncord's native part, which works on 
 <!-- gen:utility -->
 | Plugin | What it does | Vencord's | Notes |
 |---|---|---|---|
-| **AlwaysTrust** | Opens web links without asking if you're sure | [alwaysTrust](https://github.com/Vendicated/Vencord/tree/main/src/plugins/alwaysTrust) | native, restart |
+| **AlwaysTrust** | ⚠ **RISKY:** Takes away Discord's warning, so a bad link opens on the first click. Opens web links without asking if you're sure | [alwaysTrust](https://github.com/Vendicated/Vencord/tree/main/src/plugins/alwaysTrust) | native, restart |
 | **AutoDndWhilePlaying** | Changes your status while a game runs and puts it back afterwards. Choose the games and apps in its settings | [autoDndWhilePlaying](https://github.com/Vendicated/Vencord/tree/main/src/plugins/autoDndWhilePlaying.discordDesktop) |  |
 | **CopyFileContents** | Copies the text of files attached to messages loaded since you switched it on | [copyFileContents](https://github.com/Vendicated/Vencord/tree/main/src/plugins/copyFileContents) |  |
 | **CustomIdle** | Changes when you show as idle, and can keep you idle after you come back | [customIdle](https://github.com/Vendicated/Vencord/tree/main/src/plugins/customIdle) | first set the minutes in its settings |
@@ -253,7 +256,7 @@ Of these, Phoenix has a part:
 
 When the native oncord page can't load (ARM64, an Intel Mac, or a Phoenix build oncord doesn't know yet),
 every plugin is also a switch at the top of **Settings → Connections**, above your own connections,
-which stay as they are.
+which stay as they are. A risky plugin stays off at the first click there: switch it on again within a minute to say yes.
 
 Or switch plugins in `.config/oncord/settings.json` in your home folder, then restart Discord:
 

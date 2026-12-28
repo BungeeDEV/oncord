@@ -24,7 +24,7 @@ enum { NTABS = 5 };
 typedef void (*click_fn)(void *self, void *event, void *window, void *app);
 struct dyn_vtable { void *drop; size_t size, align; void *call_once, *call_mut, *call; };
 static int our_page = PAGE_PHOENIX, oncord_tab, page_is_ours;
-static const char *search = "", *shown_type = "";
+static const char *search = "", *shown_type = "", *asking = "";
 static char name[8] = "Phoenix", *page_name = name;
 static uint8_t page_click[0x100], byte = 1;
 static int page_click_opens = PAGE_CONNECTED_APPS;
@@ -71,9 +71,9 @@ int main(void) {
 
     on_menu_click(&tab, NULL, NULL, NULL);   // and back
     assert(oncord_is_open());
-    search = "pin", shown_type = "Chat";
+    search = "pin", shown_type = "Chat", asking = "A";
     page_left();
-    assert(!oncord_is_open() && !search[0] && !shown_type[0]);
+    assert(!oncord_is_open() && !search[0] && !shown_type[0] && !asking[0]);
     puts("ok");
     return 0;
 }

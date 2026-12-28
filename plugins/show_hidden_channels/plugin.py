@@ -8,6 +8,7 @@ from oncord_api import notify, server_menu
 
 NAME = "ShowHiddenChannels"
 DESCRIPTION = "Lists the channels you can't open, and who can if Discord says so"
+RISK = "Shows channels that Discord hides from you"
 CATEGORY = "Servers & Members"
 HOW = None
 ENABLED_BY_DEFAULT = False

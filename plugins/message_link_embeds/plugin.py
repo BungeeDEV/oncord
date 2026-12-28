@@ -28,6 +28,7 @@ from oncord_api import (
 
 NAME = "MessageLinkEmbeds"
 DESCRIPTION = "Shows the message behind a message link"
+RISK = "Fetches linked messages by itself, which the normal app only does when you click"
 CATEGORY = "Chat"
 
 SETTINGS = define_settings(

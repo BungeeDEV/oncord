@@ -6,6 +6,7 @@ from oncord_api import define_settings
 
 NAME = "AlwaysTrust"
 DESCRIPTION = "Opens web links without asking if you're sure"
+RISK = "Takes away Discord's warning, so a bad link opens on the first click"
 CATEGORY = "Utility"
 NATIVE = True
 RESTART_NEEDED = True

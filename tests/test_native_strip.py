@@ -24,6 +24,7 @@ static long long now = 1000, sky_until;
 static long long oncord_now_ms(void) { return now; }
 static long open_plugin = 3, editing = 2;
 static int all_news = 1;
+static const char *asking = "A";
 struct plugin { const char *name; int on; };
 struct state_table { struct plugin *op; size_t nop; };
 static struct plugin option = {"motion", 1};

@@ -114,7 +114,14 @@ def wire():
         return [p for p in plugin_loader.PLUGINS if not own_guard.is_own(p)]
 
     def plugin_rows():
-        return [(p.NAME, getattr(p, "DESCRIPTION", ""), plugin_loader.is_enabled(p, settings())) for p in ours()]
+        return [
+            (
+                p.NAME,
+                plugin_info.marked(plugin_info.risk(p), getattr(p, "DESCRIPTION", "")),
+                plugin_loader.is_enabled(p, settings()),
+            )
+            for p in ours()
+        ]
 
     def plugin_shown():
         return [
@@ -143,6 +150,7 @@ def wire():
         off=phoenix_fit.is_off,
         native_page=oncord_native.active,
         set_plugin=plugin_switch.set_plugin,
+        ask_first=plugin_switch.ask_first,
         flipped=plugin_switch.page_flipped,
         send_event=injector.send_event,
     )

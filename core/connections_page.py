@@ -16,6 +16,7 @@ hooks = {
     "off": lambda name: False,
     "native_page": lambda: False,
     "set_plugin": lambda name, on: None,
+    "ask_first": lambda name, on: False,  # True: a risky plugin that has to stay off until a second yes
     "flipped": lambda name: None,  # a plugin was switched here
     "send_event": lambda event, data: None,
 }
@@ -77,7 +78,7 @@ def on_connection_request(req):
             body = req.json()
         except (TypeError, ValueError):
             body = {}
-        if "visibility" in body:
+        if "visibility" in body and not hooks["ask_first"](name, bool(body["visibility"])):
             hooks["set_plugin"](name, bool(body["visibility"]))
             hooks["flipped"](name)
     if req.method == "DELETE":

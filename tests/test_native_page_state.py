@@ -125,11 +125,10 @@ TYPES = (
     + STATE
     + SEARCH
     + between(UI, "#define VIEW_MSG", "#define DRIFT_STEP_MS")
+    + between(PAGE, "#define ui_options", "static int option_tab")
     + between(PAGE, "static const char *const ACTIONS[]", "#define NO_PROXY")
     + between(PAGE, "static long open_plugin", "static void page_reset(void) {")
     + """
-#define ui_settings (state_ui()->set)
-#define ui_nsettings (state_ui()->nset)
 #define COLOURS_PART "~colours"
 static long long clicked_at, checking_since;
 static int checking_apply;
@@ -247,6 +246,83 @@ def test_types():
     ), out
 
 
+RISKS = (
+    TYPES[: TYPES.index("int main(")]
+    + r"""
+static void flip(size_t i, int on) {
+    uint64_t m[7] = {VIEW_MSG + i, (uint64_t)on};
+    take_msg(m);
+    printf("%s %d, asks '%s'\n", plugins[i].name, plugins[i].on, asking);
+}
+static void answer(int act) {
+    click(act);
+    printf("%d%d%d, asks '%s'\n", plugins[0].on, plugins[1].on, plugins[2].on, asking);
+}
+int main(int argc, char **argv) {
+    snprintf(state_path, sizeof state_path, "%s", argv[1]);
+    snprintf(requests_path, sizeof requests_path, "%s.req", argv[1]);
+    load_state();
+    answer(ACT_RISK_YES);          // no question shows
+    flip(2, 1);                    // no risk
+    flip(0, 1), answer(ACT_RISK_NO);
+    flip(0, 1), flip(0, 1);        // a second click isn't a yes
+    flip(1, 1), answer(ACT_RISK_YES);   // the question went to the other one
+    flip(1, 0), flip(1, 1);        // once is enough
+    flip(3, 0);                    // was on before there were questions
+    flip(3, 1), page_left();
+    printf("left '%s'\n", asking);
+    flip(3, 1), click(ACT_BACK);
+    printf("back '%s'\n", asking);
+    asks_plainly = 1;
+    flip(0, 1), flip(0, 1);
+    return 0;
+}
+"""
+)
+
+
+def test_risky_plugins_ask_first():
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        st = pathlib.Path(d) / "native-state.txt"
+        st.write_text(
+            "A\t0\tx\nB\t0\tx\nC\t0\tx\nOld\t1\tx\n%Else\tA\ttext\t1\n"
+            + "".join(f"%~risk\t{name}\ttext\t0\tDoes a risky thing\n" for name in ("A", "B", "Old"))
+        )
+        out = run(RISKS, st)
+        if out is None:
+            return
+        req = (pathlib.Path(d) / "native-state.txt.req").read_text(encoding="utf-8")
+    assert out.splitlines() == [
+        "000, asks ''",
+        "C 1, asks ''",
+        "A 0, asks 'A'",
+        "001, asks ''",
+        "A 0, asks 'A'",
+        "A 0, asks 'A'",
+        "B 0, asks 'B'",
+        "011, asks ''",
+        "B 0, asks ''",
+        "B 1, asks ''",
+        "Old 0, asks ''",
+        "Old 0, asks 'Old'",
+        "left ''",
+        "Old 0, asks 'Old'",
+        "back ''",
+        "A 0, asks 'A'",
+        "A 1, asks ''",
+    ], out
+    assert req.splitlines() == [
+        "C\t1",
+        "%~risk\tB\t1",
+        "B\t1",
+        "B\t0",
+        "B\t1",
+        "Old\t0",
+        "%~risk\tA\t1",
+        "A\t1",
+    ], req
+
+
 # a pretend frame per redraw and a tick that a test runs itself
 NEWS = (
     TYPES[: TYPES.index("int main(")]
@@ -350,5 +426,6 @@ def test_news_on_the_open_page():
 if __name__ == "__main__":
     test_page_state()
     test_types()
+    test_risky_plugins_ask_first()
     test_news_on_the_open_page()
     print("page state ok")

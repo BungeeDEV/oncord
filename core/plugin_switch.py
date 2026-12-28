@@ -2,10 +2,13 @@
 """Switching plugins on and off, and the restart prompt that may follow."""
 
 import threading
+import time
 
 import notices
 import oncord_native
+import own_guard
 import own_plugins
+import plugin_info
 import plugin_loader
 import settings_page
 import settings_store
@@ -128,7 +131,49 @@ def send_stop_notice():
     return text
 
 
+ASK_AGAIN = 60.0  # seconds in which a second switch is the yes, where there's no question box
+_asked = {}  # name -> when
+
+
+def risk(name):
+    mine = own_plugins.entry(name)
+    return plugin_info.risk(mine.info if mine else plugin_loader.find(name))
+
+
+def _agreed():
+    return plugin_info.agreed(settings_store.settings())
+
+
+def agree(name):
+    if not risk(name) or name in _agreed():
+        return
+    settings_store.edit_settings(lambda data: plugin_info.agree(data, name))
+    log.info("%s: the risk is agreed to", name)
+
+
+def risk_rows():
+    """[(name, risk, agreed)] of the plugins that have one."""
+    names = [p.NAME for p in plugin_loader.PLUGINS if not own_guard.is_own(p)] + own_plugins.names()
+    agreed = _agreed()
+    return [(name, risk(name), name in agreed) for name in names if risk(name)]
+
+
+def ask_first(name, on):
+    """True: leave it off for now. For Settings -> Connections, which has no question box."""
+    if not on or not risk(name) or name in _agreed():
+        _asked.pop(name, None)
+        return False
+    now = time.monotonic()
+    if now - _asked.pop(name, -ASK_AGAIN) < ASK_AGAIN:
+        agree(name)
+        return False
+    _asked[name] = now
+    text = f"{risk(name)}. It is still off. Switch it on again within a minute if you want it."
+    notices.show_notice(f"{own_plugins.label(name)} is risky", text)
+    return True
+
+
 def set_plugin_from_page(name, on):
-    """From oncord's page in Discord's settings."""
+    """From oncord's page in Discord's settings, which asks about a risk itself."""
     set_plugin(name, on)
     page_flipped(name, bool(on))

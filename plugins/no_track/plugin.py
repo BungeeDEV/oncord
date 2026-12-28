@@ -8,6 +8,7 @@ from oncord_api import block, define_settings, json_body, set_json_body
 
 NAME = "NoTrack"
 DESCRIPTION = "Keeps usage data from reaching Discord"
+RISK = "Blocks usage data that Discord's app always sends, so Discord could notice it's missing"
 CATEGORY = "Privacy"
 ENABLED_BY_DEFAULT = True
 

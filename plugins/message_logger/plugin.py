@@ -37,6 +37,7 @@ from oncord_api import (
 
 NAME = "MessageLogger"
 DESCRIPTION = "Keeps deleted messages and the earlier text of edited ones"
+RISK = "Keeps what other people deleted or changed, which Discord removes for everyone"
 CATEGORY = "Chat"
 HOW = None
 NATIVE = True

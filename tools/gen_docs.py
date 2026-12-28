@@ -110,14 +110,19 @@ def table(category):
             notes.append("on by default")
         if p.get("SETUP"):
             notes.append("first " + p["SETUP"])
-        what = ". ".join(p[k] for k in ("DESCRIPTION", "HOW", "DOCS_NOTE") if p.get(k))
+        risk = f"\u26a0 **RISKY:** {p['RISK']}. " if p.get("RISK") else ""
+        what = risk + ". ".join(p[k] for k in ("DESCRIPTION", "HOW", "DOCS_NOTE") if p.get(k))
         out.append(f"| **{p['NAME']}** | {what} | {links.get(p['NAME'], '')} | {', '.join(notes)} |")
     return "\n".join(out) + "\n"
 
 
+def site_risk(p):
+    return f'<b class="risk">Risky: {html.escape(p["RISK"], quote=False)}.</b> ' if p.get("RISK") else ""
+
+
 def site_list(category):
     group = sorted((p for p in plugins() if p.get("CATEGORY") == category), key=lambda p: p["NAME"].lower())
-    text = {p["NAME"]: html.escape(p["DESCRIPTION"], quote=False) for p in group}
+    text = {p["NAME"]: site_risk(p) + html.escape(p["DESCRIPTION"], quote=False) for p in group}
     return "".join(f'\n<dt id="{name}">{name}</dt><dd>{what}.</dd>' for name, what in text.items()) + "\n"
 
 

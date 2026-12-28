@@ -16,6 +16,7 @@ _WORD = re.compile(r"[A-Z]{2,}s(?![a-z])|[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+")
 
 DESCRIPTION_MAX = 80
 SETTING_MAX = 90
+RISK_MAX = 90
 
 
 def split_name(name):
@@ -50,6 +51,29 @@ def page_description(plugin):
     if getattr(plugin, "SETUP", None):
         text += f". To start, {plugin.SETUP}"
     return text
+
+
+def risk(plugin):
+    """What people should know before they switch it on, or ""."""
+    text = getattr(plugin, "RISK", None)
+    return " ".join(text.split())[:200] if isinstance(text, str) else ""
+
+
+def marked(risk, text):
+    """For places that only have text; oncord's page has a red box."""
+    return f"\u26a0 RISKY: {risk}. {text}" if risk else text
+
+
+AGREED = "risks_agreed"  # in settings.json: the risky plugins somebody said yes to
+
+
+def agreed(data):
+    known = data.get(AGREED)
+    return [name for name in known if isinstance(name, str)] if isinstance(known, list) else []
+
+
+def agree(data, name):
+    data[AGREED] = sorted({*agreed(data), name})
 
 
 def problems(text, longest=DESCRIPTION_MAX, verb=True):

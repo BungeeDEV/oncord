@@ -11,6 +11,7 @@ from oncord_api import api, created_ms, define_settings, guild_names, server_men
 
 NAME = "ShowHiddenThings"
 DESCRIPTION = "Shows details that Discord keeps for moderators"
+RISK = "Shows details that Discord only shows to moderators"
 CATEGORY = "Servers & Members"
 HOW = None
 NATIVE = True

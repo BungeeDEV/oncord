@@ -29,6 +29,7 @@ from oncord_api import (
 
 NAME = "CustomRPC"
 DESCRIPTION = "Shows an activity of your own making on your profile"
+RISK = "Tells Discord you're doing something that you made up"
 SETUP = "give the activity a name in its settings"
 LABEL = "Custom Activity"
 CATEGORY = "Profiles"

@@ -319,10 +319,13 @@ static void keep_plain_still(uint8_t *self) {
     if (self[NAME_MOTION] == 2 && !self[NAME_EFFECT] && !self[NAME_FONT]) self[NAME_MOTION] = 1;
 }
 
+static void names_watch(void *app);   // native.chat.c, which has redraw.h
+
 static void *name_render_hook(void *out, uint8_t *self, void *window, void *cx) {
     friend_rows_sync(platforms_on() && place_on(PLACE_LIST));
     uint64_t id = *(uint64_t *)(self + NAME_ID);   // read these now: render takes self
     int place = name_place(self);
+    if (place == PLACE_LIST) names_watch(cx);   // the UI thread; chat may be drawn on another one
     keep_plain_still(self);
     float hsla[4];
     int colour = name_colour && name_colour(self, window, cx, hsla);

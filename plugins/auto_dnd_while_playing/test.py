@@ -3,11 +3,14 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from parity_common import P, set_setting, turn_on  # noqa: E402
+from parity_common import ME, P, dispatch, sent, set_setting, turn_on  # noqa: E402
 
+import gateway
 import oncord
 import oncord_api
 import plugin_commands
+import plugin_switch
+import presence
 
 N = "AutoDndWhilePlaying"
 
@@ -166,6 +169,209 @@ def test_settings_cant_be_saved():
         pl.save_config = save
 
 
+SILENT = 1 << 12
+_ids = iter(range(1000, 10**6))
+
+
+def message(cid="50", author="7", **more):
+    """The flags Phoenix gets with it, and the message."""
+    m = {"id": str(next(_ids)), "channel_id": cid, "author": {"id": author, "username": "bob"}, "content": "hi"}
+    m |= {"flags": 0, "mentions": [], "mention_roles": [], "attachments": [], **more}
+    dispatch("MESSAGE_CREATE", m)
+    return m["flags"], m
+
+
+def flags_back():
+    """[(message id, flags)] of the updates that go to Phoenix."""
+    n = len(sent)
+    P[N].flags_back()
+    return [(d["id"], d["flags"]) for e, d in sent[n:] if e == "MESSAGE_UPDATE"]
+
+
+def ready(**more):
+    server = {"id": "9", "properties": {"name": "Nine", "default_message_notifications": 1}, "roles": []}
+    server["channels"] = [{"id": str(i), "type": 0, "name": f"c{i}", "parent_id": "80"} for i in range(90, 95)]
+    dispatch("READY", {"user": {"id": ME, "username": "me"}, "guilds": [server], **more})
+
+
+def test_no_pings():
+    turn_on(N)
+    ready()
+    phoenix("online")
+    assert message()[0] == 0, "no game"
+    assert phoenix("online", "Minecraft") == "dnd"
+    dm, group = message(), message("60", guild_id=None)
+    assert dm[0] == group[0] == SILENT and dm[1]["content"] == "hi"
+    n = len(sent)
+    P[N].flags_back()
+    assert sent[n:] == [
+        ("MESSAGE_UPDATE", {"id": m["id"], "channel_id": m["channel_id"], "flags": 0}) for _, m in (dm, group)
+    ], "only the flags: an edit in between must stay"
+    assert flags_back() == []
+
+    assert message(flags=4)[0] == 4 | SILENT and flags_back()[0][1] == 4
+    assert message(flags=SILENT)[0] == SILENT and flags_back() == [], "@silent keeps its bell"
+    assert message(author=ME)[0] == 0 and flags_back() == [], "yours never pings"
+
+    # Discord's own news wins
+    _, m = message()
+    dispatch("MESSAGE_UPDATE", {"id": m["id"], "channel_id": "50", "flags": 4})
+    _, gone = message()
+    dispatch("MESSAGE_DELETE", {"id": gone["id"], "channel_id": "50"})
+    assert flags_back() == []
+
+    for change in (
+        lambda: phoenix("online"),
+        lambda: phoenix("invisible", "Minecraft"),
+        lambda: phoenix("dnd", "Minecraft"),  # your own: Phoenix keeps quiet itself
+        lambda: (set_setting(N, "statusToSet", "idle"), phoenix("online", "Minecraft")),
+        lambda: (set_setting(N, "games", "Celeste"), phoenix("online", "Minecraft")),
+        lambda: P[N].on_switch(False),
+    ):
+        turn_on(N)
+        assert phoenix("online", "Minecraft", "Celeste") == "dnd" and message()[0] == SILENT
+        assert phoenix("idle", "Minecraft") == "dnd" and message()[0] == SILENT, "one of two games closed"
+        change()
+        assert message()[0] == 0
+    P[N].flags_back()
+
+
+def test_applies_at_once():
+    """Also in the 15 seconds in which Discord may not be told yet."""
+    turn_on(N)
+    connected = gateway.injector.GATEWAYS
+    before = oncord_api.hooks["resend_presence"]
+    oncord_api.hooks["resend_presence"] = presence.resend_presence
+    gateway.injector.GATEWAYS = {object()}
+    try:
+        d = {"status": "online", "since": 0, "afk": False, "activities": [{"name": "Minecraft", "type": 0}]}
+        presence.from_phoenix(d)
+        presence.apply_send(3, d)
+        presence.sent(d)
+        assert message()[0] == SILENT
+        P[N].SETTINGS.set("games", "Celeste")
+        assert message()[0] == 0
+        P[N].SETTINGS.set("games", "")
+        assert message()[0] == SILENT
+        plugin_switch.set_plugin(N, False)
+        assert message()[0] == 0
+        plugin_switch.set_plugin(N, True)
+        assert message()[0] == SILENT, "switched on during a game"
+    finally:
+        gateway.injector.GATEWAYS = connected
+        oncord_api.hooks["resend_presence"] = before
+        presence._presence["timer"] and presence._presence["timer"].cancel()
+        presence._presence.update(sent=None, at=-1e9, timer=None)
+        presence.LAST_PRESENCE.clear()
+        phoenix("online")
+        P[N].flags_back()
+
+
+def test_servers():
+    """A busy server costs nothing where it wouldn't ping anyway."""
+    turn_on(N)
+    end = {"end_time": "2099-01-01T00:00:00+00:00"}
+    ready(
+        user_guild_settings={
+            "entries": [
+                {
+                    "guild_id": "9",
+                    "message_notifications": 1,
+                    "channel_overrides": [
+                        {"channel_id": "91", "message_notifications": 0},
+                        {"channel_id": "92", "message_notifications": 0, "muted": True},
+                        {"channel_id": "93", "message_notifications": 0, "muted": True, "mute_config": end},
+                    ],
+                }
+            ]
+        }
+    )
+    phoenix("online", "Minecraft")
+
+    def quiet(cid, **more):
+        return message(cid, guild_id="9", **more)[0] == SILENT
+
+    assert [quiet(str(c)) for c in range(90, 95)] == [False, True, False, True, False]
+    assert quiet("90", mentions=[{"id": ME}]) and quiet("92", mentions=[{"id": ME}])
+    assert not quiet("90", mentions=[{"id": "8"}])
+    assert quiet("90", mention_everyone=True) and quiet("90", mention_roles=["5"])
+    assert quiet("999"), "a channel nobody told us about"
+    assert message("90", guild_id="10")[0] == SILENT, "a server too"
+    dispatch("USER_GUILD_SETTINGS_UPDATE", {"guild_id": "9", "message_notifications": 0, "channel_overrides": []})
+    assert quiet("90")
+    category = [{"channel_id": "80", "message_notifications": 2}]
+    dispatch("USER_GUILD_SETTINGS_UPDATE", {"guild_id": "9", "message_notifications": 0, "channel_overrides": category})
+    assert not quiet("90")
+    P[N].flags_back()
+
+
+def test_calls():
+    """As Phoenix does it in its own Do Not Disturb: no pop-up, and it comes up if that ends while it still rings."""
+    turn_on(N)
+    ready()
+    phoenix("online")
+
+    def call(event, *ringing):
+        d = {"channel_id": "50", "message_id": "1", "region": "x", "ringing": list(ringing), "voice_states": []}
+        dispatch(event, d)
+        return d["ringing"]
+
+    n = len(sent)
+    phoenix("online", "Minecraft")
+    assert call("CALL_CREATE", ME, "8") == ["8"] and len(sent) == n
+    phoenix("online")
+    phoenix("online", "Minecraft")
+    assert [(e, d["ringing"]) for e, d in sent[n:]] == [("CALL_UPDATE", [ME, "8"]), ("CALL_UPDATE", ["8"])]
+    n = len(sent)
+    assert call("CALL_UPDATE", "8") == ["8"], "answered on the phone"
+    phoenix("online")
+    assert call("CALL_CREATE", ME) == [ME], "no game"
+    dispatch("CALL_DELETE", {"channel_id": "50"})
+    phoenix("online", "Minecraft")
+    assert len(sent) == n
+    phoenix("online")
+
+
+def test_with_other_plugins():
+    logger, words = P["MessageLogger"], P["KeywordNotify"]
+    turn_on(N, "OnePingPerDM", "MessageLogger", "KeywordNotify")
+    set_setting("KeywordNotify", "words", "cookies")
+    told, words.notify = [], lambda text, *_: told.append(text)
+    ready(
+        private_channels=[{"id": c, "type": 1, "last_message_id": "10"} for c in ("50", "51", "52")],
+        read_state={"entries": [{"id": c, "last_message_id": "10"} for c in ("50", "51", "52")]},
+    )
+    phoenix("online", "Minecraft")
+    first, second = message(content="cookies?"), message()
+    assert first[0] == second[0] == SILENT and len(told) == 1
+    assert len(flags_back()) == 2, "no bell until the DM is read"
+
+    def as_sent_to_phoenix(m, flags):
+        d = {"id": m["id"], "channel_id": m["channel_id"], "flags": flags}
+        logger.on_resend("MESSAGE_UPDATE", d)
+        return d["flags"]
+
+    # MessageLogger must not bring the bell back with a message that is deleted later
+    assert logger.cache[first[1]["id"]]["flags"] == SILENT
+    assert as_sent_to_phoenix(first[1], 0) == 0 and logger.cache[first[1]["id"]]["flags"] == 0
+    n = len(sent)
+    dispatch("MESSAGE_DELETE", {"id": first[1]["id"], "channel_id": "50"})
+    assert [d["flags"] & SILENT for e, d in sent[n:] if e == "MESSAGE_UPDATE"] == [0]
+    # deleted at once
+    _, m = message()
+    dispatch("MESSAGE_DELETE", {"id": m["id"], "channel_id": "50"})
+    assert flags_back() == [(m["id"], 0)] and as_sent_to_phoenix(m, 0) & SILENT == 0
+
+    phoenix("online")
+    assert message()[0] == 0, "it hasn't pinged for this DM yet"
+    assert message()[0] == SILENT and flags_back() == [], "now it has"
+    assert message("51")[0] == 0
+    phoenix("online", "Minecraft")
+    assert message("51")[0] == SILENT and flags_back() == [], "OnePingPerDM's, until it's read"
+    phoenix("online")
+    assert message("52", flags=SILENT)[0] == SILENT and message("52")[0] == 0, "after an @silent one"
+
+
 if __name__ == "__main__":
     test_parity_auto_dnd_while_playing()
     test_only_these()
@@ -173,4 +379,9 @@ if __name__ == "__main__":
     test_status_changed_by_hand()
     test_seen_lately()
     test_settings_cant_be_saved()
+    test_no_pings()
+    test_applies_at_once()
+    test_servers()
+    test_calls()
+    test_with_other_plugins()
     print("AutoDndWhilePlaying games ok")

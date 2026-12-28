@@ -152,6 +152,33 @@ static void *pic_label(void *line, uint64_t message) {
     return line;
 }
 
+// Phoenix's lists keep finished rows until its theme gets a new number (as in QuickCSS). Switched on or
+// off, the names in them are drawn again, and again on the next two ticks: the devices may come after the switch.
+#define NAMES_AGAIN 3
+static void *names_app;
+static void names_tick(void) {
+    static int was = -1, left;
+    int on = platforms_on() && place_on(PLACE_LIST);
+    if (was >= 0 && on != was) left = NAMES_AGAIN;
+    was = on;
+    if (!left) return;
+    left--;
+    friend_rows_sync(on);
+    ((uint32_t (*)(void *, void *))at(SYNC_THEMES))(NULL, names_app);
+    ((void (*)(void *))at(REFRESH))(names_app);
+    for (int i = 0; i < RD_MAX_VIEWS; i++) rd_redraw(i);   // wakes Phoenix
+}
+static void names_watch(void *app) {
+    static int state;
+    names_app = app;
+    if (state) return;
+    state = 1;
+    if (!fits(B, SYNC_THEMES) || !fits(B, REFRESH) || !fits(B, APP_NOTIFY)) return;
+    rd_set_notify(at(APP_NOTIFY));
+    rd_start();
+    rd_on_tick(names_tick);
+}
+
 static void pic_install(void) {
     static const int need[] = {NODE_NEW, SVG_NEW_STR, SVG_CHILD};
     for (size_t i = 0; i < sizeof need / sizeof *need; i++)

@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 from mitmproxy import http
 
+import account
 import desktop
 import discord_api
 import discord_data
@@ -49,7 +50,7 @@ from discord_data import (  # noqa: F401
     server_name,
     top_messages,
 )
-from discord_users import fetch_profile, find_user, known_user  # noqa: F401
+from discord_users import fetch_profile, find_user, known_user, without_style  # noqa: F401
 from host import api_hooks as hooks  # noqa: F401
 from menus import (  # noqa: F401
     Ask,
@@ -277,7 +278,7 @@ def someone_else(uid):
     """False also while your own id isn't known. Check it before changing a user, member or message in a way an edit
     screen would show and save."""
     me = my_id()
-    return bool(me and uid) and str(uid) != str(me)
+    return bool(me and uid) and str(uid) != str(me) and str(uid) not in account.yours
 
 
 def drop_ours(req, ours):

@@ -1,27 +1,37 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Sets another status while a game runs, unless you're invisible. It goes by the activities Phoenix sends, and those
-have the game's name but not its program file."""
+have the game's name but not its program file.
+
+Phoenix doesn't know about the other status, and would save it to your account if it did. So with Do Not Disturb, what
+would ping you gets the SUPPRESS_NOTIFICATIONS flag on its way in. That draws a bell on a message, so a moment later
+Phoenix gets the real flags. Your friends' calls don't ring, as with Discord's own Do Not Disturb."""
 
 import threading
 
+import oncord_guilds
 from logs import log, what
 from oncord_api import (
     COMPETING,
     LISTENING,
     PLAYING,
     STREAMING,
+    SUPPRESS_NOTIFICATIONS,
     WATCHING,
     config,
     define_settings,
+    my_id,
     presence_of,
     resend_presence,
     save_config,
+    send_event,
 )
 
 NAME = "AutoDndWhilePlaying"
 DESCRIPTION = "Changes your status while a game runs and puts it back afterwards"
 HOW = "Choose the games and apps in its settings"
 CATEGORY = "Utility"
+RESTART_NEEDED = False
+RUN_LAST = True  # the other plugins get the message with its own flags
 
 APPS = (PLAYING, STREAMING, LISTENING, WATCHING, COMPETING)  # activity types; a custom status is no app
 SEEN_MOST = 15
@@ -145,10 +155,152 @@ def on_send(op, d):
     if not isinstance(acts, list):
         return False
     remember(names_of(acts))
-    if not counts(acts):
-        return False
     target = SETTINGS.store.statusToSet
-    if p.get("status") in (target, "invisible"):
+    change = counts(acts) and p.get("status") not in (target, "invisible")
+    _be_quiet(change and target == "dnd")  # your own Do Not Disturb is Phoenix's to keep
+    if change:
+        p["status"] = target
+    return change
+
+
+FLAGS_AFTER = 1.0  # seconds. Phoenix pings at once
+ALL_MESSAGES = 0  # message_notifications
+_quiet = [False]
+_flags = {}  # message id -> the update that brings its own flags back
+_levels = {}  # server id -> your user_guild_settings for it
+_calls = {}  # channel id -> a call that rings you, as Discord sent it
+
+
+def is_quiet():
+    """For OnePingPerDM."""
+    return _quiet[0]
+
+
+def _be_quiet(on):
+    with lock:
+        if _quiet[0] == on:
+            return
+        _quiet[0] = on
+        calls = list(_calls.values())
+    log.info("AutoDndWhilePlaying: %s", "no pings while a game runs" if on else "pings are back")
+    for call in calls:
+        send_event("CALL_UPDATE", _without_me(call) if on else call)
+
+
+def _without_me(call):
+    return dict(call, ringing=[uid for uid in call["ringing"] if str(uid) != my_id()])
+
+
+def on_switch(on):
+    """Switched on, on_send() gets the last presence once more."""
+    if not on:
+        _be_quiet(False)
+        with lock:
+            _calls.clear()
+
+
+def note_levels(entries):
+    for e in entries or []:
+        if isinstance(e, dict) and e.get("guild_id"):
+            _levels[str(e["guild_id"])] = e
+
+
+def _level(entry):
+    """None: as set further up. A mute that ends by itself doesn't count."""
+    if entry.get("muted") and not (entry.get("mute_config") or {}).get("end_time"):
+        return -1
+    level = entry.get("message_notifications")
+    return level if level in (0, 1, 2) else None  # 3: the server's default
+
+
+def may_ping(msg):
+    """In doubt yes: it only costs an update. Without this, each message in a busy server would need one."""
+    if str((msg.get("author") or {}).get("id")) == my_id():
         return False
-    p["status"] = target
+    gid = str(msg.get("guild_id") or "")
+    if not gid or msg.get("mention_everyone") or msg.get("mention_roles"):
+        return True
+    if any(isinstance(u, dict) and str(u.get("id")) == my_id() for u in msg.get("mentions") or []):
+        return True
+    cid = str(msg.get("channel_id"))
+    channel = oncord_guilds.channel(cid)
+    entry = _levels.get(gid)
+    if channel is None or entry is None or channel["type"] in (None, *oncord_guilds.THREAD_TYPES):
+        return True
+    own = {str(o.get("channel_id")): o for o in entry.get("channel_overrides") or [] if isinstance(o, dict)}
+    for place in (own.get(cid), own.get(str(channel["parent_id"])), entry):
+        level = _level(place) if place else None
+        if level is not None:
+            return level == ALL_MESSAGES
+    return (oncord_guilds.guild(gid) or {}).get("default_notifications") in (ALL_MESSAGES, None)
+
+
+def make_quiet(msg):
+    flags = msg.get("flags") or 0
+    if flags & SUPPRESS_NOTIFICATIONS or not msg.get("id") or not may_ping(msg):
+        return False
+    update = {k: msg[k] for k in ("id", "channel_id", "guild_id") if msg.get(k)}
+    with lock:
+        if not _flags:
+            timer = threading.Timer(FLAGS_AFTER, flags_back)
+            timer.daemon = True
+            timer.start()
+        _flags[str(msg["id"])] = dict(update, flags=flags)
+    msg["flags"] = flags | SUPPRESS_NOTIFICATIONS
     return True
+
+
+def flags_back():
+    with lock:
+        updates = list(_flags.values())
+        _flags.clear()
+    for update in updates:
+        send_event("MESSAGE_UPDATE", update)
+
+
+def on_call(event, data):
+    cid = str(data.get("channel_id"))
+    ringing = data.get("ringing")
+    with lock:
+        if event == "CALL_DELETE" or not isinstance(ringing, list) or my_id() not in map(str, ringing):
+            _calls.pop(cid, None)
+            return False
+        _calls[cid] = {k: data[k] for k in ("channel_id", "guild_id", "message_id", "region", "ringing") if k in data}
+        if _quiet[0]:
+            data.update(_without_me(data))
+        return _quiet[0]
+
+
+EVENTS = (
+    "READY",
+    "USER_GUILD_SETTINGS_UPDATE",
+    "MESSAGE_CREATE",
+    "MESSAGE_UPDATE",
+    "MESSAGE_DELETE",
+    "CALL_CREATE",
+    "CALL_UPDATE",
+    "CALL_DELETE",
+)
+
+
+def on_dispatch(event, data):
+    if not isinstance(data, dict):
+        return False
+    if event == "READY":
+        _levels.clear()
+        _calls.clear()
+        settings = data.get("user_guild_settings")
+        note_levels(settings.get("entries") if isinstance(settings, dict) else settings)
+        for g in data.get("guilds") or []:  # one without an entry has the server's default
+            if isinstance(g, dict) and g.get("id"):
+                _levels.setdefault(str(g["id"]), {})
+    elif event == "USER_GUILD_SETTINGS_UPDATE":
+        note_levels([data])
+    elif event[:5] == "CALL_":
+        return on_call(event, data)
+    elif event == "MESSAGE_CREATE":
+        return is_quiet() and make_quiet(data)
+    elif event == "MESSAGE_DELETE" or (event == "MESSAGE_UPDATE" and "flags" in data):  # gone, or the newest flags
+        with lock:
+            _flags.pop(str(data.get("id")), None)
+    return False

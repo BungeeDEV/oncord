@@ -10,6 +10,7 @@ import discord_api
 
 KEEP = 5000  # people
 FIELDS = ("id", "username", "global_name", "discriminator", "avatar", "banner", "bot", "avatar_decoration_data")
+LOOKS = ("display_name_styles", "primary_guild", "clan", "public_flags")  # only for without_style()
 ANSWERS = re.compile(
     r"^/users/(\d+|@me)/profile$|^/channels/\d+/messages(/\d+|/pins)?$"
     r"|^/guilds/\d+/members(/\d+|/search)?$|^/users/@me/(relationships|channels)$"
@@ -24,7 +25,7 @@ def _keep(u):
     uid = str(u.get("id") or "")
     if not uid.isdigit() or not u.get("username"):
         return
-    rec = {k: u[k] for k in FIELDS if k in u}
+    rec = {k: u[k] for k in FIELDS + LOOKS if k in u}
     rec["id"] = uid
     with _lock:
         old = _people.pop(uid, {})
@@ -66,7 +67,14 @@ def known_user(uid):
         return {k: _me[k] for k in FIELDS if k in _me}
     with _lock:
         rec = _people.get(uid)
-        return dict(rec) if rec else None
+        return {k: rec[k] for k in FIELDS if k in rec} if rec else None
+
+
+def without_style(uids):
+    """Those of them whose name has no style of its own, for introduce()."""
+    with _lock:
+        found = [_people[uid] for uid in uids if uid in _people]
+        return [dict(u) for u in found if "display_name_styles" in u and not u["display_name_styles"]]
 
 
 def fetch_profile(uid, guild_id=None):

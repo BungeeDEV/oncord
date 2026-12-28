@@ -4,6 +4,7 @@ draws a bell on it, so once the DM is read it is sent to Phoenix again with its 
 before."""
 
 import re
+import sys
 
 from account import me
 from oncord_api import SUPPRESS_NOTIFICATIONS, define_settings, id_number, send_event
@@ -44,6 +45,7 @@ KEEP = 200  # messages made quiet, per DM
 types = {}  # for DMs
 newest = {}  # DM id -> newest message id
 read = {}  # DM id -> last read message id
+unheard = set()  # DMs whose first unread message made no sound: the next one may ping
 quiet = {}  # DM id -> [messages we made quiet, as Discord sent them]
 
 
@@ -65,6 +67,7 @@ def is_read(cid, mid):
         read[cid] = str(mid)
     if unread(cid):
         return
+    unheard.discard(cid)
     for msg in quiet.pop(cid, []):
         send_event("MESSAGE_UPDATE", msg)
 
@@ -111,6 +114,12 @@ def on_dispatch(event, data):
     return False
 
 
+def is_silent(msg):
+    """Sent as @silent, or AutoDndWhilePlaying is keeping a game quiet."""
+    playing = sys.modules.get("oncord_plugin_auto_dnd_while_playing")
+    return bool((msg.get("flags") or 0) & SUPPRESS_NOTIFICATIONS or (playing and playing.is_quiet()))
+
+
 def on_message(msg):
     cid, mine = msg["channel_id"], me.get("id")
     if msg.get("channel_type") in (DM, GROUP_DM):
@@ -121,7 +130,10 @@ def on_message(msg):
         return False
     was_unread = unread(cid)
     newest[cid] = msg.get("id")
-    if not was_unread or not affected(cid, msg.get("channel_type")):
+    if not was_unread or cid in unheard:
+        (unheard.add if is_silent(msg) else unheard.discard)(cid)
+        return False
+    if not affected(cid, msg.get("channel_type")):
         return False
     flags = msg.get("flags") or 0
     if flags & SUPPRESS_NOTIFICATIONS:

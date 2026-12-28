@@ -5,15 +5,28 @@
     native-platform-authors.txt   "message id<TAB>user id", since a name in chat doesn't carry its author's id
 
 native.c can only add icons to a name with a name style, so everyone without one gets Discord's plain style. API answers
-need it too: one user without a style in a profile or message loses their icons everywhere.
+need it too: one user without a style in a profile or message loses their icons everywhere. Never you, on any of your
+accounts: Phoenix's profile editor starts from your style and could save it.
 """
 
+import threading
 import time
 
+import account
 import chat_rows
+import devices as seen
+import oncord_guilds
 import paths
 from files import LineFile
-from oncord_api import MESSAGE_LISTS, define_settings, my_id, top_messages
+from oncord_api import (
+    MESSAGE_LISTS,
+    define_settings,
+    introduce,
+    known_user,
+    my_id,
+    top_messages,
+    without_style,
+)
 
 NAME = "PlatformIndicators"
 DESCRIPTION = "Shows which devices people are online on"
@@ -62,6 +75,7 @@ me = [None]  # your own user id (from READY)
 _new = set()
 _all = [False]  # more than that did: write everything
 _file = LineFile()
+_writing = threading.Lock()  # a switch comes from another thread
 
 
 def _id_of(node):
@@ -89,6 +103,13 @@ def remember(presence, uid):
 PLAIN_STYLE = {"font_id": 11, "effect_id": 1, "colors": []}
 
 
+mine = set()  # your ids from GET /users/@me, which can come before READY
+
+
+def is_you(user):
+    return str(user.get("id")) in account.yours | mine | {_me()}
+
+
 def walk(node, uid=None):
     """Read presences and give plain users PLAIN_STYLE; True if that changed anything. uid: whose presence
     it is when it doesn't say, as in {"member": {"user": ..., "presence": {...}}}."""
@@ -100,7 +121,8 @@ def walk(node, uid=None):
             _all[0] = True
         if "client_status" in node:
             remember(node, uid)
-        if "username" in node and "display_name_styles" in node and not node["display_name_styles"]:
+        plain = "username" in node and "display_name_styles" in node and not node["display_name_styles"]
+        if plain and not is_you(node):
             node["display_name_styles"] = dict(PLAIN_STYLE, colors=[])
             changed = True
         for v in node.values():
@@ -152,8 +174,8 @@ def _line(key, on):
 def lines():
     if not (SETTINGS.store.list or SETTINGS.store.badges or SETTINGS.store.messages):
         return []
-    out = [_line(uid, on) for uid, on in devices.items() if on and uid not in bots]
-    out += [_line(cid, devices[uid]) for cid, uid in dm_users.items() if devices.get(uid) and uid not in bots]
+    out = [_line(uid, on) for uid, on in list(devices.items()) if on and uid not in bots]
+    out += [_line(cid, devices[uid]) for cid, uid in list(dm_users.items()) if devices.get(uid) and uid not in bots]
     return out
 
 
@@ -161,8 +183,8 @@ def new_lines():
     """The lines of those in _new, empty for someone who went offline."""
     if not (SETTINGS.store.list or SETTINGS.store.badges or SETTINGS.store.messages):
         return []
-    who = {uid: uid for uid in _new if uid not in bots}
-    who.update((cid, uid) for cid, uid in dm_users.items() if uid in who)
+    who = {uid: uid for uid in list(_new) if uid not in bots}
+    who.update((cid, uid) for cid, uid in list(dm_users.items()) if uid in who)
     return [_line(key, devices[uid]) for key, uid in who.items()]
 
 
@@ -186,7 +208,8 @@ def _flush():
         return
     if _new or _all[0]:
         try:
-            write()
+            with _writing:
+                write()
         except OSError:
             _all[0] = True
 
@@ -208,9 +231,36 @@ def note_authors(node):
 def on_response(req, data):
     if req.method == "GET" and MESSAGE_LISTS.match(req.oncord_path):
         note_authors(data)
+    if req.oncord_path.partition("?")[0] == "/users/@me" and isinstance(data, dict) and data.get("id"):
+        mine.add(str(data["id"]))
     changed = walk(data)
     _flush()
     return changed
+
+
+INTRODUCE = 1000  # people at once, as many as Discord sends
+
+
+def on_switch(on):
+    """Catches up on what Discord said while the plugin was off. Phoenix gets the people without a name style once more:
+    walk() gives them one on the way, and their names are drawn again."""
+    if not on:
+        return
+    online = dict(seen.online)
+    for uid in set(devices) - set(online):
+        devices[uid] = {}
+    for uid, status in online.items():
+        remember({"client_status": status}, uid)
+    remember_sessions(list(seen.sessions))
+    remember_dms(oncord_guilds.private_channels())
+    people = {*online, *list(seen.friends), *list(dm_users.values())} - account.yours - {_me()}
+    bots.update(uid for uid in people if (known_user(uid) or {}).get("bot"))
+    _hold_until[0] = 0.0
+    _all[0] = True
+    _flush()
+    plain = without_style(people - bots)
+    for i in range(0, len(plain), INTRODUCE):
+        introduce(plain[i : i + INTRODUCE])
 
 
 def on_resend(event, data):

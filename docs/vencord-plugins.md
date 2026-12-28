@@ -195,7 +195,7 @@ People
 - EditUsers: other overrides saved earlier still apply, except the profile frame and tags other than App.
 - ShowMeYourName: your own messages keep your name. Streamer mode isn't noticed.
 - PlatformIndicators has no tooltips and no phone-shaped status on the avatar. In chat, the icons are those of when the row was
-  drawn.
+  drawn. Your own name gets icons only if it has a name style.
 - PinDMs: at most 8 groups, named in the settings. Your own order is the order you added the DMs in.
 - Decor: a change shows the next time Discord sends that person.
 - NoProfileThemes removes profile effects too, since Phoenix would otherwise colour the card after the banner.
@@ -203,7 +203,8 @@ People
 
 Your activity and status
 - AutoDndWhilePlaying goes by the games Phoenix sends as your activity, so by their names and not their program files. A
-  game that Discord doesn't show changes nothing.
+  game that Discord doesn't show changes nothing. With DND, messages and calls make no sound and no notification on this PC
+  either. Friend requests still show one.
 - CustomIdle can't make you idle sooner than Phoenix's own 10 minutes. Picking the status you already had looks like coming back.
   "Exit Idle" is in your own right-click menu, as oncord's banners take no clicks. Whether you're at the PC (`afk`, which
   decides about notifications on your phone) goes out as Phoenix says it.

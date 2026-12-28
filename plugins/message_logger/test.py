@@ -262,6 +262,32 @@ def test_requests_about_deleted_messages():
     assert f.response.status_code == 204 and sent[0][0] == "MESSAGE_DELETE" and not ml.history and not notes
 
 
+def test_old_versions_never_go_out():
+    setup()
+    path = "/api/v9/channels/9/messages/"
+
+    def edit(mid, author, *texts):
+        for text in texts:
+            dispatch("MESSAGE_UPDATE", message(mid, "9", text, author))
+        return ml.shown(ml.cache[mid])["content"]
+
+    create("171", text="one\n\ntwo", author=ME)
+    assert edit("171", ME, "three") == "three", "your own stay as they are"
+
+    # a second account logs in: the first one is still yours
+    dispatch("READY", {"user": {"id": "555"}, "guilds": [], "private_channels": []})
+    assert edit("171", ME, "four") == "four"
+
+    # and if they were shown anyway, an edit does not post them
+    create("173", text="one\n\ntwo")
+    box = edit("173", "7", "three", "one\n\ntwo", "four")
+    assert box.count("(edited)") == 3 and box.endswith("\nfour")
+    for typed, goes in ((box + " five", "four five"), ("-# small\nfour", "-# small\nfour"), ("four", "four")):
+        f, _ = send("PATCH", path + "173", {"content": typed, "flags": 0})
+        assert json.loads(f.request.content) == {"content": goes, "flags": 0}, typed
+    dispatch("READY", {"user": {"id": ME}, "guilds": [], "private_channels": []})
+
+
 def test_quick_reaction():
     setup()
     create("171")

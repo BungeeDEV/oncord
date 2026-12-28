@@ -30,6 +30,7 @@ from oncord_api import (
     notify,
     send_event,
     server_menu,
+    set_json_body,
     someone_else,
     user_menu,
 )
@@ -226,6 +227,23 @@ def subtext(text):
     return "\n".join("-# " + line for line in lines)
 
 
+def old_version(e):
+    return subtext(e["content"]) + " (edited)"
+
+
+def without_old_versions(mid, text):
+    """The edit box is filled with what the message shows. Its author may see our lines there if oncord has the wrong
+    account for yours, and must never post them."""
+    with lock:
+        ours = sorted({old_version(e) for e in history.get(mid, {}).get("edits", ())}, key=len, reverse=True)
+    found = True
+    while found:
+        found = next((v for v in ours if text == v or text.startswith(v + "\n")), None)
+        if found:
+            text = text[len(found) + 1 :]
+    return text
+
+
 def shown(m):
     """As Phoenix should show it: real content plus its history."""
     h = history.get(m.get("id"))
@@ -234,7 +252,7 @@ def shown(m):
         return out
     parts = []
     if SETTINGS.store.inlineEdits:
-        parts += [subtext(e["content"]) + " (edited)" for e in h["edits"]]
+        parts += [old_version(e) for e in h["edits"]]
     if m.get("content"):
         parts.append(m["content"])
     if h["deleted"] and not h["plain"] and not oncord_native.plugin_active("message-logger"):
@@ -266,11 +284,15 @@ def show_again(mid):
 def on_resend(event, data):
     with lock:
         mid = data.get("id")
-        if event != "MESSAGE_UPDATE" or mid not in cache or not has_history(mid):
+        if event != "MESSAGE_UPDATE" or mid not in cache:
+            return False
+        ours = FOLDED | LOOKS["text"] | LOOKS["overlay"]  # its copy may have them from before
+        if "flags" in data:  # AutoDndWhilePlaying and OnePingPerDM give a message its own back
+            cache[mid]["flags"] = (data["flags"] or 0) & ~ours
+        if not has_history(mid):
             return False
         view = shown(cache[mid])
         data["content"] = view.get("content")
-        ours = FOLDED | LOOKS["text"] | LOOKS["overlay"]  # its copy may have them from before
         data["flags"] = (data.get("flags") or 0) & ~ours | (view.get("flags") or 0)
         have = {a.get("id") for a in data.get("attachments") or []}
         gone = {a.get("id") for a in history[mid]["gone"]}
@@ -412,6 +434,12 @@ def on_request(req):
     m = ABOUT_MESSAGE.match(req.oncord_path)
     if m:
         kind, mid, rest = m.groups()
+        if req.method == "PATCH" and kind == "messages" and not rest:
+            body = json_body(req)
+            if isinstance(body, dict) and isinstance(body.get("content"), str):
+                clean = without_old_versions(mid, body["content"])
+                if clean != body["content"]:
+                    set_json_body(req, dict(body, content=clean))
         # an ack only says how far you have read, and works with any id
         if not is_deleted(mid) or rest == "/ack":
             return None

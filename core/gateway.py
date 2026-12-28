@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlparse
 import account
 import clock
 import connections_page
+import devices
 import discord_users
 import hidden_channels
 import injector
@@ -148,6 +149,10 @@ def _dispatch(event, d, works=None):
         discord_users.on_dispatch(event, d)
     except Exception:
         log.exception("could not note the people in %s", event)
+    try:
+        devices.on_dispatch(event, d)
+    except Exception:
+        log.exception("could not note the devices in %s", event)
     try:
         hidden_channels.on_dispatch(event, d)
     except Exception:

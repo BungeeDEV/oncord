@@ -6,6 +6,7 @@
   <img src="https://img.shields.io/badge/platform-windows%20%7C%20linux%20%7C%20macos-4043ee?style=flat-square&amp;labelColor=282828&amp;color=4043ee" alt="Windows, Linux and macOS">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-4043ee?style=flat-square&amp;labelColor=282828&amp;color=4043ee" alt="License: GPL-3.0"></a>
   <a href="https://github.com/orqz/oncord/releases"><img src="https://img.shields.io/github/downloads/orqz/oncord/total?style=flat-square&amp;labelColor=282828&amp;color=4043ee&amp;label=downloads" alt="Downloads"></a>
+  <a href="https://github.com/orqz/oncord/stargazers"><img src="https://img.shields.io/github/stars/orqz/oncord?style=flat-square&amp;labelColor=282828&amp;color=4043ee&amp;label=stars" alt="Stars"></a>
   <a href="https://oncord.dev/discord"><img src="https://img.shields.io/badge/discord-join-4043ee?style=flat-square&amp;labelColor=282828&amp;color=4043ee&amp;logo=discord&amp;logoColor=white" alt="Join the Discord server"></a>
 </p>
 

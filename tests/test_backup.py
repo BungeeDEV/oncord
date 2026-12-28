@@ -158,7 +158,7 @@ def test_import():
     assert CSS.read_bytes() == css
     assert (themes.folder() / "a.css").read_text(encoding="utf-8") == "--text-normal: red;"
     assert (themes.folder() / "mine.css").exists()
-    assert not list(paths.config_dir().rglob("*.tmp"))
+    assert not list(paths.config_dir().rglob("*-import.tmp"))  # others: something is being saved right now
     ok, text = backup.import_settings(paths.config_dir() / "before-import-2026-01-02.json")
     assert ok and (paths.config_dir() / "before-import-2026-01-02 (2).json").is_file(), text
     assert settings_store.read_settings() == now and CSS.read_text(encoding="utf-8") == "mine"

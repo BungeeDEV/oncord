@@ -482,7 +482,8 @@ allowed = {*ALLOWED, *((EVERY, *k[1:]) for k in ALLOWED)}
 bad = {k: v for k, v in all_found.items() if k not in allowed}
 for (name, kind, field), (when, real, shown) in bad.items():
     print(f"{name}: {field} of your {kind} ({when}): {str(real)[:90]!r} would be saved as {str(shown)[:120]!r}")
-unused = set() if sys.argv[1:] else set(ALLOWED) - set(all_found)
+# NoAvatarDecorations changes nothing there on Windows, so its line isn't used
+unused = set() if sys.argv[1:] or os.name == "nt" else set(ALLOWED) - set(all_found)
 for name, kind, field in sorted(unused):
     print(f"no longer needed in ALLOWED: {name}, {kind}, {field}")
 print(

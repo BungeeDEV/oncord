@@ -13,7 +13,6 @@ NAME = "TextReplace"
 DESCRIPTION = "Replaces words in the messages you send by your own rules"
 SETUP = "write your rules in its settings"
 CATEGORY = "Chat"
-RULES_CHANNEL_ID = "1102784112584040479"  # Vencord's #textreplace-rules
 NEW_POST = re.compile(r"^/channels/(\d+)/threads$")  # in a forum
 BAD_REGEX = (re.error, ValueError, OverflowError)
 
@@ -241,7 +240,7 @@ def apply_rules(content):
 def on_request(req):
     post = NEW_POST.match(req.oncord_path)
     m = post or SEND_MESSAGE.match(req.oncord_path)
-    if req.method != "POST" or not m or m.group(1) == RULES_CHANNEL_ID:
+    if req.method != "POST" or not m:
         return
     body = json_body(req)
     message = body.get("message") if post and isinstance(body, dict) else body

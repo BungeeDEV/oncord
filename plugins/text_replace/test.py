@@ -93,7 +93,6 @@ def test_parity_text_replace():
 
     rules([("brb", "be right back")])
     assert sent_text("brb", MSG + "/77", "PATCH") == "brb"
-    assert sent_text("brb", "/api/v9/channels/1102784112584040479/messages") == "brb"
     assert sent_text("brb") == "be right back"
 
     rules([("way", "road")])

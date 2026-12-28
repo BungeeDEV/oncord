@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's MessageLogger (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2022 Vendicated and contributors. Changed for oncord, December 2026.
 """Keeps deleted messages and the earlier text of edited ones, in memory only. A MESSAGE_DELETE reaches Phoenix as a
 MESSAGE_UPDATE. Old versions go above the new text, but not on your own messages: the edit box is filled from it, so
 your next edit would post them."""

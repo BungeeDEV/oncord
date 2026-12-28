@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Sunbird's profile_roles.rs (github.com/sunbird-tools/sunbird), by the Sunbird
+// contributors, EUPL-1.2, shared here under GPL-3.0. Changed for oncord, December 2026.
 // AlwaysExpandRoles: where a profile popout collapses its role list.
 
 // Before the role section, the popout calls helper(expanded, roles...), which works out "collapsed"

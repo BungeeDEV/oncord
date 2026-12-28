@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // InAppNotices: what the banners are built from. Which functions to look for came from Sunbird's
-// notices (facts only).
+// notices.
 
 // OVERLAYS       (sret Vec<AnyElement>, ?, ?, scope: u8, window, cx: &Context<Workspace>), scope
 //                0xff for the main window: the one function that loads "overlay-dialog" and calls

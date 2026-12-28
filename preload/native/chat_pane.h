@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Sunbird's double_click.rs (github.com/sunbird-tools/sunbird), by the Sunbird
+// contributors, EUPL-1.2, shared here under GPL-3.0. Changed for oncord, December 2026.
 // Replies to and edits chat messages through the chat pane's own Reply and Edit commands. Nothing
 // here sends anything.
 

@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's MusicRichPresence (listenbrainz.ts), GPL-3.0-or-later,
+# Copyright (c) 2026 Vendicated and contributors. Changed for oncord, December 2026.
 """Shows what you're scrobbling as your activity, from Last.fm or ListenBrainz. An activity has to belong to an
 application, so the user needs one of their own."""
 

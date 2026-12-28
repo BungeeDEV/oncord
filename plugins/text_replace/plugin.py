@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's TextReplace (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors. Changed for oncord, December 2026.
 """Replaces text in the messages you send by your own rules. Regex rules are JS regexes, `/pattern/flags` or a bare
 pattern (flag g). Rules that older versions stored as stringRules, regexRules and "rules" run after the Rules
 setting."""

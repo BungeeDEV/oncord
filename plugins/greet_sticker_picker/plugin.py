@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on phoecord's greet_sticker_picker.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Greets someone with the sticker you pick in the menu of their welcome message. A greeting (POST
 /channels/{id}/greet) can only have one sticker, so several go as a normal reply."""
 

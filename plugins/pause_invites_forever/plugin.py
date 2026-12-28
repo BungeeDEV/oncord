@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on phoecord's pause_invites_forever.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Pauses a server's invites with no time limit: Discord's own setting stops at 24 hours, the INVITES_DISABLED server
 feature has no end."""
 

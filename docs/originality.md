@@ -1,11 +1,13 @@
 # Originality
 
-We read Vencord (GPL), phoecord (GPL) and Sunbird (EUPL) to learn facts: which endpoint, which setting, what Discord sends. We
-don't take their code, comments, regexes, tables, strings, keys or pictures.
+We read Vencord (GPL), phoecord (GPL) and Sunbird (EUPL) to learn how Discord works: which function, which endpoint, which
+setting. Some parts of oncord are based on their code. The files we know of say so at the top, with the project and
+its licence. If you find one we missed, please open an issue.
 
-Ports keep Vencord's plugin names and setting keys on purpose, so a setting means the same in both. The texts are our own.
+Ports keep Vencord's plugin names and setting keys on purpose, so a setting means the same in both.
 
-`tests/test_originality.py` runs `tools/originality.py` and fails on a near-copy:
+`tests/test_originality.py` runs `tools/originality.py` and fails on a near-copy. It only compares text, not how
+the code works:
 
 - Python strings of 3 or more words (descriptions, messages, docstrings): the same words, half of the 3-word groups of one of
   their strings, or a sentence of theirs inside ours

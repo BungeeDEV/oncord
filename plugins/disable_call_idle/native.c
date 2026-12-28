@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Sunbird's call_idle.rs (github.com/sunbird-tools/sunbird), by the Sunbird
+// contributors, EUPL-1.2, shared here under GPL-3.0. Changed for oncord, December 2026.
 // No leaving a DM call after 3 minutes alone, no move to a server's AFK channel when idle. Each
 // timer is an async block that sleeps and then acts; its hooked Future::poll answers Ready at once.
 

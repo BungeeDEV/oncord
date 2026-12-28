@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's IrcColors (index.ts), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors. Changed for oncord, December 2026.
 """Gives each person's name a colour of its own: hsl(xxh64(id + seed) % 360, saturation%, lightness%). A chat header
 only knows its message, so native-irc-colors.txt has a colour per message; for the member list native.c works it out
 itself."""

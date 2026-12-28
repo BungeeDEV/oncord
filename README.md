@@ -36,6 +36,16 @@ Need help or have an idea? [Join the Discord](https://oncord.dev/discord)
 
 Many are ports of [Vencord's plugins](https://github.com/Vendicated/Vencord/tree/main/src/plugins).
 
+## Credits
+
+AI was heavily used during development.
+
+- [Vencord](https://github.com/Vendicated/Vencord) (GPL-3.0): most plugins are based on theirs.
+- [Sunbird](https://github.com/sunbird-tools/sunbird) (EUPL-1.2) and [phoecord](https://github.com/Nanda070/phoecord) (GPL-3.0): both were used to find hooks and addresses, to save time instead of reverse engineering it from scratch. A few parts are based on their code.
+- [ClearURLs](https://github.com/ClearURLs/Rules) (LGPL-3.0): the tracker list in our ClearURLs plugin.
+
+Did we miss something? [Tell us](https://github.com/orqz/oncord/issues).
+
 ## Can I get banned?
 
 Client mods are against Discord's rules. We don't know of anyone who got banned for one, but if you really care about your account, use an alt.

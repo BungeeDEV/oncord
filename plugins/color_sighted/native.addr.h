@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on phoecord's color_sighted.rs, GPL-3.0-or-later,
+// Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 // ColorSighted: where a status mark gets its shape. Status: 0 online, 1 idle, 2 do not disturb, 3
 // offline, 4 streaming. The colour is chosen elsewhere.
 

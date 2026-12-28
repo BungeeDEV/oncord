@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Sunbird's notices.rs (github.com/sunbird-tools/sunbird), by the Sunbird
+// contributors, EUPL-1.2, shared here under GPL-3.0. Changed for oncord, December 2026.
 // oncord's notices as banners in the bottom-right corner of Discord's window. The proxy appends
 // "title<TAB>body" lines to native-notices.txt; those from before the start don't count.
 

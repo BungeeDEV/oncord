@@ -137,34 +137,72 @@ def fill(message, values):
     return BLANK.sub(text_for, message).replace("\\n", "\n")
 
 
-def parse_values(tag, rest):
-    """The arguments typed after .tag: {name: value}."""
-    rest = rest.strip()
+YES, NO = ("true", "yes", "on", "1"), ("false", "no", "off", "0")
+ONLY_ME = re.compile(
+    rf"(?<![^\s;])-{{0,2}}ephemeral(?:\s*[=:]\s*(\w+)|\s+({'|'.join(YES + NO)}))?(?![^\s;])", re.IGNORECASE
+)
+
+
+def take_only_me(rest):
+    """(rest without "ephemeral", is it on, why it isn't understood or None). It counts at the start, at the end and
+    between semicolons, as elsewhere it's a word of yours."""
+    on = False
+    for m in reversed(list(ONLY_ME.finditer(rest))):
+        before, after = rest[: m.start()].strip(), rest[m.end() :].strip()
+        if before and after and before[-1] != ";" and after[0] != ";":
+            continue
+        said = (m[1] or m[2] or "yes").lower()
+        if said not in YES + NO:
+            return rest, on, 'only knows "ephemeral" or "ephemeral=true".'
+        on = on or said in YES
+        rest = "; ".join(part for part in (before.rstrip("; "), after.lstrip("; ")) if part)
+    if re.search(r"\bephemeral\s*[=:]", rest, re.IGNORECASE):
+        return rest, on, 'only knows "ephemeral" or "ephemeral=true".'
+    return rest, on, None
+
+
+def parse_values(message, rest):
+    """What was typed after .name: ({blank: text}, why it isn't understood or None)."""
+    wanted, rest, values = blanks(message), rest.strip(), {}
     if not rest:
-        return {}
-    if "=" not in rest:
-        defaults = blanks(tag["message"])
-        names = [n for n, default in defaults.items() if default is None] or list(defaults)
-        return {names[0]: rest} if len(names) == 1 else {}
-    out = {}
-    for part in rest.split(";"):
-        if "=" in part:
-            k, v = part.split("=", 1)
-            out[k.strip().lower()] = v.strip()
-    return out
+        return values, None
+    if not wanted:
+        return values, "takes nothing after its name."
+    parts = [part.partition("=") for part in rest.split(";") if part.strip()]
+    names = [name.strip().lower() for name, _, _ in parts]
+    # the "=" of a link is no name
+    if any(sign and (n in wanted or re.fullmatch(r"[\w -]+", n)) for n, (_, sign, _) in zip(names, parts, strict=True)):
+        for name, (typed, sign, value) in zip(names, parts, strict=True):
+            if not sign or name not in wanted or name in values:
+                return values, f'has no place for "{typed.strip()}".'
+            values[name] = value.strip()
+        return values, None
+    needed = [n for n, default in wanted.items() if default is None] or list(wanted)
+    if len(needed) > 1:
+        return values, "has more than one blank, so each needs its name."
+    return {needed[0]: rest}, None
+
+
+def still_empty(message, values):
+    """Why it can't be sent yet, or None."""
+    names = [n for n, default in blanks(message).items() if default is None and not str(values.get(n) or "").strip()]
+    return f"still needs: {', '.join(names)}." if names else None
 
 
 def find_tag(name):
-    t = all_tags()
+    t = {k: v for k, v in all_tags().items() if isinstance(v, dict) and v.get("message")}
     if name in t:
         return t[name]
     low = name.lower()
     return next((v for k, v in t.items() if k.lower() == low), None)
 
 
-def run(tag):
+def run(name, tag):
     def send(_channel_id, values):
         only_me = values.pop("ephemeral", False)
+        problem = still_empty(tag["message"], values)
+        if problem:
+            return f"Nothing was sent. `/{name}` {problem}"
         text = fill(tag["message"], {name: str(value) for name, value in values.items()})
         return text if only_me else Send(text)
 
@@ -182,7 +220,7 @@ def slash_commands():
             if blank != "ephemeral"
         ]
         options.append(slash_option("ephemeral", "Only you see it", "switch"))
-        out.append(SlashCommand(name.lower(), tag["message"].replace("\\n", " "), run(tag), options))
+        out.append(SlashCommand(name.lower(), tag["message"].replace("\\n", " "), run(name, tag), options))
     return out
 
 
@@ -196,14 +234,28 @@ def on_request(req):
     cm = typed_command(body["content"], find_tag)
     if not cm:
         return None
-    tag = find_tag(cm[0])
-    values = parse_values(tag, cm[1])
-    ephemeral = str(values.pop("ephemeral", "")).lower() in ("true", "yes", "1", "on")
-    text = fill(tag["message"], values)
-    if ephemeral:
+    name, message = cm[0], find_tag(cm[0])["message"]
+    rest, only_me, problem = take_only_me(cm[1])
+    values = {}
+    if not problem:
+        values, problem = parse_values(message, rest)
+    problem = problem or still_empty(message, values)
+    text = not_sent(name, message, problem, body) if problem else fill(message, values)
+    if problem or only_me:
         msg = local_message(m.group(1), text, body.get("nonce"))
         send_event("MESSAGE_CREATE", msg)
         return block(200, msg)
     body["content"] = text
     set_json_body(req, body)
     return None
+
+
+def not_sent(name, message, problem, body):
+    """With what they typed, as it's gone from the box."""
+    lines = [f"Nothing was sent. `.{name}` {problem}"]
+    if blanks(message):
+        lines[0] += f" Write it like this: `.{name} {'; '.join(blank + '=...' for blank in blanks(message))}`"
+    lines.append("To send it as normal text, put a `\\` in front.")
+    if body.get("attachments"):
+        lines.append("Your files have to be added again.")
+    return "\n".join([*lines, "You wrote:", body["content"]])

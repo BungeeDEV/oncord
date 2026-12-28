@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+import json
 import pathlib
 import sys
 import tempfile
@@ -8,6 +9,7 @@ from types import SimpleNamespace
 
 from parity_common import ME, P, answer, dispatch, menu, notes, send, sent, set_setting, shows, turn_on  # noqa: F401
 
+import account
 import chat_rows
 import discord_users
 import oncord
@@ -219,6 +221,62 @@ def test_parity_edit_users():
     print("EditUsers parity ok")
 
 
+def test_names_never_go_out():
+    EU = "EditUsers"
+    eu = P[EU]
+    turn_on(EU)
+    eu.shown_names = {"pid": None, "names": {}}
+
+    def show(name):
+        oncord_api.save_config(EU, {"users": {"9": {"username": name}}})
+        user = {"id": "9", "username": "bob", "global_name": "Bob"}
+        assert dispatch("USER_UPDATE", user)["global_name"] == name
+
+    def saves(who, body):
+        return send("PATCH", f"/api/v9/guilds/3/members/{who}", body)[1]
+
+    def check():
+        for name in ("First", "Second"):
+            assert saves("9", {"nick": name, "mute": True}) == {"mute": True}, name
+        assert saves("9", {"nick": "Bobby"}) == {"nick": "Bobby"} and saves("9", {"nick": None}) == {"nick": None}
+        assert saves("8", {"nick": "First"}) == {"nick": "First"}, "someone else's"
+
+    show("First")
+    show("Second")
+    check()
+    turn_on()  # also takes the names out of the settings
+    check()
+    eu.shown_names = eu.read_shown()  # oncord restarted, Phoenix didn't
+    check()
+
+    # a letter added to it: refused, and the second time it goes through
+    typed = {"nick": "Firsty", "mute": True}
+    f, _ = send("PATCH", "/api/v9/guilds/3/members/9", typed)
+    assert f.response.status_code == 400 and json.loads(f.response.content)["message"] == eu.LEFT == notes[-1]
+    n = len(notes)
+    assert saves("9", typed) == typed and len(notes) == n
+
+    assert saves("@me", {"nick": "First"}) == {"nick": "First"}
+    account.yours.add("9")  # it was an account of yours, and it logs in
+    try:
+        assert saves("@me", {"nick": "First"}) == {}
+        assert send("PATCH", "/api/v9/users/@me", {"global_name": "Second", "bio": "x"})[1] == {"bio": "x"}
+    finally:
+        account.yours.discard("9")
+
+    fit = oncord_native.fit
+    try:
+        for pid, known in ((1, ["First", "Second", "Third"]), (2, ["Fourth"])):
+            oncord_native.fit = lambda pid=pid: SimpleNamespace(pid=pid, off=frozenset())
+            turn_on(EU)
+            show(known[-1])
+            assert eu.read_shown() == {"pid": pid, "names": {"9": known}}, "a new Phoenix starts without the old names"
+    finally:
+        oncord_native.fit = fit
+    eu.SHOWN.write_text("[]", encoding="utf-8")
+    assert eu.read_shown() == {"pid": None, "names": {}}
+
+
 def test_edit_users_window():
     EU = "EditUsers"
     eu = P[EU]
@@ -383,5 +441,6 @@ def test_edit_users_server_pictures():
 
 if __name__ == "__main__":
     test_parity_edit_users()
+    test_names_never_go_out()
     test_edit_users_window()
     test_edit_users_server_pictures()

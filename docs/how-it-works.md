@@ -30,6 +30,7 @@ Each file's first lines say what it does. The ones to start with:
 | `http_traffic.py`, `gateway.py` | requests and gateway messages on their way past the plugins |
 | `plugin_loader.py`, `own_plugins.py`, `own_guard.py` | loading and calling oncord's plugins, and the user's own |
 | `oncord_api.py`, `discord_api.py` | what plugins import, and the only way to ask Discord for something |
+| `logins.py` | which connection and login is whose, for two Discords or two accounts at once |
 | `oncord_guilds.py` | one shared picture of your servers, channels, roles and voice states |
 | `slash_commands.py` | plugins' "/" commands: adds them to the list Phoenix gets, and answers them on this PC |
 | `oncord_native.py`, `settings_page.py` | the files shared with Phoenix ([native-ipc.md](native-ipc.md)), and the pages in Settings |

@@ -1,11 +1,20 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Turns times in backticks into Discord timestamps: that time today in your time zone, or tomorrow if it has passed.
-oncordShortTimestamps also turns <t:18:30> and <t:9:05:R> into today's."""
+oncordShortTimestamps also turns <t:18:30> and <t:9:05:R> into today's. Other code stays as it is."""
 
 import re
 from datetime import datetime, time, timedelta
 
-from oncord_api import copy_text, define_settings, json_body, notice, outgoing_message, set_json_body
+from oncord_api import (
+    NEW_POST,
+    copy_text,
+    define_settings,
+    json_body,
+    notice,
+    outgoing_message,
+    outside_code,
+    set_json_body,
+)
 
 NAME = "SendTimestamps"
 DESCRIPTION = "Turns times you write into timestamps for everyone's time zone"
@@ -34,7 +43,6 @@ SETTINGS = define_settings(
 )
 
 BACKTICK = re.compile(r"`(\d{1,2}):(\d{2}) ?(AM|PM)?`", re.I)
-NEW_POST = re.compile(r"^/channels/\d+/threads$")  # in a forum
 CODE = re.compile(r"<t:\d+:[tTdDfFsSR]>")  # what the window makes
 SHORT = re.compile(r"<t:([01]?\d|2[0-3]):([0-5]\d)(?::([tTdDfFR]))?>")
 
@@ -65,7 +73,11 @@ def convert(text, now=None):
         minutes = minutes_into_day(int(m[1]), int(m[2]), m[3])
         return m[0] if minutes is None else f"<t:{next_unix(minutes, now)}:t>"
 
-    return BACKTICK.sub(one, text)
+    def in_code(code):
+        m = BACKTICK.fullmatch(code)
+        return one(m) if m else code
+
+    return outside_code(text, str, in_code)
 
 
 def convert_short(text, now=None):
@@ -76,7 +88,7 @@ def convert_short(text, now=None):
         when = now.replace(hour=int(m.group(1)), minute=int(m.group(2)), second=0, microsecond=0)
         return "<t:{}:{}>".format(int(when.timestamp()), m.group(3) or "t")
 
-    return SHORT.sub(one, text)
+    return outside_code(text, lambda part: SHORT.sub(one, part))
 
 
 def on_request(req):

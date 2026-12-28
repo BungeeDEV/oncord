@@ -9,7 +9,7 @@ import time
 import chat_rows
 import oncord_guilds
 import open_channel
-from oncord_api import api, my_id
+from oncord_api import api, this_account
 
 NAME = "ForceOwnerCrown"
 DESCRIPTION = "Shows the crown of the server owner even in big servers"
@@ -47,7 +47,7 @@ def owner_of(guild):
     props = guild.get("properties") if isinstance(guild.get("properties"), dict) else {}
     owner = _snowflake(guild.get("owner_id") or props.get("owner_id"))
     if gid and not owner and guild.get("owner") is True:  # /users/@me/guilds
-        owner = _snowflake(my_id())
+        owner = _snowflake(this_account())
     return (gid, owner) if gid and owner else None
 
 

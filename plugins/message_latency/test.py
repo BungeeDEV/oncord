@@ -12,6 +12,8 @@ from helpers import message  # noqa: E402
 
 from parity_common import ME, P, dispatch, set_setting, turn_on  # noqa: E402
 
+import message_notes  # noqa: E402
+
 
 def test_parity_message_latency():
     N = "MessageLatency"
@@ -64,11 +66,29 @@ def test_parity_message_latency():
     assert m["content"] == "hi"
 
     set_setting(N, "markSlow", True)
-    assert dispatch("MESSAGE_CREATE", msg(3000))["content"] == "hi\n-# took 3 seconds to send"
-    assert dispatch("MESSAGE_CREATE", msg(-3000))["content"] == "hi"  # clock ahead
-    assert dispatch("MESSAGE_CREATE", msg(6 * 60000))["content"] == "hi"  # too long to be true
-    assert dispatch("MESSAGE_CREATE", msg(3000, author={"id": ME, "username": "me"}))["content"] == "hi"
-    assert dispatch("MESSAGE_UPDATE", msg(3000))["content"] == "hi"
+    message_notes.can_show = lambda: True
+
+    def line(event="MESSAGE_CREATE", *args, **kw):
+        """The note under the message. Its text stays as it was, or an edit would post the line."""
+        message_notes.remove_plugin(N)
+        sent = msg(*args, **kw)
+        assert dispatch(event, dict(sent)) == sent
+        return message_notes._notes.get(sent["id"], {}).get(N)
+
+    assert line("MESSAGE_CREATE", 3000) == "took 3 seconds to send"
+    assert line("MESSAGE_CREATE", -3000) is None  # clock ahead
+    assert line("MESSAGE_CREATE", 6 * 60000) is None  # too long to be true
+    assert line("MESSAGE_CREATE", 3000, author={"id": ME, "username": "me"}) is None
+    assert line("MESSAGE_UPDATE", 3000) is None
+    assert line("MESSAGE_CREATE", 3000)
+    set_setting(N, "markSlow", False)
+    assert not message_notes._notes, "switched off, the lines go"
+    set_setting(N, "markSlow", True)
+    assert line("MESSAGE_CREATE", 3000)
+    ml.on_switch(False)
+    assert not message_notes._notes
+    message_notes.can_show = lambda: False
+    assert line("MESSAGE_CREATE", 3000) is None
 
     def labels():
         p = XDG / "oncord" / "native-message-latency.txt"

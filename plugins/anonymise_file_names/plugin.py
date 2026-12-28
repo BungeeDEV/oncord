@@ -1,13 +1,19 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Renames the files you upload, keeping only their type. Phoenix names a file twice, for its upload slot and in the
-message, and both must get the same new name. A "SPOILER_" in front stays."""
+message. The slot always gets a new one, as its file can still be renamed or not in the message, which has the name that
+people see. A "SPOILER_" in front stays."""
 
+import hashlib
+import json
 import re
 import secrets
 import string
 import time
 
-from oncord_api import SEND_MESSAGE, define_settings, json_body, set_json_body
+import oncord_native
+from files import until_written, write_atomic
+from logs import log, what
+from oncord_api import EDIT_MESSAGE, NEW_POST, SEND_MESSAGE, data_dir, define_settings, json_body, set_json_body
 
 NAME = "AnonymiseFileNames"
 DESCRIPTION = "Gives the files you upload random names"
@@ -23,7 +29,7 @@ MAX_LENGTH = 64
 # in "Letter to Dr. Smith" the end is part of the name
 EXTENSION = re.compile(r"(?i)(?<=.)(\.tar)?\.[a-z0-9]{1,12}$")
 UPLOAD_SLOTS = re.compile(r"^/channels/\d+/attachments$")
-NEW_POST = re.compile(r"^/channels/\d+/threads$")  # in a forum
+INTERACTIONS = "/interactions"  # a slash command, or a form with files
 SPOILER = "SPOILER_"
 
 SETTINGS = define_settings(
@@ -58,8 +64,40 @@ SETTINGS = define_settings(
 )
 
 _names = {}  # original name -> new name
-_slots = {}  # an upload slot's name -> the id Phoenix gave the file
+_slots = {}  # an upload slot's name (as slot_key) -> the id Phoenix gave the file
 _chosen = {}  # that id -> what its button was set to
+FILE = data_dir() / "file-names.json"  # both, for when oncord starts again under a running Phoenix
+
+
+def phoenix():
+    fit = oncord_native.fit()
+    return fit.pid if fit else None
+
+
+def load():
+    try:
+        kept = json.loads(FILE.read_text(encoding="utf-8"))
+        if kept["phoenix"] and kept["phoenix"] == phoenix():
+            _slots.update(kept["slots"])
+            _chosen.update(kept["chosen"])
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError, TypeError, KeyError) as e:
+        log.warning("AnonymiseFileNames: could not read %s: %s", FILE.name, what(e))
+
+
+def save():
+    until_written(
+        FILE, lambda: write_atomic(FILE, json.dumps({"phoenix": phoenix(), "slots": _slots, "chosen": _chosen}))
+    )
+
+
+def slot_key(slot):
+    """It can have the file's name in it, which the file on this PC shouldn't."""
+    return hashlib.sha256(str(slot).encode()).hexdigest()[:24]
+
+
+load()
 
 
 def random_stem():
@@ -88,9 +126,9 @@ def anon(name):
     return _names[name]
 
 
-def wanted(attachment, done):
+def wanted(attachment):
     """Its button decides, and the setting for the files it wasn't used on."""
-    fid = _slots.get(attachment.get("uploaded_filename")) if done else None
+    fid = _slots.get(slot_key(attachment.get("uploaded_filename")))
     return _chosen.get(fid, SETTINGS.store.anonymiseByDefault)
 
 
@@ -99,7 +137,10 @@ def rename(items, done=False):
     changed = False
     used = []
     for a in items or []:
-        if not isinstance(a, dict) or not isinstance(a.get("filename"), str) or not wanted(a, done):
+        if not isinstance(a, dict) or not isinstance(a.get("filename"), str):
+            continue
+        if done and not wanted(a):
+            used.append(a["filename"])
             continue
         if a["filename"] not in _names.values():
             old = a["filename"]
@@ -113,21 +154,29 @@ def rename(items, done=False):
 
 
 def on_request(req):
-    if req.method != "POST" or not (SETTINGS.store.anonymiseByDefault or True in _chosen.values()):
+    path, holder = req.oncord_path, None  # holder: what in the body has the files, "" for the body itself
+    if req.method == "PATCH" and EDIT_MESSAGE.match(path):
+        holder = ""
+    elif req.method == "POST":
+        if UPLOAD_SLOTS.match(path) or SEND_MESSAGE.match(path):
+            holder = ""
+        elif NEW_POST.match(path):
+            holder = "message"
+        elif path == INTERACTIONS:
+            holder = "data"
+    body = json_body(req) if holder is not None else None
+    message = body.get(holder) if holder and isinstance(body, dict) else body
+    if not isinstance(message, dict):
         return
-    if UPLOAD_SLOTS.match(req.oncord_path):
-        body = json_body(req)
-        if isinstance(body, dict) and rename(body.get("files")):
-            set_json_body(req, body)
-    elif SEND_MESSAGE.match(req.oncord_path):
-        body = json_body(req)
-        if isinstance(body, dict) and rename(body.get("attachments"), done=True):
-            set_json_body(req, body)
-    elif NEW_POST.match(req.oncord_path):
-        body = json_body(req)
-        message = body.get("message") if isinstance(body, dict) else None
-        if isinstance(message, dict) and rename(message.get("attachments"), done=True):
-            set_json_body(req, body)
+    if UPLOAD_SLOTS.match(path):
+        changed = rename(message.get("files"))
+    else:
+        files = message.get("attachments")
+        if req.method == "PATCH":  # the others were there before
+            files = [a for a in files or [] if isinstance(a, dict) and a.get("uploaded_filename")]
+        changed = rename(files, done=True)
+    if changed:
+        set_json_body(req, body)
 
 
 def on_response(req, data):
@@ -135,15 +184,19 @@ def on_response(req, data):
         return
     for slot in data.get("attachments") or []:
         if isinstance(slot, dict) and isinstance(slot.get("upload_filename"), str):
-            _slots[slot["upload_filename"]] = str(slot.get("id"))
+            _slots[slot_key(slot["upload_filename"])] = str(slot.get("id"))
             if len(_slots) > 500:
                 _slots.pop(next(iter(_slots)))
+    save()
 
 
 def on_command(args):
     """ "rename 3" or "keep 3". "start": a new Phoenix, which counts from 1 again."""
-    what, _, fid = args.partition(" ")
-    if what == "start":
+    verb, _, fid = args.partition(" ")
+    if verb == "start":
         _chosen.clear()
-    elif what in ("rename", "keep") and fid.isdigit():
-        _chosen[fid] = what == "rename"
+    elif verb in ("rename", "keep") and fid.isdigit():
+        _chosen[fid] = verb == "rename"
+    else:
+        return
+    save()

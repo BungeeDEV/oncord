@@ -153,6 +153,12 @@ def test_own_messages():
     for bad in (good.replace("Haus", "Maison"), good.replace("<@123>", "", 1), good + " @everyone", good + " <@9>"):
         assert sent(text, bad) == text and "broke" in said.pop()[1], bad
 
+    hidden = "der Moerder ist ||Hans|| und `x = 1` ``y``"
+    good = "le tueur est ||Hans|| et `x = 1` ``y``"
+    assert sent(hidden, good) == good and not said
+    for bad in (good.replace("||", "| |", 1), good.replace("||", ""), good.replace("``y``", "`y`"), "`x` ||a|| ``y``"):
+        assert sent(hidden, bad) == hidden and "a spoiler or code" in said.pop()[1], bad
+
     answer["src"] = "fr"
     assert sent("salut", "salut !") == "salut" and not said
     answer["src"] = "de"

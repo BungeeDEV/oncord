@@ -16,7 +16,17 @@ import oncord_api
 import paths
 from files import until_written, write_atomic
 from logs import log, what
-from oncord_api import api, block, data_dir, json_body, my_id, send_event, set_json_body, user_action
+from oncord_api import (
+    api,
+    block,
+    data_dir,
+    json_body,
+    send_event,
+    set_json_body,
+    several,
+    this_account,
+    user_action,
+)
 
 NAME = "FavoriteEmojiFirst"
 DESCRIPTION = "Puts your favourite emojis first in the suggestions"
@@ -75,7 +85,7 @@ def _save_favs():
 
 def account():
     """Not known after the proxy restarted under a running Discord, but the file may tell."""
-    return my_id() or (next(iter(raised)) if len(raised) == 1 else None)
+    return this_account() or (next(iter(raised)) if len(raised) == 1 and not several() else None)
 
 
 def read_varint(buf, i):
@@ -214,7 +224,7 @@ def write_native(me):
 
 def learn(blob, whole):
     """whole: what isn't in them is empty."""
-    me = my_id()
+    me = this_account()
     top = fields(blob)
     if me is None or not (whole or any(num == FAVORITES for num, _wt, _v in top)):
         return
@@ -230,7 +240,7 @@ def learn_from(settings, whole=True):
     try:
         blob = base64.b64decode(settings)
         learn(blob, whole)
-        if whole and raised.pop(my_id(), None):
+        if whole and raised.pop(this_account(), None):
             save()  # Phoenix has the account's own scores now
     except (OSError, ValueError, TypeError) as error:
         log.warning("FavoriteEmojiFirst: these favourites couldn't be read (%s)", what(error))
@@ -329,7 +339,7 @@ def give_back(me):
 
 def give_back_later(me):
     while not oncord_api.hooks["plugin_enabled"](NAME):
-        if oncord_api.hooks["connected"]() and my_id() == me and give_back(me):
+        if oncord_api.hooks["connected"]() and this_account() == me and not several() and give_back(me):
             return
         time.sleep(30)
 

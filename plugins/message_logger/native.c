@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A deleted message in red (text or row, deleteStyle), earlier versions of an edited one darker
-// than the text. native-message-logger.txt:
-// message id<TAB>channel id<TAB>flags<TAB>number of old versions
-// Flags: d (deleted), h (its highlight is off), - (none). plugin.py puts the old versions above the
-// text as subtext lines, each ending in "(edited)".
+// A deleted message in red (text or row, deleteStyle). native-message-logger.txt:
+// message id<TAB>channel id<TAB>flags<TAB>0
+// Flags: d (deleted), h (its highlight is off).
 
 // Text: MLOG_PREP turns a message's markup into one string and a list of runs, all through
 // MLOG_PUSH, and MLOG_COLOR gives a run its colour when the row is drawn. So PREP says which
@@ -31,7 +29,7 @@ enum {
 
 struct mlog_entry {
     uint64_t id;
-    uint32_t flags, old;
+    uint32_t flags;
 };
 // Messages are prepared on more than one thread: see struct nf_file.
 struct mlog_table {
@@ -54,14 +52,12 @@ static struct nf_data *mlog_parse(FILE *f, const struct nf_data *was) {
         uint64_t id = strtoull(line, &end, 10);
         if (!id || *end != '\t') continue;
         const char *flags = strchr(end + 1, '\t');
-        const char *old = flags ? strchr(flags + 1, '\t') : NULL;
-        if (!old) continue;
-        struct mlog_entry e = {id, 0, 0};
-        for (const char *c = flags + 1; c < old; c++)
+        const char *after = flags ? strchr(flags + 1, '\t') : NULL;
+        if (!after) continue;
+        struct mlog_entry e = {id, 0};
+        for (const char *c = flags + 1; c < after; c++)
             e.flags |= *c == 'd' ? MLOG_DELETED : *c == 'h' ? MLOG_NO_HIGHLIGHT
                                                             : 0;
-        unsigned long long n = strtoull(old + 1, NULL, 10);
-        e.old = n > 1000 ? 1000 : (uint32_t)n;
         size_t i = (size_t)(NF_HASH(id) >> 17) & t->mask;
         while (t->slots[i].id && t->slots[i].id != id) i = (i + 1) & t->mask;
         used += !t->slots[i].id;
@@ -97,78 +93,41 @@ static int mlog_red(struct mlog_entry e) {
 #define MLOG_S_TAG 0x20
 #define MLOG_S_RGB 0x24
 #define MLOG_S_PILL 0x28          // u32: a mention's look, -1 none
-#define MLOG_S_SUBTEXT 0x4d       // u8: a "-# " line
 #define MLOG_S_SPECIAL 0x57       // u8: a chip with colours of its own
-// Our marks: a colour Phoenix never has (its own are 0xRRGGBB), near ours should anything else read
+// Our mark: a colour Phoenix never has (its own are 0xRRGGBB), near ours should anything else read
 // it
 #define MLOG_RED 0xf04747u
 #define MLOG_MARK_RED 0x5a000000u
-#define MLOG_MARK_OLD 0x5b000000u
-#define MLOG_MARK_OLD_RED 0x5c000000u
 #define MLOG_M_ID 0x1e8           // Message: its id
 
-struct mlog_text {
-    int red;
-    uint32_t old;
-};
 #define MLOG_DEPTH 8
 struct mlog_inside {
     int depth;
-    struct mlog_text text[MLOG_DEPTH];
+    int red[MLOG_DEPTH];
 };
 THREAD_VAR(struct mlog_inside, mlog_inside)
 
 static void mlog_enter(const void *message) {
-    struct mlog_text t = {0};
-    if (message && native_on(MLOG_NAME)) {
-        struct mlog_entry e = mlog_get(*(const uint64_t *)((const uint8_t *)message + MLOG_M_ID));
-        t.red = mlog_red(e) && !mlog_overlay();
-        t.old = e.old;
-    }
+    int red = 0;
+    if (message && native_on(MLOG_NAME) && !mlog_overlay())
+        red = mlog_red(mlog_get(*(const uint64_t *)((const uint8_t *)message + MLOG_M_ID)));
     struct mlog_inside *in = mlog_inside();
-    if (in->depth >= 0 && in->depth < MLOG_DEPTH) in->text[in->depth] = t;
+    if (in->depth >= 0 && in->depth < MLOG_DEPTH) in->red[in->depth] = red;
     in->depth++;
 }
 static void mlog_leave(void) { mlog_inside()->depth--; }
-
-static int mlog_blank(const char *s, size_t n) {
-    while (n && (*s == ' ' || *s == '\n')) {
-        s++;
-        n--;
-    }
-    return !n;
-}
-
-// 0 for none. The earlier versions are the subtext the message starts with, up to the last
-// "(edited)".
-static uint32_t mlog_mark(struct mlog_text *t, const char *s, size_t n, const uint8_t *style) {
-    static const char END[] = "(edited)";
-    int old = 0;
-    if (t->old && !mlog_blank(s, n)) {
-        old = style[MLOG_S_SUBTEXT] != 0;
-        if (!old) t->old = 0;
-        else if (n >= sizeof END - 1 && !memcmp(s + n - (sizeof END - 1), END, sizeof END - 1)) t->old--;
-    }
-    return old ? (t->red ? MLOG_MARK_OLD_RED : MLOG_MARK_OLD) : t->red ? MLOG_MARK_RED
-                                                                       : 0;
-}
 
 typedef void (*mlog_push_fn)(void *builder, const char *s, size_t n, const uint8_t *style);
 static mlog_push_fn mlog_orig_push;
 
 static void mlog_push(void *builder, const char *s, size_t n, const uint8_t *style) {
     struct mlog_inside *in = mlog_inside();
-    if (in->depth > 0 && in->depth <= MLOG_DEPTH && s && style) {
-        uint32_t mark = mlog_mark(&in->text[in->depth - 1], s, n, style);
-        uint32_t tag, pill;
-        memcpy(&tag, style + MLOG_S_TAG, 4);
+    if (in->depth > 0 && in->depth <= MLOG_DEPTH && in->red[in->depth - 1] && s && style) {
+        uint32_t tag = 1, mark = MLOG_MARK_RED | MLOG_RED, pill;
         memcpy(&pill, style + MLOG_S_PILL, 4);
-        // an old version's role colours stay
-        if (mark && pill == UINT32_MAX && !style[MLOG_S_SPECIAL] && !(mark == MLOG_MARK_OLD && (tag & 1))) {
+        if (pill == UINT32_MAX && !style[MLOG_S_SPECIAL]) {
             _Alignas(16) uint8_t ours[MLOG_STYLE];
             memcpy(ours, style, sizeof ours);
-            tag = 1;
-            mark |= mark == MLOG_MARK_OLD ? 0x9b9ca3u : MLOG_RED;
             memcpy(ours + MLOG_S_TAG, &tag, 4);
             memcpy(ours + MLOG_S_RGB, &mark, 4);
             mlog_orig_push(builder, s, n, ours);
@@ -178,32 +137,20 @@ static void mlog_push(void *builder, const char *s, size_t n, const uint8_t *sty
     mlog_orig_push(builder, s, n, style);
 }
 
-static void mlog_darken(float c[4]) {
-    float l = c[2] * 0.8f;
-    float was = c[2] < 0.5f ? 2.0f * c[2] : 2.0f - 2.0f * c[2];
-    float now = l < 0.5f ? 2.0f * l : 2.0f - 2.0f * l;
-    if (now > 0.0f) c[1] = c[1] * was * 0.8f / now;
-    c[2] = l;
-}
-
 static void *mlog_color(float *out, const void *theme, const void *flags, const float *inherited,
     const uint8_t *style) {
     uint32_t tag, rgb;
     memcpy(&tag, style + MLOG_S_TAG, 4);
     memcpy(&rgb, style + MLOG_S_RGB, 4);
-    uint32_t mark = rgb & 0xff000000u;
-    if (!(tag & 1) || (mark != MLOG_MARK_RED && mark != MLOG_MARK_OLD && mark != MLOG_MARK_OLD_RED))
+    if (!(tag & 1) || (rgb & 0xff000000u) != MLOG_MARK_RED)
         return CALL_OUT(rc_orig, out, theme, flags, inherited, style);
     _Alignas(16) uint8_t plain[MLOG_STYLE];
     memcpy(plain, style, sizeof plain);
     memset(plain + MLOG_S_TAG, 0, 4);
     void *r = CALL_OUT(rc_orig, out, theme, flags, inherited, plain);
-    if (mark != MLOG_MARK_OLD) {
-        float a = out[3];
-        cr_hsla(MLOG_RED << 8 | 0xff, out);
-        out[3] = a;
-    }
-    if (mark != MLOG_MARK_RED) mlog_darken(out);
+    float a = out[3];
+    cr_hsla(MLOG_RED << 8 | 0xff, out);
+    out[3] = a;
     return r;
 }
 
@@ -435,7 +382,7 @@ static void mlog_install(const struct native_build *b) {
     mlog_orig_prep = (mlog_prep_fn)prep;
 #endif
     if (!prep) fprintf(stderr, "[oncord] " MLOG_NAME ": couldn't hook the text, no red\n");
-    else LOG(MLOG_NAME ": deleted and edited text\n");
+    else LOG(MLOG_NAME ": deleted text\n");
     mlog_say_active(prep ? (int)getpid() : 0);
 }
 

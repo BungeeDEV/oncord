@@ -8,6 +8,10 @@ from helpers import PATH, FakeApi, temp_xdg, wait_for  # noqa: E402
 temp_xdg()  # before the plugins load, so their native-*.txt go here
 from parity_common import ME, P, dispatch, menu, send, sent, set_setting, turn_on
 
+import account
+import hidden_channels
+from discord_data import OBFUSCATED
+
 
 def test_parity_read_all_notifications():
     NAME = "ReadAllNotifications"
@@ -148,5 +152,69 @@ def test_parity_read_all_notifications():
     print("ReadAllNotifications button ok")
 
 
+def test_another_account_and_closed_channels():
+    NAME = "ReadAllNotifications"
+    pl = P[NAME]
+    calls = []
+    pl.api = FakeApi(calls=calls, miss=(200, {}), fresh=True)
+    turn_on(NAME)
+
+    def log_in(uid, entries, partial=False, **flags):
+        data = {
+            "user": {"id": uid},
+            "guilds": [
+                {
+                    "id": "s",
+                    "channels": [
+                        {"id": c, "type": 0, "last_message_id": "9", "flags": flags.get(c, 0)} for c in ("801", "802")
+                    ]
+                    + [
+                        {"id": "803", "type": 0, "last_message_id": "9", "parent_id": "cat"},
+                        {"id": "cat", "type": 4, "flags": OBFUSCATED},
+                    ],
+                    "threads": [{"id": "804", "type": 11, "last_message_id": "9", "parent_id": "802"}],
+                }
+            ],
+            "read_state": {"entries": [{"id": c, "last_message_id": "1"} for c in entries], "partial": partial},
+        }
+        account.on_ready(data)
+        dispatch("READY", data)
+
+    def ids():
+        return sorted(c for c, _ in pl.unread())
+
+    try:
+        log_in(ME, ("801", "802", "803"))
+        assert ids() == ["801", "802", "803"]
+        log_in(ME, ("801",), partial=True)
+        assert ids() == ["801", "802", "803"], "only what changed"
+        log_in(ME, ("801",))
+        assert ids() == ["801"], "a full list replaces the old one"
+
+        assert menu("server", NAME, "all", "5").startswith("Mark 1 channel")
+        log_in("555", ("801", "802"), partial=True)
+        assert menu("server", NAME, "all-yes", "5") == "You changed accounts, so nothing was marked as read."
+        assert not calls and ids() == ["801", "802"]
+        turn_on()
+        log_in(ME, ("801",))
+        turn_on(NAME)
+        assert ids() == [], "logged in while the plugin was off"
+
+        log_in(ME, ("801", "802", "804"))
+        assert ids() == ["801", "802", "804"]
+        log_in(ME, ("801", "802", "804"), **{"802": OBFUSCATED})
+        assert ids() == ["801"], "neither a closed channel nor a thread in it"
+        listed, hidden_channels.listed = hidden_channels.listed, lambda: {"801": {}}
+        assert ids() == []
+        hidden_channels.listed = listed
+        assert menu("server", NAME, "all", "5").startswith("Mark 1 channel")
+        dispatch("CHANNEL_UPDATE", {"id": "801", "type": 0, "guild_id": "s", "flags": OBFUSCATED})
+        menu("server", NAME, "all-yes", "5")
+        assert not calls, "closed since the question"
+    finally:
+        account.me["id"] = ME
+
+
 if __name__ == "__main__":
     test_parity_read_all_notifications()
+    test_another_account_and_closed_channels()

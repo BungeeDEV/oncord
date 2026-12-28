@@ -5,7 +5,9 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from parity_common import P, answer, dispatch, send, turn_on  # noqa: E402
+from parity_common import ME, P, answer, dispatch, send, turn_on  # noqa: E402
+
+THEM = {"id": "7"}
 
 
 def test_parity_unindent():
@@ -38,36 +40,52 @@ def test_parity_unindent():
     assert send("POST", MSG, {"content": out})[1]["content"] == "```a\nb``` out\n  side", "only inside the block"
     assert send("POST", MSG, {"content": "```a``` and ```\n\tx\n```"})[1]["content"] == "```a``` and ```\nx\n```"
 
-    m = dispatch("MESSAGE_CREATE", {"id": "1", "channel_id": "9", "content": "look:\n```js\n  let a\n    b\n```"})
+    m = dispatch(
+        "MESSAGE_CREATE", {"id": "1", "author": THEM, "channel_id": "9", "content": "look:\n```js\n  let a\n    b\n```"}
+    )
     assert m["content"] == "look:\n```js\nlet a\n  b\n```", m
     m = dispatch(
         "MESSAGE_UPDATE",
         {
             "id": "1",
+            "author": THEM,
             "channel_id": "9",
             "content": "```\n\n  x\n  y\n\n```",
-            "referenced_message": {"id": "0", "content": "```\n   q\n```"},
+            "referenced_message": {"id": "0", "author": THEM, "content": "```\n   q\n```"},
         },
     )
     assert m["content"] == "```\n\nx\ny\n\n```" and m["referenced_message"]["content"] == "```\nq\n```", m
-    m = dispatch("MESSAGE_CREATE", {"id": "2", "content": "```   one line```"})
+    m = dispatch("MESSAGE_CREATE", {"id": "2", "author": THEM, "content": "```   one line```"})
     assert m["content"] == "```one line```", m
-    m = dispatch("MESSAGE_CREATE", {"id": "3", "content": "no code"})
+    m = dispatch("MESSAGE_CREATE", {"id": "3", "author": THEM, "content": "no code"})
     assert m["content"] == "no code"
     hist = answer(
         "/api/v9/channels/9/messages?limit=50",
         [
-            {"id": "1", "content": "```py\n    x = 1\n```"},
-            {"id": "2", "content": "hi", "message_snapshots": [{"message": {"content": "```\n  y\n```"}}]},
+            {"id": "1", "author": THEM, "content": "```py\n    x = 1\n```"},
+            {
+                "id": "2",
+                "author": THEM,
+                "content": "hi",
+                "message_snapshots": [{"message": {"content": "```\n  y\n```"}}],
+            },
         ],
     )
     assert (
         hist[0]["content"] == "```py\nx = 1\n```"
         and hist[1]["message_snapshots"][0]["message"]["content"] == "```\ny\n```"
     )
-    one = answer("/api/v9/channels/9/messages/1", {"id": "1", "content": "```\n\tz\n```"})
+    one = answer("/api/v9/channels/9/messages/1", {"id": "1", "author": THEM, "content": "```\n\tz\n```"})
     assert one["content"] == "```\nz\n```"
-    other = answer("/api/v9/users/@me", {"id": "1", "content": "```\n  z\n```"})
+    # your own: the edit box is filled from it, and fixing a typo must not post another code block
+    mine = "typo\n```py\n    x = 1\n```"
+    m = dispatch("MESSAGE_CREATE", {"id": "7", "author": {"id": ME}, "content": mine})
+    assert m["content"] == mine
+    fixed = mine.replace("typo", "text")
+    assert send("PATCH", MSG + "/7", {"content": fixed})[1]["content"] == fixed
+    new = fixed + "```\n  new\n```"
+    assert send("PATCH", MSG + "/7", {"content": new})[1]["content"] == fixed + "```\nnew\n```"
+    other = answer("/api/v9/users/@me", {"id": "1", "author": THEM, "content": "```\n  z\n```"})
     assert other["content"] == "```\n  z\n```"
 
     print("Unindent parity ok")

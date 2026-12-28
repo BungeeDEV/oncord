@@ -13,3 +13,8 @@ def on_ready(d):
 
 def my_id():
     return me["id"] if me["id"] != "0" else None
+
+
+def is_mine(uid):
+    """Is it any account of yours?"""
+    return uid is not None and (str(uid) in yours or str(uid) == str(my_id()))

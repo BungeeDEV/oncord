@@ -16,7 +16,7 @@ HOOK_SECONDS = 3.0  # Discord waits for these
 WORK_SECONDS = 15.0  # in a thread, or after a click
 _CLICKED = ("on_switch", "on_command")
 _EDITS = ("on_dispatch", "on_response", "on_resend", "on_send")  # their last argument is theirs to change
-_ANSWERS = ("on_request", "on_cdn")
+_ANSWERS = ("on_request", "on_save", "on_cdn")
 MOST_TEXT = 200
 
 

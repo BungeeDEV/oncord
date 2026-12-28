@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Sends your messages as @silent (SUPPRESS_NOTIFICATIONS). It turns itself off after one message, so it can't be
-forgotten. Phoenix sends a message again if no answer comes; that one stays silent too."""
+forgotten. A message sent while the bell is lit is always silent. Phoenix sends a message again if no answer comes;
+that one stays silent too."""
 
 import re
 
 from host import config
-from oncord_api import SEND_MESSAGE, SUPPRESS_NOTIFICATIONS, define_settings, json_body, set_json_body
+from oncord_api import NEW_POST, SEND_MESSAGE, SUPPRESS_NOTIFICATIONS, define_settings, json_body, set_json_body
 
 NAME = "SilentMessages"
 DESCRIPTION = "Sends your next message without a notification"
@@ -16,11 +17,11 @@ PARTLY_NATIVE = True
 RESTART_NEEDED = False
 SETUP = "click the bell in the chat bar"
 
-NEW_POST = re.compile(r"^/channels/(\d+)/threads$")  # in a forum
+OPENED_OR_TYPED = re.compile(r"^/channels/(\d+)/(messages|typing)$")
 
 
 def switched(on):
-    state["channel"] = None
+    state["here"] = False
     if on and "autoDisable" not in config(NAME):  # so kept_on() can tell this switch from an old one
         SETTINGS.set("autoDisable", SETTINGS.store.autoDisable)
 
@@ -57,14 +58,31 @@ SETTINGS = define_settings(
     },
 )
 
-# the channel the switch belongs to (persistState off), and the last silent message
-state = {"channel": None, "nonce": None}
+# the channel opened last, was it used since the switch, and the last silent message
+state = {"channel": None, "here": False, "nonce": None}
+
+
+def note_channel(cid, opened):
+    """Without persistState the switch goes off once you leave its channel. Phoenix asks for a channel's messages only the
+    first time, so typing in another one counts too, if the switch was used where you were."""
+    if cid != state["channel"]:
+        left = state["here"] or opened
+        state["channel"] = cid
+        if left and SETTINGS.store.silent and not SETTINGS.store.persistState:
+            SETTINGS.set("silent", False)
+    state["here"] = True
 
 
 def on_request(req):
     post = NEW_POST.match(req.oncord_path)
     m = post or SEND_MESSAGE.match(req.oncord_path)
-    if req.method != "POST" or not m or not (SETTINGS.store.silent or state["nonce"]):
+    if req.method != "POST" or not m:
+        seen = OPENED_OR_TYPED.match(req.oncord_path)
+        if seen:
+            note_channel(seen[1], seen[2] == "messages")
+        return
+    state.update(channel=m[1], here=True)
+    if not (SETTINGS.store.silent or state["nonce"]):
         return
     body = json_body(req)
     message = body.get("message") if post and isinstance(body, dict) else body
@@ -74,13 +92,6 @@ def on_request(req):
     if nonce is None or nonce != state["nonce"]:  # not the same one again
         if not SETTINGS.store.silent:
             return
-        channel = m.group(1)
-        if not SETTINGS.store.persistState:
-            if state["channel"] is None:
-                state["channel"] = channel
-            elif state["channel"] != channel:  # another channel: off again
-                SETTINGS.set("silent", False)
-                return
         if not kept_on():
             SETTINGS.set("silent", False)
         state["nonce"] = nonce

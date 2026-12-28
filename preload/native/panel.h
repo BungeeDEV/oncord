@@ -133,7 +133,7 @@ static void panel_fit(char *out, size_t n, const char *src, size_t max) {
 
 // For the plugin's on_command ("!Name command" in native-requests.txt).
 static void panel_request(const char *name, const char *command) {
-    FILE *f = fopen(requests_path, "a");
+    FILE *f = requests_open();
     if (!f) return;
     fprintf(f, "!%s\t%s\n", name, command);
     fclose(f);

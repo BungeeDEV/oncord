@@ -1,28 +1,35 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Takes the nameplate out of a user's collectibles. A profile's list of the same name, for its effect, stays."""
 
-from oncord_api import my_id, walk
+import looks
+from oncord_api import never_save_emptied
 
 NAME = "NoNameplates"
 DESCRIPTION = "Hides the pictures behind other people's names in the lists"
 CATEGORY = "Appearance"
 
 
-def clear(d):
+def has_nameplate(d):
     worn = d.get("collectibles")
-    if not isinstance(worn, dict) or "nameplate" not in worn or d.get("id") == my_id():
-        return False
-    # None, not a missing field: it also clears what Phoenix cached
-    d["collectibles"] = {k: v for k, v in worn.items() if k != "nameplate"} or None
-    return True
+    return isinstance(worn, dict) and "nameplate" in worn
+
+
+def clear(data):
+    found = looks.others(data, has_nameplate)
+    for d, uid in found:
+        # None, not a missing field: it also clears what Phoenix cached
+        d["collectibles"] = {k: v for k, v in d["collectibles"].items() if k != "nameplate"} or None
+        looks.note(uid, "collectibles", d["collectibles"])
+    return bool(found)
 
 
 def on_dispatch(event, data):
-    return walk(data, clear)
+    return clear(data)
 
 
 def on_response(req, data):
-    return walk(data, clear)
+    return clear(data)
 
 
 on_resend = on_dispatch
+on_save = never_save_emptied

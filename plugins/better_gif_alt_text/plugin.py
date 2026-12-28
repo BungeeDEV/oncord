@@ -5,7 +5,7 @@
 import re
 import textwrap
 
-from oncord_api import MESSAGE_LISTS, walk
+from oncord_api import MESSAGE_LISTS, is_message, theirs, walk
 
 NAME = "BetterGifAltText"
 DESCRIPTION = "Describes GIFs by their name or tags instead of the word GIF"
@@ -36,13 +36,11 @@ def altify(att):
 
 
 def fix(node):
-    def fn(d):
-        if "attachments" not in d:
+    def fn(m):
+        if not is_message(m) or not theirs(m):  # your own: an edit would save it as your description
             return False
-        changed = False
-        for a in d.get("attachments") or []:
-            changed |= altify(a)
-        return changed
+        parts = [m] + [(s or {}).get("message") or {} for s in m.get("message_snapshots") or []]
+        return any([altify(a) for part in parts for a in part.get("attachments") or []])
 
     return walk(node, fn)
 

@@ -20,6 +20,12 @@ def out(text, method="POST", path=MSG):
     return b["content"]
 
 
+# code is left alone
+dirty, clean = "https://shop.com/?utm_source=1", "https://shop.com/"
+for code in (f"`{dirty}`", f"```\n{dirty}\n```", f"``a ` {dirty}``"):
+    assert out(code) == code and out(f"{code} {dirty}") == f"{code} {clean}", out(f"{code} {dirty}")
+assert out(f"a ` b {dirty}") == f"a ` b {clean}", "one backtick is no code"
+
 # the raw rule for /ref= drops that path segment
 before = (
     "https://www.amazon.de/dp/B0OCRD1234/ref=oncord_test_7?crid=QWERTY42&keywords=green+tea"

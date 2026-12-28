@@ -7,6 +7,7 @@ import threading
 import time
 
 import chat_rows
+import hidden_channels
 import oncord_guilds
 from account import me
 from oncord_api import Ask, api, ask_menu, define_settings, id_number, json_body, notify, send_event, user_action
@@ -43,6 +44,15 @@ ACK = re.compile(r"^/channels/(\d+)/messages/(\d+)/ack$")
 
 read = {}  # channel id -> last read message id; "0": never read, but it has a ping for you
 kind = {}  # channel id -> "thread" (one you're in) | "dm"
+owner = {"id": None}  # whose they are
+
+
+def forget_others():
+    """After another account logged in, also if that was while the plugin was off."""
+    if owner["id"] != me.get("id"):
+        owner["id"] = me.get("id")
+        read.clear()
+        kind.clear()
 
 
 def note_thread(t):
@@ -93,7 +103,12 @@ EVENTS = (
 def on_dispatch(event, data):
     if not isinstance(data, dict):
         return False
+    forget_others()
     if event == "READY":
+        states = data.get("read_state")
+        if not (isinstance(states, dict) and states.get("partial")):  # else only what changed since the last login
+            read.clear()
+            kind.clear()
         for guild in data.get("guilds") or []:
             for t in (guild.get("threads") or []) if isinstance(guild, dict) else []:
                 note_thread(t)
@@ -137,6 +152,7 @@ def on_request(req):
     """What Phoenix itself marks as read (or, by hand, as unread)."""
     if req.method != "POST":
         return
+    forget_others()
     m = ACK.match(req.oncord_path)
     if m:
         read[m.group(1)] = m.group(2)
@@ -160,11 +176,16 @@ def kind_of(c):
 
 
 def unread():
+    forget_others()
     kinds = ("guild", "thread", "dm") if SETTINGS.store.includeDMs else ("guild", "thread")
+    channels = oncord_guilds.all_channels()
+    closed = {c["id"] for c in channels if c["hidden"]} | set(hidden_channels.listed())  # you can't open them
     return [
         (c["id"], c["last_message_id"])
-        for c in oncord_guilds.all_channels()
+        for c in channels
         if c["last_message_id"]
+        and c["id"] not in closed
+        and not (c["type"] in THREAD_TYPES and c["parent_id"] in closed)  # a closed category says nothing
         and kind_of(c) in kinds
         and c["id"] in read
         and id_number(c["last_message_id"]) > id_number(read[c["id"]])
@@ -195,7 +216,8 @@ def plural(n, word):
 
 
 def read_all(todo):
-    todo = [(c, m) for c, m in todo if id_number(m) > id_number(read.get(c, "0"))]  # or read since the question
+    still = dict(unread())  # or read since the question
+    todo = [(c, m) for c, m in todo if c in still and id_number(m) > id_number(read[c])]
     done, error = mark(todo)
     return error or "Done: {} now read.".format(plural(done, "channel"))
 
@@ -204,12 +226,18 @@ def ask_all(_gid):
     todo = unread()  # the yes marks these, up to the messages they have now
     if not todo:
         return "Nothing unread."
-    count = plural(len(todo), "Channel")
+    count, account = plural(len(todo), "Channel"), me.get("id")
     dms = " and DMs" if SETTINGS.store.includeDMs else ""
+
+    def yes():
+        if account != me.get("id"):
+            return "You changed accounts, so nothing was marked as read."
+        return read_all(todo)
+
     return Ask(
         f"Mark {count.lower()} as read, in all your servers{dms}? You can't undo it.",
         f"Yes, Mark {count} as Read",
-        lambda: read_all(todo),
+        yes,
     )
 
 

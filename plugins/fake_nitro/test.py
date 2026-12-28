@@ -13,7 +13,7 @@ import check_native
 from helpers import remove  # noqa: E402
 from native_c import FILES, LOCK, NATIVE, function, run, struct
 
-from parity_common import P, dispatch, notes, send, set_setting, turn_on
+from parity_common import ME, P, dispatch, notes, send, set_setting, turn_on
 
 import oncord_guilds
 import oncord_native
@@ -76,9 +76,17 @@ def said(content, channel=CHAT, **more):
     return post(content, channel, **more)["content"]
 
 
-def unchanged(content, channel=CHAT, notice=None, **more):
+def unchanged(content, channel=CHAT, **more):
     assert post(content, channel, **more) == {"content": content, "nonce": "1", **more}, content
-    assert notes == ([notice] if notice else []), (content, notes)
+    assert notes == [], (content, notes)
+
+
+def refused(content, notice, channel=CHAT, **more):
+    """Phoenix keeps the message with Resend and Copy Text on it."""
+    del notes[:]
+    f, _ = send("POST", f"/api/v9/channels/{channel}/messages", {"content": content, "nonce": "1", **more})
+    assert f.response is not None and f.response.status_code == 400, content
+    assert notes == [notice], (content, notes)
 
 
 def start():
@@ -122,11 +130,11 @@ def test_other_channels():
     start()
     assert said(f"x {E_MINE}", DM) == "x " + link(MINE, "mine")  # a DM is outside every server
     assert said(f"x {E_WAVE}", UNSURE) == f"x {L_WAVE}"
-    unchanged(f"x {E_WAVE}", NO_LINKS, p.NO_LINKS)
+    refused(f"x {E_WAVE}", p.NO_LINKS, NO_LINKS)
     unchanged(E_MINE, NO_LINKS)
     unchanged(f"x {E_WAVE}", UNSEEN)  # which server that is isn't known
     oncord_guilds.on_dispatch("THREAD_CREATE", {"id": THREAD, "guild_id": HERE, "parent_id": NO_LINKS, "type": 11})
-    unchanged(f"x {E_WAVE}", THREAD, p.NO_LINKS)
+    refused(f"x {E_WAVE}", p.NO_LINKS, THREAD)
     oncord_guilds.on_dispatch("CHANNEL_CREATE", {"id": UNSEEN, "guild_id": HERE, "type": 0})
     assert said(f"x {E_WAVE} {E_MINE}", UNSEEN) == f"x {L_WAVE} {E_MINE}"
 
@@ -144,7 +152,7 @@ def test_code_and_links():
         assert said(f"{text} {E_WAVE}") == f"{text} {L_WAVE}"
     assert said(f"a ` b {E_WAVE}") == f"a ` b {L_WAVE}"  # one backtick is no code
     assert said(f"\\`{E_WAVE}\\`") == f"\\`{L_WAVE}\\`"
-    unchanged(f"[see {E_WAVE}](https://example.com) {E_SPIN}", notice=p.IN_LINK)
+    refused(f"[see {E_WAVE}](https://example.com) {E_SPIN}", p.IN_LINK)
     unchanged(f"[see {E_MINE}](https://example.com)")
     assert said(f"[see](https://example.com) {E_WAVE}") == f"[see](https://example.com) {L_WAVE}"
     assert said(f"https://example.com/a{E_WAVE}") == f"https://example.com/a {L_WAVE}"
@@ -154,9 +162,9 @@ def test_too_long_and_no_previews():
     start()
     room = 2000 - len(L_WAVE)
     assert said("x" * room + E_WAVE) == "x" * room + L_WAVE
-    unchanged("x" * (room + 1) + E_WAVE, notice=p.TOO_LONG)
-    unchanged("👋" * (room // 2 + 1) + E_WAVE, notice=p.TOO_LONG)  # Discord's clients count these as two
-    unchanged(f"x {E_WAVE}", notice=p.NO_LINKS, flags=4)
+    refused("x" * (room + 1) + E_WAVE, p.TOO_LONG)
+    refused("👋" * (room // 2 + 1) + E_WAVE, p.TOO_LONG)  # Discord's clients count these as two
+    refused(f"x {E_WAVE}", p.NO_LINKS, flags=4)
     assert said(f"x {E_WAVE}", flags=4096) == f"x {L_WAVE}"
 
 
@@ -166,6 +174,9 @@ def test_edits_replies_and_posts():
     assert send("PATCH", path, {"content": f"x {E_WAVE}"})[1] == {"content": f"x {L_WAVE}"}
     assert send("PATCH", path, {"content": f"x {L_WAVE}"})[1] == {"content": f"x {L_WAVE}"}
     assert send("PATCH", path, {"flags": 4})[1] == {"flags": 4}
+    f, _ = send("PATCH", f"/api/v9/channels/{NO_LINKS}/messages/5", {"content": f"x {E_WAVE}"})
+    assert f.response.status_code == 400
+    assert send("PATCH", path, {"content": "x", "embeds": []})[1] == {"content": "x"}, "we take previews away"
     reply = {"message_reference": {"channel_id": CHAT, "message_id": "5"}, "allowed_mentions": {"replied_user": False}}
     assert post(f"x {E_WAVE}", **reply) == {"content": f"x {L_WAVE}", "nonce": "1", **reply}
     forum = {"name": f"title {E_WAVE}", "message": {"content": f"x {E_WAVE}", "sticker_ids": [PNG]}}
@@ -196,8 +207,8 @@ def test_stickers():
     assert out["content"] == f"[sticker]({sticker(PNG)})\n[sticker]({sticker(GIF, 'gif')})"
     unchanged("hi", sticker_ids=[OURS])
     unchanged("hi", sticker_ids=["749054660769218631"])
-    unchanged(f"hi {E_WAVE}", notice=p.NO_PICTURE, sticker_ids=[PNG, LOTTIE])
-    unchanged("", NO_LINKS, p.NO_LINKS, sticker_ids=[PNG])
+    refused(f"hi {E_WAVE}", p.NO_PICTURE, sticker_ids=[PNG, LOTTIE])
+    refused("", p.NO_LINKS, NO_LINKS, sticker_ids=[PNG])
     unchanged("", UNSEEN, sticker_ids=[PNG])
 
 
@@ -344,7 +355,7 @@ def test_native():
         assert said(f"{E_WAVE} {E_SPIN}", sticker_ids=[PNG]) == f"{L_WAVE} {L_SPIN}\n[sticker]({sticker(PNG)})"
         assert said(f"x {E_WAVE}", DM) == f"x {L_WAVE}"
         assert said(f"x {E_WAVE}", UNSURE) == f"x {L_WAVE}"
-        unchanged(f"x {E_WAVE}", NO_LINKS, p.NO_LINKS)
+        refused(f"x {E_WAVE}", p.NO_LINKS, NO_LINKS)
         run(program, folder, "nitro")
         text = (pathlib.Path(folder) / "native-fake-nitro.txt").read_text(encoding="utf-8")
         p.FILE.write_text(str(os.getpid()) + "\n" + text.split("\n", 1)[1], encoding="utf-8")
@@ -473,6 +484,8 @@ def test_shown_stickers():
     assert APNG in linked() and OURS not in linked()
     out = seen("MESSAGE_UPDATE", sticker(OURS), message_id="8")
     assert "sticker_items" not in out and OURS not in linked()
+    yours = seen("MESSAGE_CREATE", png, png, message_id="9", author={"id": ME})
+    assert "sticker_items" not in yours and len(yours["embeds"]) == 1, "an edit could save it; the preview stays"
     own = {"id": PNG, "name": "real", "format_type": 1}
     assert seen("MESSAGE_CREATE", png, sticker_items=[own])["sticker_items"] == [own]
     inner = {"content": f"{L_WAVE} {png}", "embeds": [{"type": "image", "url": picture(WAVE, "wave")}]}

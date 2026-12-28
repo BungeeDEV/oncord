@@ -117,6 +117,8 @@ def test_native_colours():
                 continue
             assert out.strip() == "ok", out
             sent = (pathlib.Path(d) / "native-state.txt.req").read_text(encoding="utf-8").splitlines()
+        assert re.fullmatch(r"&\d+", sent[0]) and set(sent[::2]) == {sent[0]}, "each line says which Phoenix"
+        sent = sent[1::2]
         assert sent[:2] == ["%~colours\tchat\t#241a1e", "%~colours\tchat\t#251a1e"], sent
         assert "%~colours\tchat\t" in sent and sent[-1] == "%~colours\ttext\t#000000", sent
 

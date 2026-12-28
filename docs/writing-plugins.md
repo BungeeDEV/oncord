@@ -98,6 +98,7 @@ All of them are optional. The other hooks:
 | `on_send(op, d)` | a gateway message from Phoenix; op 3 is your presence. `DROP` keeps it from Discord |
 | `on_cdn(req)` | a request for a picture; return an `http.Response` to answer it yourself. Addresses below `/oncord/` never go to Discord, so use those for your own |
 | `on_resend(event, data)` | an event a plugin sends Phoenix again, for plugins that change how messages or people look |
+| `on_save(req)` | every POST, PUT and PATCH to discord.com, also while the plugin is off. Take what the plugin only showed out of it, with `drop_ours(req, {field: values})`: Phoenix keeps showing it, and a form sends back what it was filled with. When something was typed on to it, `ask_if_left(req, field, ours, text)` refuses the save once and says why. `return block()` keeps the whole save from Discord |
 | `on_switch(on)` | the plugin was switched. When off, send back the real values of anything Phoenix keeps |
 | `slash_commands()` | a list of `SlashCommand(name, description, run, options)` for Discord's own "/" list. `run(channel_id, values)` returns a text only you see, `Send(text)` to send it as you, or None. Options come from `slash_option(name, description, kind, required)`; the kinds are text, whole, number, switch and person |
 | `on_command(args)` | a click on the plugin's own panel ([native-plugins.md](native-plugins.md#user-panel-rows)) |
@@ -176,10 +177,14 @@ All from `oncord_api`. Look here first:
 | | |
 |---|---|
 | `outgoing_message(req)`, `set_json_body(req, body)` | change a message you send |
+| `outside_code(text, change)` | change a text, but not the code in it |
+| `theirs(message)`, `someone_else(id)` | is it someone else's? Leave the user's own messages and profile as they are: an edit would post what you showed |
 | `messages_in(event, data)`, `top_messages(data)` | the messages in an event or an answer |
 | `watch_messages(note)`, `hide_fields(*keys)` | ready-made hooks: show every message to a function, empty some fields everywhere |
 | `walk(data, fn)`, `users_in(data)` | every dict or user inside something |
 | `fetch_message(channel, message)` | one message, or what went wrong |
+| `is_mine(id)`, `someone_else(id)` | two accounts can be connected, and `my_id()` is only the last one. Check `someone_else()` before you change how anyone looks |
+| `this_account()` | the account whose event, request or click this is, or None if it isn't certain |
 | `introduce(users)` | makes Phoenix know people, so a card or mention of them has a name |
 | `created_ms(id)`, `new_id()`, `id_number(id)` | ids: when made, a new one, comparing |
 | `default_avatar(user_id)`, `CDN` | pictures |

@@ -4,7 +4,7 @@
 import threading
 
 import chat_rows
-from oncord_api import config, my_id, save_config
+from oncord_api import config, is_mine, save_config
 
 NAME = "StreamerModeOnStream"
 DESCRIPTION = "Hides your private details with Streamer Mode while you share your screen"
@@ -37,7 +37,7 @@ def on_dispatch(event, data):
         timer.start()
     elif event in ("STREAM_CREATE", "STREAM_DELETE") and isinstance(data, dict):
         key = str(data.get("stream_key") or "")  # it ends with who streams
-        if my_id() and key.split(":")[-1] == str(my_id()):
+        if is_mine(key.split(":")[-1]):
             (streams.add if event == "STREAM_CREATE" else streams.discard)(key)
             write()
     return False

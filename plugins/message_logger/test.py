@@ -13,6 +13,7 @@ from helpers import message, remove  # noqa: E402
 
 from parity_common import ME, P, answer, dispatch, menu, notes, send, sent, set_setting, shows, turn_on  # noqa: E402
 
+import discord_users  # noqa: E402
 import oncord  # noqa: E402
 import oncord_api  # noqa: E402
 import oncord_guilds  # noqa: E402
@@ -74,17 +75,17 @@ def test_state_file():
     assert state() == "", "a plain message isn't in it"
     edit("101", "second")
     edit("101", "third", T2)
-    assert state() == "101\t9\t-\t2\n"
+    assert state() == "", "nor an edited one"
     # Phoenix draws a row once, so the file has to be there before the message
     seen = []
     old = oncord_api.hooks["send_event"]
     oncord_api.hooks["send_event"] = lambda e, d: seen.append(state())
     delete("102", "20")
     oncord_api.hooks["send_event"] = old
-    assert seen == ["101\t9\t-\t2\n102\t20\td\t0\n"], seen
+    assert seen == ["102\t20\td\t0\n"], seen
     menu("message", N, "highlight", "20", "102")
     delete("101")
-    assert state() == "101\t9\td\t2\n102\t20\tdh\t0\n"
+    assert state() == "101\t9\td\t0\n102\t20\tdh\t0\n"
     assert "secret" not in state() and "third" not in state()
     ml.on_switch(False)
     assert state() == ""
@@ -186,7 +187,7 @@ def test_sent_again_by_others():
     for flags in (mark, mark | ml.LOOKS["overlay"] | ml.FOLDED):
         data = {"id": "191", "channel_id": "9", "content": "new", "attachments": [], "flags": flags}
         ml.on_resend("MESSAGE_UPDATE", data)
-        assert data["content"] == look["content"] != "new" and data["flags"] == look["flags"] | mark, data
+        assert data["content"] == look["content"] == "new" and data["flags"] == look["flags"] | mark, data
     data = {"id": "192", "channel_id": "9", "content": "x", "flags": mark}
     assert not ml.on_resend("MESSAGE_UPDATE", data) and data["content"] == "x" and data["flags"] == mark
     remove(ACTIVE)
@@ -262,30 +263,69 @@ def test_requests_about_deleted_messages():
     assert f.response.status_code == 204 and sent[0][0] == "MESSAGE_DELETE" and not ml.history and not notes
 
 
-def test_old_versions_never_go_out():
+def test_old_versions_never_in_the_text():
+    """This Phoenix has no notes: they are only in the menu."""
     setup()
-    path = "/api/v9/channels/9/messages/"
+    for mid, author in (("171", ME), ("173", "7")):
+        create(mid, text="one\n\ntwo", author=author)
+        assert edit(mid, "three")["content"] == "three" == answer("/api/v9/channels/9/messages", [
+            message(mid, "9", "three", author)
+        ])[0]["content"]  # fmt: skip
+        menu("message", N, "history", "9", mid)
+        assert "> one" in sent[-1][1]["content"] and "> three" in sent[-1][1]["content"]
+    ml.clear(["171", "173"])
 
-    def edit(mid, author, *texts):
-        for text in texts:
-            dispatch("MESSAGE_UPDATE", message(mid, "9", text, author))
-        return ml.shown(ml.cache[mid])["content"]
 
-    create("171", text="one\n\ntwo", author=ME)
-    assert edit("171", ME, "three") == "three", "your own stay as they are"
+def test_left_by_an_older_oncord():
+    """Before v0.2.7 they were in the text, and in the edit box of your own message when it had the wrong account."""
+    setup()
 
-    # a second account logs in: the first one is still yours
-    dispatch("READY", {"user": {"id": "555"}, "guilds": [], "private_channels": []})
-    assert edit("171", ME, "four") == "four"
+    def saved(mid, text):
+        return send("PATCH", f"/api/v9/channels/9/messages/{mid}", {"content": text, "flags": 0})[1]
 
-    # and if they were shown anyway, an edit does not post them
-    create("173", text="one\n\ntwo")
-    box = edit("173", "7", "three", "one\n\ntwo", "four")
-    assert box.count("(edited)") == 3 and box.endswith("\nfour")
-    for typed, goes in ((box + " five", "four five"), ("-# small\nfour", "-# small\nfour"), ("four", "four")):
-        f, _ = send("PATCH", path + "173", {"content": typed, "flags": 0})
-        assert json.loads(f.request.content) == {"content": goes, "flags": 0}, typed
-    dispatch("READY", {"user": {"id": ME}, "guilds": [], "private_channels": []})
+    ours = "-# one\n-# uno (edited)\n-#  (edited)\n-# two (edited)\n"
+    assert saved("174", ours + "four five") == {"content": "four five", "flags": 0} and notes == [ml.LEFT_OUT]
+    assert saved("174", ours + "four")["content"] == ours + "four", "wanted: it goes the second time"
+    assert saved("175", ours.replace("uno", "unos") + "four")["content"] == "four", "something typed in one of them"
+    assert saved("176", ours[:-1])["content"] == "", "only a picture"
+    create("177", text="-# own (edited)\nwords", author=ME)
+    for mid, text in (("177", "-# own (edited)\nwords five"), ("178", "-# small\nfour"), ("179", "a (edited)\nb")):
+        assert saved(mid, text)["content"] == text
+    assert len(notes) == 3
+    turn_on()
+    assert saved("180", ours + "four")["content"] == "four", "also while it's off"
+
+
+def test_old_versions_are_a_note():
+    """What is in the text is copied by Copy Text."""
+    setup()
+    real, ml.message_notes.can_show = ml.message_notes.can_show, lambda: True
+    noted, real_note = {}, ml.message_note
+    ml.message_note = lambda _n, mids, text, foot="": noted.update({mids: text})
+    try:
+        discord_users.learn({"id": "7", "username": "ann"})
+        create("201", text="one <@7> <:hi:123456789012345678>")
+        assert edit("201", "two")["content"] == "two" and noted["201"] == "one @ann :hi: (edited)"
+        assert edit("201", "three", T2)["content"] == "three"
+        assert noted["201"] == "one @ann :hi: (edited)\ntwo (edited)" and state() == ""
+        create("202", text="one", author=ME)
+        assert edit("202", "two")["content"] == "two" and not noted.get("202")
+        create("203", text="x" * 3990)
+        edit("203", "y" * 3000)
+        edit("203", "z", T2)
+        assert noted["203"] == "y" * 3000 + " (edited)", "the newest that fit"
+        set_setting(N, "inlineEdits", False)
+        assert noted["201"] is None
+        set_setting(N, "inlineEdits", True)
+        assert noted["201"].startswith("one")
+        ml.on_switch(False)
+        assert noted["201"] is None
+        ml.on_switch(True)
+        assert noted["201"]
+        ml.clear(["201"])
+        assert noted["201"] is None
+    finally:
+        ml.message_notes.can_show, ml.message_note = real, real_note
 
 
 def test_quick_reaction():

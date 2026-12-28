@@ -4,7 +4,7 @@
 from oncord_api import PLAYING, define_settings, presence_of, resend_presence
 
 NAME = "GameActivityToggle"
-DESCRIPTION = "Switches your game activity on and off in one step"
+DESCRIPTION = "Switches your game activity on and off, but only in Discord on this PC"
 CATEGORY = "Privacy"
 NATIVE = True
 RESTART_NEEDED = False

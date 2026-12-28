@@ -52,6 +52,8 @@ def test_parity_send_timestamps():
 
     _, b = send("POST", MSG, {"content": "at `23:59`"})
     assert b["content"].startswith("at <t:") and b["content"].endswith(":t>"), b
+    for code in ("```\nat `23:59`\n```", "``run `23:59` ``", "`cron 23:59`"):
+        assert send("POST", MSG, {"content": code})[1]["content"] == code, "code stays"
     _, b = send("PATCH", MSG + "/5", {"content": "at `23:59`"})
     assert b["content"] == "at `23:59`", "edits are left alone, like Vencord"
     _, b = send("POST", MSG, {"content": "at <t:18:30>"})

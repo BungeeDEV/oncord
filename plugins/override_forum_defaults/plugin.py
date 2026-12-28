@@ -10,7 +10,19 @@ import time
 import oncord_api
 import oncord_guilds
 from files import until_written, write_atomic
-from oncord_api import Lookups, api, data_dir, define_settings, drop_ours, send_event, user_action, walk
+from oncord_api import (
+    Lookups,
+    api,
+    block,
+    data_dir,
+    define_settings,
+    drop_ours,
+    json_body,
+    notify,
+    send_event,
+    user_action,
+    walk,
+)
 
 NAME = "OverrideForumDefaults"
 DESCRIPTION = "Opens forum channels with the layout and order you prefer"
@@ -49,6 +61,7 @@ SETTINGS = define_settings(
 FORUM, MEDIA = 15, 16
 PER_MINUTE = 10
 CHANNEL = re.compile(r"^/channels/(\d+)$")
+NEW_CHANNEL = re.compile(r"^/guilds/(\d+)/channels$")
 CHANNELS = re.compile(r"^/guilds/\d+/channels$|^/channels/\d+$")
 OPENED = re.compile(r"^/channels/(\d+)/(?:threads/search|post-data)$")  # what Phoenix asks when you open a forum
 FILE = data_dir() / "forum-defaults.json"
@@ -68,6 +81,7 @@ def load():
 
 
 ours = load()  # channel id -> {field: the value Phoenix has from us}
+earlier = {}  # the same for values it had before: {field: {values}}. An open form may still have them
 
 
 def _save():
@@ -98,6 +112,9 @@ def note(c, want):
             forums[cid] = dict(c)
         put = {k: v for k, v in want.items() if c.get(k) != v}
         before = ours.get(cid)
+        for k, v in (before or {}).items():
+            if put.get(k) != v and c.get(k) != v:
+                earlier.setdefault(cid, {}).setdefault(k, set()).add(v)
         if put:
             ours[cid] = put
         else:
@@ -127,12 +144,17 @@ def override_all(data):
     return hit
 
 
+def server_of(cid):
+    gid = (forums.get(cid) or {}).get("guild_id") or (oncord_guilds.channel(cid) or {}).get("guild_id")
+    return str(gid) if gid else None
+
+
 def show(cid, values):
     """{}: the real values. A CHANNEL_UPDATE is the whole channel, and needs a server and a version newer than
     Phoenix's: without one (Discord's API has none) Phoenix hangs up."""
     with lock:
         c = forums.get(cid)
-        gid = c and (c.get("guild_id") or (oncord_guilds.channel(cid) or {}).get("guild_id"))
+        gid = c and server_of(cid)
         if not gid:
             return False
         c["version"] = max(int(time.time() * 1000), int(c.get("version") or 0) + 1)
@@ -208,10 +230,37 @@ def on_switch(on):
         threading.Thread(target=user_action(give_back), daemon=True, name="oncord-forumdefaults-off").start()
 
 
+SAME = (
+    "Forum Defaults already shows you this layout or order, so nothing was saved. "
+    "To set it for everyone, switch Forum Defaults off first."
+)
+LATE = "The layout and order from Forum Defaults weren't saved. If you picked them yourself, save once more."
+
+
+def on_save(req):
+    """Edit Channel, or a new forum, which can be a copy of one that has our values."""
+    m = CHANNEL.match(req.oncord_path) if req.method == "PATCH" else None
+    if m:
+        cids = [m[1]]
+    else:
+        m = NEW_CHANNEL.match(req.oncord_path) if req.method == "POST" else None
+        cids = [cid for cid in {*ours, *earlier} if server_of(cid) in (m[1], None)] if m else []
+    if not cids:
+        return None
+    gone = late = False
+    with lock:
+        for cid in cids:
+            gone |= bool(drop_ours(req, {k: (v,) for k, v in ours.get(cid, {}).items()}))
+            if drop_ours(req, earlier.get(cid, {})):
+                late = True
+                del earlier[cid]
+    nothing_left = (gone or late) and json_body(req) == {}
+    if late or nothing_left:
+        notify(LATE if late else SAME)
+    return block(400, {"message": LATE if late else SAME, "code": 50035}) if nothing_left else None
+
+
 def on_request(req):
-    m = CHANNEL.match(req.oncord_path)
-    if m and req.method == "PATCH":
-        drop_ours(req, {k: (v,) for k, v in ours.get(m.group(1), {}).items()})
     m = OPENED.match(req.oncord_path)
     if m:
         ask(m.group(1))
@@ -226,6 +275,7 @@ def on_dispatch(event, data):
     if event == "CHANNEL_DELETE" and isinstance(data, dict):
         with lock:
             forums.pop(str(data.get("id")), None)
+            earlier.pop(str(data.get("id")), None)
             known = ours.pop(str(data.get("id")), None)
         if known:
             save()

@@ -10,7 +10,7 @@ import time
 
 from files import write_atomic
 from logs import log, what
-from oncord_api import cache_dir, define_settings, download
+from oncord_api import MY_DETAILS, cache_dir, define_settings, download, drop_ours, json_body
 from pictures import LIMIT, Pictures
 
 NAME = "USRBG"
@@ -108,6 +108,13 @@ def on_dispatch(event, d):
     if event == "READY":
         refresh()
     return False
+
+
+def on_save(req):
+    """Your own profile may show the stand-in too, and saving it must not send that."""
+    body = json_body(req) if MY_DETAILS.match(req.oncord_path) else None
+    if isinstance(body, dict):
+        drop_ours(req, {k: (v,) for k, v in body.items() if STAND_IN in str(v)})
 
 
 def on_response(req, d):

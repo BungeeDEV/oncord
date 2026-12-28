@@ -137,6 +137,41 @@ def test_only_decors_own_pictures():
         assert shown("7", avatar_decoration_data=dict(REAL)) == REAL, bad
 
 
+def test_saving_your_profile():
+    start()
+    dc.known[ME] = ["a_mine", 9e18]
+    ours = shown(ME, avatar_decoration_data=dict(REAL))
+    assert ours["asset"] == "a_mine", "yours shows too"
+    real = {"asset": "a_real", "sku_id": "1144058844004233369", "expires_at": 1766000000}
+
+    def saves(path, body):
+        return send("PATCH", "/api/v9" + path, body)[1]
+
+    def check():
+        for path in ("/users/@me", "/users/@me/profile", "/guilds/3/members/@me", "/guilds/3/profile/@me"):
+            for made_up in (
+                {"avatar_decoration_data": ours},
+                {"avatar_decoration_data": {"asset": "a_mine"}},
+                {"avatar_decoration_sku_id": ours["sku_id"]},
+                {"avatar_decoration_id": int(ours["sku_id"])},
+                {"avatar_decoration": "a_mine"},
+            ):
+                assert saves(path, {"bio": "x", "accent_color": 5, **made_up}) == {"bio": "x", "accent_color": 5}
+            for yours in (
+                {"avatar_decoration_data": real},
+                {"avatar_decoration_data": None},
+                {"avatar_decoration_sku_id": real["sku_id"]},
+                {"avatar_decoration_id": None},
+            ):
+                assert saves(path, yours) == yours
+
+    check()
+    dc.by_sku.clear()  # oncord restarted
+    check()
+    turn_on()
+    check()
+
+
 def test_who_is_asked_about():
     start()
     dispatch("READY", {"user": person(ME), "users": [person("20")]})

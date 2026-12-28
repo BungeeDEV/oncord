@@ -3,9 +3,13 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
+from mitmproxy.test import tflow  # noqa: E402
+
 from parity_common import ME, P, dispatch, sent, set_setting, turn_on  # noqa: E402
 
+import account
 import gateway
+import logins
 import oncord
 import oncord_api
 import plugin_commands
@@ -242,28 +246,84 @@ def test_applies_at_once():
     connected = gateway.injector.GATEWAYS
     before = oncord_api.hooks["resend_presence"]
     oncord_api.hooks["resend_presence"] = presence.resend_presence
-    gateway.injector.GATEWAYS = {object()}
+    flow = tflow.twebsocketflow()
+    flow.metadata["oncord_seq"] = 1
+    gateway.injector.GATEWAYS = {flow}
+    connection = logins.signs_in(flow, "login")
+
+    def here():
+        with logins.from_connection(connection):
+            return message()[0]
+
     try:
         d = {"status": "online", "since": 0, "afk": False, "activities": [{"name": "Minecraft", "type": 0}]}
-        presence.from_phoenix(d)
-        presence.apply_send(3, d)
-        presence.sent(d)
-        assert message()[0] == SILENT
+        presence.from_phoenix(connection, d)
+        with logins.from_connection(connection):
+            presence.apply_send(3, d)
+        presence.sent(connection, d)
+        assert here() == SILENT
         P[N].SETTINGS.set("games", "Celeste")
-        assert message()[0] == 0
+        assert here() == 0
         P[N].SETTINGS.set("games", "")
-        assert message()[0] == SILENT
+        assert here() == SILENT
         plugin_switch.set_plugin(N, False)
-        assert message()[0] == 0
+        assert here() == 0
         plugin_switch.set_plugin(N, True)
-        assert message()[0] == SILENT, "switched on during a game"
+        assert here() == SILENT, "switched on during a game"
     finally:
         gateway.injector.GATEWAYS = connected
         oncord_api.hooks["resend_presence"] = before
-        presence._presence["timer"] and presence._presence["timer"].cancel()
-        presence._presence.update(sent=None, at=-1e9, timer=None)
-        presence.LAST_PRESENCE.clear()
+        connection["timer"] and connection["timer"].cancel()
+        connection.update(flow=None, timer=None)
         phoenix("online")
+        P[N].flags_back()
+
+
+def test_two_accounts():
+    """A game in one Discord leaves the other one alone."""
+    turn_on(N)
+    other = "43"
+    connections = []
+    for uid in (ME, other):
+        connections.append(logins._new(f"login {uid}") | {"account": uid})
+        logins.sessions[uid] = connections[-1]
+        with logins.from_connection(connections[-1]):
+            muted = [{"guild_id": "9", "message_notifications": 2 if uid == other else 0, "channel_overrides": []}]
+            account.on_ready({"user": {"id": uid}})
+            server = {"id": "9", "properties": {}, "roles": [], "channels": [{"id": "90", "type": 0}]}
+            dispatch("READY", {"user": {"id": uid}, "guilds": [server], "user_guild_settings": {"entries": muted}})
+    mine, others = connections
+    # a Discord of yours that was closed during a game
+    closed = logins._new("closed") | {"account": ME}
+    with logins.from_connection(closed):
+        phoenix("online", "Minecraft")
+
+    def on(connection, do, *args, **more):
+        with logins.from_connection(connection):
+            return do(*args, **more)
+
+    def call(connection, event="CALL_CREATE", ringing=(ME, other)):
+        d = {"channel_id": "60", "ringing": list(ringing)}
+        on(connection, dispatch, event, d)
+        return d["ringing"]
+
+    try:
+        assert on(mine, phoenix, "online", "Minecraft") == "dnd" and on(others, phoenix, "online") == "online"
+        assert on(mine, message)[0] == SILENT and on(others, message)[0] == 0
+        assert on(mine, message, "90", guild_id="9")[0] == SILENT, "muted by the other account only"
+        assert on(mine, message, author=ME)[0] == 0 and on(mine, message, author=other)[0] == SILENT
+        assert call(mine) == [] and call(others) == [ME, other]
+        n = len(sent)
+        on(others, phoenix, "online", "Minecraft")
+        on(mine, phoenix, "online")
+        assert [d["ringing"] for _e, d in sent[n:]] == [[], [ME]], "the other one still plays"
+        n = len(sent)
+        P[N].on_switch(False)
+        assert [d["ringing"] for _e, d in sent[n:]] == [[ME, other]] and on(others, message)[0] == 0
+    finally:
+        logins.sessions.clear()
+        account.yours.clear()
+        account.me["id"] = ME
         P[N].flags_back()
 
 
@@ -381,6 +441,7 @@ if __name__ == "__main__":
     test_settings_cant_be_saved()
     test_no_pings()
     test_applies_at_once()
+    test_two_accounts()
     test_servers()
     test_calls()
     test_with_other_plugins()

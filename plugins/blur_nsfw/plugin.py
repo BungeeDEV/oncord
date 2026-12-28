@@ -24,12 +24,13 @@ from oncord_api import (
     id_list,
     later,
     send_event,
+    theirs,
     top_messages,
     walk,
 )
 
 NAME = "BlurNSFW"
-DESCRIPTION = "Blurs uploaded pictures in age-restricted channels, but not link previews"
+DESCRIPTION = "Blurs pictures others upload in age-restricted channels, not link previews"
 CATEGORY = "Privacy"
 RESTART_NEEDED = False
 
@@ -186,17 +187,23 @@ def resolve(cid):
         if ch is None or is_nsfw(cid) is None or outdated(cid):
             failed[cid] = time.monotonic() + RETRY
             return  # what waits stays blurred, until another try gets an answer
-        msgs = waiting.pop(cid, {}).values()
-    show_again(cid, msgs, ch.get("guild_id") or (oncord_guilds.channel(cid) or {}).get("guild_id"))
+    show_again(cid, ch.get("guild_id") or (oncord_guilds.channel(cid) or {}).get("guild_id"))
 
 
-def show_again(cid, msgs, gid):
+def show_again(cid, gid):
     """The messages that are blurred and shouldn't be, or the other way round."""
     want = blurred(cid)
-    for msg, attachments, is_blurred, when in list(msgs):
+    with lock:
+        found = list(waiting.get(cid, {}).items())
+    for mid, (_msg, _attachments, is_blurred, when) in found:
+        if is_blurred != want:
+            time.sleep(max(0.0, when + SETTLE - time.monotonic()))
+        with lock:  # it may have been edited or deleted meanwhile
+            msg, attachments, is_blurred, _when = waiting.get(cid, {}).pop(mid, (None, None, want, 0))
+            if not waiting.get(cid):
+                waiting.pop(cid, None)
         if is_blurred == want:
             continue
-        time.sleep(max(0.0, when + SETTLE - time.monotonic()))
         m = dict(copied(msg), attachments=attachments)
         m.pop("reactions", None)
         if gid:
@@ -238,11 +245,29 @@ def handle(msg):
                 waiting[cid][msg.get("id")] = (msg, copied(msg["attachments"]), blur, time.monotonic())
             if open_channel.is_open(cid):
                 ask(cid)
+        elif cid in waiting:
+            waiting[cid].pop(msg.get("id"), None)
     return spoil(msg) if blur else False
 
 
+def follow(update):
+    """An edit that handle() doesn't get: what waits must not undo it."""
+    with lock:
+        msgs = waiting.get(str(update.get("channel_id")), {})
+        if update.get("id") not in msgs:
+            return False
+        msg, attachments, blur, when = msgs[update["id"]]
+        attachments = copied(update.get("attachments", attachments))
+        if attachments:
+            msgs[update["id"]] = (copied(msg) | copied(update), attachments, blur, when)
+        else:
+            del msgs[update["id"]]
+    return blur and spoil(update)
+
+
 def pictures(msg):
-    return bool(msg.get("attachments") and msg.get("channel_id"))
+    """Not your own: an edit could save the new names."""
+    return bool(msg.get("attachments") and msg.get("channel_id") and theirs(msg))
 
 
 def on_switch(on):
@@ -280,7 +305,9 @@ def on_dispatch(event, data):
         note(data)
     elif event in ("MESSAGE_CREATE", "MESSAGE_UPDATE"):
         # without a server it's a DM, which is never NSFW
-        return pictures(data) and bool(data.get("guild_id") or is_nsfw(str(data["channel_id"]))) and handle(data)
+        if pictures(data) and (data.get("guild_id") or is_nsfw(str(data["channel_id"]))):
+            return handle(data)
+        return event == "MESSAGE_UPDATE" and follow(data)
     elif event == "MESSAGE_DELETE":
         with lock:
             waiting.get(str(data.get("channel_id")), {}).pop(data.get("id"), None)

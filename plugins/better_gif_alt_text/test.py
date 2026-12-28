@@ -5,7 +5,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from parity_common import P, answer, dispatch, turn_on  # noqa: E402
+from parity_common import ME, P, answer, dispatch, turn_on  # noqa: E402
 
 
 def test_parity_better_gif_alt_text():
@@ -47,6 +47,8 @@ def test_parity_better_gif_alt_text():
     assert a[1]["description"] == "my alt"
     assert "description" not in a[2]
     assert a[3]["description"] == "GIF"
+    own = {**msg(), "author": {"id": ME}}
+    assert "description" not in dispatch("MESSAGE_CREATE", own)["attachments"][0], "yours: an edit could save it"
     h = answer("/api/v9/channels/2/messages", [msg()])
     assert h[0]["attachments"][0]["description"] == "GIF: happy cat"
     print("BetterGifAltText ok")

@@ -2,7 +2,6 @@
 """Shows "• she/her" after the author's name in chat. Pronouns come from the profiles Phoenix itself loads; this
 plugin never asks for one. The server profile's win over the global ones."""
 
-import json
 import re
 import threading
 from urllib.parse import parse_qs, urlparse
@@ -10,7 +9,7 @@ from urllib.parse import parse_qs, urlparse
 import chat_rows
 from oncord_api import (
     MESSAGE_LISTS,
-    Recent,
+    MessageCopies,
     define_settings,
     fits,
     is_message,
@@ -54,8 +53,8 @@ KEEP = 2000
 global_pronouns = {}  # user id -> pronouns
 guild_pronouns = {}  # (server id, user id) -> pronouns
 guild_of = {}  # channel id -> server id
-recent = Recent(KEEP)  # message id -> untouched copy
 lock = threading.Lock()
+recent = MessageCopies(lock, KEEP)
 
 FILE = chat_rows.ChatFile("pronouns")
 FILE.option("color", COLOR)
@@ -90,18 +89,12 @@ def apply(msg):
     return FILE.set(msg["id"], SEP + p if p else None)
 
 
-def remember(msg):
-    with lock:
-        copy = json.loads(json.dumps(msg))
-        copy.pop("reactions", None)
-        recent[str(msg["id"])] = copy
-
-
 def handle(node):
     changed = False
     for msg in top_messages(node):
         server_of(msg)
-        remember(msg)
+        with lock:
+            recent.put(msg)
         changed |= apply(msg)
     if changed:
         FILE.write()
@@ -128,7 +121,7 @@ def learn(uid, gid, data):
 
 def resend(uid):
     with lock:
-        mine = [json.loads(json.dumps(m)) for m in recent.values() if str(m["author"].get("id")) == uid]
+        mine = [dict(m) for m in recent.values() if str(m["author"].get("id")) == uid]
     mine = mine[-50:]
     changed = False
     for m in mine:

@@ -8,6 +8,8 @@ import time
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from parity_common import ME, P, answer, dispatch, go_to, send, sent, set_setting, turn_on
 
+import account
+
 # OnePingPerDM
 
 
@@ -49,6 +51,7 @@ def test_parity_batch2():
     send("POST", "/api/v9/channels/d1/messages/13/ack", {"token": None})
     ups = [d for e, d in sent[n:] if e == "MESSAGE_UPDATE"]
     assert [u["id"] for u in ups] == ["12", "13"] and all(u["flags"] == 0 for u in ups), ups
+    assert all(set(u) == {"id", "channel_id", "flags"} for u in ups), "an edit in between stays"
     m = msg(14, "d1")
     dispatch("MESSAGE_CREATE", m)
     assert m["flags"] == 0
@@ -83,7 +86,22 @@ def test_parity_batch2():
     for i in range(1000, 1300):  # a DM that is never opened: only the newest are kept
         dispatch("MESSAGE_CREATE", msg(i, "d9"))
     kept = P["OnePingPerDM"].quiet["d9"]
-    assert len(kept) == 200 and kept[-1]["id"] == "1299", len(kept)
+    assert len(kept) == 200 and list(kept)[-1] == "1299", len(kept)
+    # Discord's own news wins
+    dispatch("MESSAGE_UPDATE", {"id": "1299", "channel_id": "d9", "flags": 4})
+    dispatch("MESSAGE_DELETE", {"id": "1298", "channel_id": "d9"})
+    dispatch("MESSAGE_UPDATE", {"id": "1297", "channel_id": "d9", "content": "edited"})
+    assert list(kept)[-1] == "1297"
+
+    # the first account is still yours after a second one signed in
+    set_setting("OnePingPerDM", "allowMentions", True)
+    dispatch("READY", {"user": {"id": "43"}, "private_channels": []})
+    account.yours.add(ME)
+    dispatch("MESSAGE_CREATE", msg(50, "d5"))
+    for i, kw, flags in ((51, {}, SILENT), (52, {"mentions": [{"id": ME}]}, 0), (53, {"author": ME}, 0), (54, {}, 0)):
+        dispatch("MESSAGE_CREATE", m := msg(i, "d5", **kw))
+        assert m["flags"] == flags, m
+    account.yours.discard(ME)
     print("OnePingPerDM ok")
 
     # PauseInvitesForever

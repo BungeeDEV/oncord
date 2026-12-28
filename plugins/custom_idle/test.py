@@ -71,9 +71,9 @@ def test_parity_custom_idle():
     assert not [line for line in menus.menu_when_lines() if line[0] == "CustomIdle"]
     phoenix_sends(3, pres("idle", **AWAY))
     phoenix_sends(3, pres("dnd"))
-    assert idle._held
+    assert idle.held()
     set_setting("CustomIdle", "remainInIdle", False)
-    assert not idle._held and phoenix_sends(3, pres("dnd"))["status"] == "dnd"
+    assert not idle.held() and phoenix_sends(3, pres("dnd"))["status"] == "dnd"
     set_setting("CustomIdle", "remainInIdle", True)
     phoenix_sends(3, pres("idle", **AWAY))
     assert phoenix_sends(3, pres("online"))["status"] == "online"
@@ -106,7 +106,7 @@ def test_parity_custom_idle():
     notes.clear()
     for own in (pres("idle"), pres("idle", **AWAY), pres("idle")):
         assert phoenix_sends(3, dict(own)) == own
-    assert not notes and not idle._held
+    assert not notes and not idle.held()
 
     set_setting("CustomIdle", "idleTimeout", 0)
     phoenix_sends(3, pres("online"))
@@ -118,9 +118,9 @@ def test_parity_custom_idle():
     set_setting("CustomIdle", "idleTimeout", 5)  # shorter than Phoenix: idle at Phoenix's time
     assert phoenix_sends(3, pres("idle", **AWAY))["status"] == "idle"
     phoenix_sends(3, pres("online"))
-    assert idle._held
+    assert idle.held()
     idle.on_switch(False)
-    assert not idle._held and phoenix_sends(3, pres("online"))["status"] == "online"
+    assert not idle.held() and phoenix_sends(3, pres("online"))["status"] == "online"
 
     oncord_api.save_config("CustomIdle", {"minutes": 0})
     phoenix_sends(3, pres("online"))

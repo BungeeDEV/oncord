@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Removes tracking from links in messages you send or edit. clear_urls_rules.json is a copy of the ClearURLs
+"""Removes tracking from links in messages you send or edit, but not from those in code. clear_urls_rules.json is a copy of the ClearURLs
 extension's data.min.json (LGPL-3.0.txt, github.com/ClearURLs/Rules). A bad pattern could stop the proxy, so new ones
 come only with oncord's updates."""
 
@@ -9,14 +9,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote_plus
 
-from oncord_api import json_body, outgoing_message, set_json_body
+from oncord_api import NEW_POST, json_body, outgoing_message, outside_code, set_json_body
 
 NAME = "ClearURLs"
 DESCRIPTION = "Removes tracking from the links you send"
 CATEGORY = "Privacy"
 
 RULES = Path(__file__).with_name("clear_urls_rules.json")
-NEW_POST = re.compile(r"^/channels/\d+/threads$")  # in a forum
 LINK = re.compile(r"https?://[^\s<]+")
 AFTER_LINK = ".,:;\"')]|>"  # at the end of a link these belong to the sentence around it
 
@@ -89,7 +88,7 @@ def clean_text(text):
         link = m[0].rstrip(AFTER_LINK)
         return clean_link(link) + m[0][len(link) :]
 
-    return LINK.sub(swap, text)
+    return outside_code(text, lambda part: LINK.sub(swap, part))
 
 
 def on_request(req):

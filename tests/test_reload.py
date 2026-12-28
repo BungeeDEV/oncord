@@ -18,6 +18,8 @@ def test_reload():
     api, account, guilds, local = (sys.modules[n] for n in ("oncord_api", "account", "oncord_guilds", "local_only"))
     api.API_HEADERS["authorization"] = "TOKEN"
     account.me["id"] = "42"
+    account.yours.update(("41", "42"))
+    session = sys.modules["logins"].sessions["s"] = sys.modules["logins"]._new("login")
     local.ours("1300000000000000007")
     guilds.on_dispatch("GUILD_CREATE", {"id": "1", "name": "One"})
     native = sys.modules["oncord_native"]
@@ -27,6 +29,8 @@ def test_reload():
         assert callable(getattr(second, hook)) and getattr(second, hook) is not getattr(first, hook)
     new = sys.modules["oncord_api"]
     assert new is not api and new.API_HEADERS == {"authorization": "TOKEN"} and new.my_id() == "42"
+    assert new.is_mine("41") and new.is_mine("42") and not new.someone_else("41"), "every account of yours"
+    assert sys.modules["logins"].sessions == {"s": session}
     assert sys.modules["oncord_guilds"].guild_name("1") == "One"
     assert sys.modules["local_only"].is_ours("1300000000000000007"), "still kept away from Discord"
     assert native.apply_requests is sys.exit, "the old thread that reads the page's clicks ends"

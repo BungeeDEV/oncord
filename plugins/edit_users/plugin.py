@@ -12,19 +12,24 @@ import re
 import time
 from pathlib import Path
 
+import account
 import chat_rows
 import oncord_native
 from discord_users import fetch_profile
+from files import write_atomic
 from oncord_api import (
     CDN,
     MEMBER_PATH,
+    MY_DETAILS,
     Recent,
+    ask_if_left,
+    cache_dir,
     config,
     copy_text,
     default_avatar,
     drop_ours,
+    is_mine,
     known_user,
-    my_id,
     notify,
     save_config,
     send_event,
@@ -92,9 +97,7 @@ ONE_NAME = re.compile(r"(?:<@!?)?(\d+)>?\s*=(.*)", re.S)
 
 
 def names_text():
-    return "; ".join(
-        f"{uid} = {o['username']}" for uid, o in users().items() if o.get("username") and uid != str(my_id())
-    )
+    return "; ".join(f"{uid} = {o['username']}" for uid, o in users().items() if o.get("username") and not is_mine(uid))
 
 
 def read_names(text):
@@ -107,7 +110,7 @@ def read_names(text):
         m = ONE_NAME.fullmatch(part)
         if not m:
             raise ValueError(f'"{part[:40]}" isn\'t written as ID = name')
-        if m[1] == str(my_id()):
+        if is_mine(m[1]):
             raise ValueError("that's your own ID, and only other people can get a name")
         out[m[1]] = " ".join(m[2].split())
     return {uid: name for uid, name in out.items() if name}
@@ -162,7 +165,7 @@ def copy_id(uid, _gid):
 
 
 def not_you(uid):
-    return uid != str(my_id())
+    return not is_mine(uid)
 
 
 user_menu(NAME, "copy", "Copy ID for a New Name", copy_id, when=not_you, shown_unknown=True)
@@ -500,17 +503,63 @@ def rewrite(d, table):
     return hit
 
 
+SHOWN = cache_dir() / "edit-users-shown.json"  # oncord may restart while Phoenix still shows them
+
+
+def read_shown():
+    try:
+        saved = json.loads(SHOWN.read_text(encoding="utf-8"))
+        return {"pid": saved["pid"], "names": {uid: list(names) for uid, names in saved["names"].items()}}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {"pid": None, "names": {}}
+
+
+shown_names = read_shown()  # pid: the Phoenix they were shown in, names: {user id: [every name since it started]}
+
+
+def remember_names(table):
+    new = [(u, o["username"]) for u, o in table.items() if o.get("username")]
+    if all(name in shown_names["names"].get(uid, ()) for uid, name in new):
+        return
+    fit = oncord_native.fit()
+    pid = fit.pid if fit else shown_names["pid"]
+    if shown_names["pid"] not in (None, pid):
+        shown_names["names"] = {}
+    shown_names["pid"] = pid
+    for uid, name in new:
+        names = shown_names["names"].setdefault(uid, [])
+        if name not in names:
+            names.append(name)
+    try:
+        write_atomic(SHOWN, json.dumps(shown_names))
+    except OSError:
+        pass  # still known until oncord restarts
+
+
 def apply(data):
     table = dict.fromkeys(changed_bots, {}) | {uid: o for uid, o in users().items() if someone_else(uid)}
+    remember_names(table)
     return bool(table) and walk(data, lambda d: rewrite(d, table))
 
 
-def on_request(req):
-    """The box may have been filled with our name."""
+LEFT = "This still has the name from Edit Users in it, so it wasn't saved. If you want it in there, save it once more."
+
+
+def on_save(req):
+    """The box may have been filled with a name of ours, also with an older one. Another account of yours had one
+    while it was someone else."""
     m = MEMBER_PATH.match(req.oncord_path)
-    name = users().get(m.group(1), {}).get("username") if m and req.method == "PATCH" else None
-    if name:
-        drop_ours(req, {"nick": (name,)})
+    if not m and not MY_DETAILS.match(req.oncord_path):
+        return
+    now = users()
+    ours = []
+    for uid in [m.group(1)] if m else account.yours:
+        ours += [*shown_names["names"].get(uid, ()), now.get(uid, {}).get("username") or ""]
+    ours = [name for name in ours if name]
+    if ours:
+        drop_ours(req, {"nick": ours, "global_name": ours})
+        for key in ("nick", "global_name"):
+            ask_if_left(req, key, lambda name: any(one in name for one in ours), LEFT)
 
 
 def on_dispatch(event, data):

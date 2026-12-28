@@ -237,7 +237,7 @@ static void take_msg(uint64_t *m) {
         extern int __attribute__((ms_abi)) AllowSetForegroundWindow(uint32_t);
         AllowSetForegroundWindow(0xffffffff);   // ASFW_ANY
 #endif
-        FILE *f = fopen(requests_path, "a");   // the proxy does it (core/oncord.py PAGE_ACTIONS)
+        FILE *f = requests_open();   // the proxy does it (core/oncord.py PAGE_ACTIONS)
         if (f) {
             fprintf(f, "*%s\n", ACTIONS[index - BUTTON_MSG]);
             fclose(f);

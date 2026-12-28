@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """HideMedia: toggled from the menu, stripped everywhere."""
 
+import json
 import os
 import pathlib
 import sys
@@ -8,8 +9,9 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
 from helpers import PATH, FakeApi, message, remove  # noqa: E402
 
-from parity_common import P, answer, dispatch, menu, sent, shows, turn_on  # noqa: E402
+from parity_common import ME, P, answer, dispatch, menu, notes, send, sent, shows, turn_on  # noqa: E402
 
+import oncord  # noqa: E402
 import oncord_api  # noqa: E402
 import oncord_native  # noqa: E402
 
@@ -84,6 +86,14 @@ def test_parity_hide_media():
     assert sent[n][1]["attachments"] == [{"id": "1", "filename": "a.png"}]
     assert dispatch("MESSAGE_UPDATE", msg())["attachments"]
 
+    # an edit without its author: showing the media again must not undo it, nor may its embeds show
+    menu("message", N, "toggle", C, M)
+    edited = {"id": M, "channel_id": C, "guild_id": G, "content": "edited", "embeds": [{"type": "image", "url": "v"}]}
+    assert dispatch("MESSAGE_UPDATE", dict(edited))["embeds"] == []
+    menu("message", N, "toggle", C, M)
+    up = sent[-1][1]
+    assert up["content"] == "edited" and up["embeds"] == edited["embeds"] and up["attachments"], up
+
     del asked[:]
     assert menu("message", N, "toggle", C, M2) is None
     assert asked == [f"/channels/{C}/messages?limit=1&around={M2}", f"/channels/{C}"]
@@ -108,5 +118,53 @@ def test_parity_hide_media():
     print("HideMedia ok")
 
 
+def test_edits_keep_the_files():
+    N = "HideMedia"
+    h = P[N]
+    turn_on(N)
+    old, new = {"id": "81", "filename": "a.png"}, {"id": "0", "filename": "b.png", "uploaded_filename": "x/b"}
+
+    def mine(mid):
+        return message(mid, "200", "hi", ME, attachments=[dict(old)], embeds=[{"type": "rich"}], guild_id="100")
+
+    def edit(mid, **body):
+        return send("PATCH", f"/api/v9/channels/200/messages/{mid}", body)
+
+    dispatch("MESSAGE_CREATE", mine("801"))
+    assert edit("801", attachments=[])[1] == {"attachments": []}, "not hidden: you removed the file yourself"
+    assert menu("message", N, "toggle", "200", "801") is None
+    for lists in ({"attachments": []}, {"attachments": None, "embeds": [], "components": []}):
+        assert edit("801", content="new", **lists)[1] == {"content": "new"}, lists
+    added = edit("801", content="new", attachments=[dict(new)])[1]
+    assert added["attachments"] == [old, new], "a file you add comes behind the hidden one"
+    kept = h.seen.pop("801")
+    flow, _ = edit("801", attachments=[dict(new)])
+    assert flow.response.status_code == 400 and notes[-1] == h.SHOW_FIRST
+    h.seen["801"] = kept
+
+    # off: the files are back, so an empty list is your own doing again
+    turn_on()
+    del sent[:]
+    h.on_switch(False)
+    assert [d["attachments"] for _e, d in sent if d["id"] == "801"] == [[old]]
+    assert edit("801", attachments=[])[1] == {"attachments": []}
+    turn_on(N)
+    config = {"plugins": {N: True}, "config": {N: {"hidden": ["801"]}}}
+    oncord.CONFIG.write_text(json.dumps(config))
+    del sent[:]
+    h.on_switch(True)
+    assert [d["attachments"] for _e, d in sent if d["id"] == "801"] == [[]], "on again: hidden again"
+    assert edit("801", content="x", attachments=[])[1] == {"content": "x"}
+
+    # oncord started again with the plugin off: it can't know what Phoenix has, so it asks once
+    config["plugins"] = {}
+    oncord.CONFIG.write_text(json.dumps(config))
+    h.emptied.clear(), h.whole.clear()
+    flow, _ = edit("801", attachments=[])
+    assert flow.response.status_code == 400 and notes[-1] == h.ONCE_MORE
+    assert edit("801", attachments=[])[1] == {"attachments": []}
+
+
 if __name__ == "__main__":
     test_parity_hide_media()
+    test_edits_keep_the_files()

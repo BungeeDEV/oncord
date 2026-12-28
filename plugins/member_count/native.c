@@ -95,7 +95,7 @@ static void mc_look_up(uint64_t server) {
     for (size_t i = 0; i < n; i++)
         if (mc_requested[i] == server) return;
     mc_requested[mc_nrequested++ % n] = server;
-    FILE *f = fopen(requests_path, "a");
+    FILE *f = requests_open();
     if (!f) return;
     fprintf(f, "!" MC_NAME "\tcount %llu\n", (unsigned long long)server);
     fclose(f);

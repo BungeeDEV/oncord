@@ -35,7 +35,17 @@ MOST = 60  # folders
 MAX_BYTES = 1024 * 1024
 LOAD_SECONDS = 4.0
 DESCRIPTION_CHARS = 200
-HOOKS = ("on_request", "on_response", "on_dispatch", "on_send", "on_cdn", "on_resend", "on_switch", "on_command")
+HOOKS = (
+    "on_request",
+    "on_save",
+    "on_response",
+    "on_dispatch",
+    "on_send",
+    "on_cdn",
+    "on_resend",
+    "on_switch",
+    "on_command",
+)
 _TEXTS = ("DESCRIPTION", "LABEL", "HOW", "SETUP", "RISK")
 _NAME = re.compile(r"[A-Za-z0-9_-]{1,40}")
 _NAME_LINE = re.compile(r"""^NAME\s*=\s*(["'])([A-Za-z0-9_-]+)\1""", re.M)  # when the file can't be parsed

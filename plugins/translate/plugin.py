@@ -229,6 +229,7 @@ def translate(cid, mid):
 
 # what must arrive as it was written: mentions, emojis, timestamps, commands and links
 MARKS = re.compile(r"<(?:@[!&]?|#|a?:\w+:|t:|/[^:>\n]+:|id:)[^<>\s]*>|https?://[^\s<>]+|@everyone|@here")
+FORMAT = re.compile(r"\|\||`+")  # spoiler bars and code: without them, what was hidden shows
 SPACE = r"\s*"
 
 
@@ -238,7 +239,8 @@ def keep_marks(text, out):
     for mark in set(marks):
         if mark not in out and mark[0] == "<":
             out = re.sub(SPACE.join(map(re.escape, mark)), lambda _m, mark=mark: mark, out, flags=re.I)
-    return out if sorted(MARKS.findall(out)) == sorted(marks) else None
+    same = sorted(MARKS.findall(out)) == sorted(marks) and FORMAT.findall(out) == FORMAT.findall(text)
+    return out if same else None
 
 
 def for_sending(text):
@@ -253,7 +255,7 @@ def for_sending(text):
         return text, None
     out = keep_marks(text, out)
     if not out:
-        return text, "Google Translate broke a mention, an emoji or a link"
+        return text, "Google Translate broke a mention, an emoji, a link, a spoiler or code"
     if len(out) > 2000 >= len(text):
         return text, "The translation is too long"
     return out, None

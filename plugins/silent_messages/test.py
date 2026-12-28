@@ -49,8 +49,15 @@ def test_parity_silent_messages():
     set_setting("SilentMessages", "autoDisable", False)
     set_setting("SilentMessages", "silent", True)
     assert silent(send("POST", A, {"content": "1"})[1]) and silent(send("POST", A, {"content": "2"})[1])
-    _, b = send("POST", B, {"content": "elsewhere"})
-    assert not silent(b) and not sm.SETTINGS.store.silent
+    send("GET", B + "?limit=50")
+    assert not sm.SETTINGS.store.silent, "you left the channel, so the bell goes off"
+    assert not silent(send("POST", B, {"content": "elsewhere"})[1])
+    set_setting("SilentMessages", "silent", True)
+    assert silent(send("POST", B, {"content": "1"})[1])
+    send("POST", "/api/v9/channels/9/typing")  # Phoenix had its messages already
+    assert not sm.SETTINGS.store.silent and not silent(send("POST", A, {"content": "loud"})[1])
+    set_setting("SilentMessages", "silent", True)
+    assert silent(send("POST", B, {"content": "lit"})[1]), "what is sent while it's lit is silent"
     set_setting("SilentMessages", "persistState", True)
     set_setting("SilentMessages", "silent", True)
     assert silent(send("POST", A, {"content": "1"})[1]) and silent(send("POST", B, {"content": "2"})[1])

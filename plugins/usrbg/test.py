@@ -9,7 +9,7 @@ import tempfile
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
 from mitmproxy.test import tflow, tutils  # noqa: E402
 
-from parity_common import P, answer, dispatch, set_setting, turn_on  # noqa: E402
+from parity_common import P, answer, dispatch, send, set_setting, turn_on  # noqa: E402
 
 import oncord  # noqa: E402
 
@@ -80,7 +80,15 @@ def test_parity_usrbg():
     u.load_cache()
     assert u.image_url("77") == "https://usrbg-cdn.example/usrbg/v2/77?etag1"
 
-    turn_on()
+    def saves(path, body):
+        return send("PATCH", "/api/v9" + path, body)[1]
+
+    for _ in range(2):
+        for path in ("/users/@me", "/users/@me/profile", "/guilds/3/profile/@me"):
+            assert saves(path, {"banner": u.STAND_IN, "bio": "x"}) == {"bio": "x"}
+            for banner in (None, "abc", "data:image/png;base64,AAAA"):
+                assert saves(path, {"banner": banner}) == {"banner": banner}
+        turn_on()  # Phoenix still shows it with the plugin off
     assert cdn(f"/banners/77/{u.STAND_IN}.gif") is None
     print("USRBG ok")
 

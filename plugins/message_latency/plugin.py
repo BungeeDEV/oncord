@@ -7,13 +7,22 @@ is made when Discord accepts it. The old Android app's nonces are a fixed 17 day
 from typing import NamedTuple
 
 import chat_rows
-from oncord_api import created_ms, define_settings, my_id
+import message_notes
+from oncord_api import created_ms, define_settings, message_note, my_id
 
 NAME = "MessageLatency"
 DESCRIPTION = "Shows which messages took long to arrive"
 CATEGORY = "Chat"
 NATIVE = True
 RESTART_NEEDED = False
+
+
+def remove_lines(on):
+    if not on:
+        message_notes.remove_plugin(NAME)
+
+
+on_switch = remove_lines
 
 SETTINGS = define_settings(
     NAME,
@@ -47,6 +56,7 @@ SETTINGS = define_settings(
             "label": "Write it below the message",
             "description": "Adds a small line with the delay below late messages",
             "default": False,
+            "on_change": remove_lines,
         },
     },
 )
@@ -125,14 +135,7 @@ def on_dispatch(event, data):
         return False
     if FILE.set(data.get("id"), label(t)):
         FILE.write()
-    text = data.get("content")
-    if (
-        SETTINGS.store.markSlow
-        and 0 < t.off < LINE_MAX
-        and not t.old_android
-        and not is_mine(data)
-        and isinstance(text, str)
-    ):
-        data["content"] = (text + "\n" if text else "") + f"-# took {in_words(t.off)} to send"
-        return True
+    if SETTINGS.store.markSlow and 0 < t.off < LINE_MAX and not t.old_android and not is_mine(data):
+        # never in the text itself: an edit of your own message would post it
+        message_note(NAME, data.get("id"), f"took {in_words(t.off)} to send")
     return False

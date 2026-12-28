@@ -108,7 +108,7 @@ def test_page_state():
     # Bare's setting is gone, so its Save has nothing to write to
     assert lines[10] == "page 1 -1", lines
     assert lines[11] == "R 2", lines
-    assert req == "%More\tcount\t8\n", req
+    assert re.fullmatch(r"&\d+\n%More\tcount\t8\n", req), req
     assert lines[12] == "M1M1M1M0M1M1", lines
     assert lines[13] == "443424", lines  # a character cut at the end goes
     assert lines[14] == "on 101", lines
@@ -292,6 +292,7 @@ def test_risky_plugins_ask_first():
         if out is None:
             return
         req = (pathlib.Path(d) / "native-state.txt.req").read_text(encoding="utf-8")
+        req = re.sub(r"^&\d+\n", "", req, flags=re.M)  # which Phoenix wrote the next line
     assert out.splitlines() == [
         "000, asks ''",
         "C 1, asks ''",

@@ -13,7 +13,9 @@ ROOT = CORE.parent
 # from Phoenix is carried over: Discord won't send it again.
 LEARNED = {
     "oncord_api": ("API_HEADERS", "API_BASE"),
-    "account": ("me",),
+    "account": ("me", "yours"),
+    "logins": ("sessions", "seen"),
+    "looks": ("emptied",),
     "local_only": ("_messages", "_files"),
     "oncord_guilds": ("guilds", "channels", "my_roles", "voice", "me", "gone"),
 }

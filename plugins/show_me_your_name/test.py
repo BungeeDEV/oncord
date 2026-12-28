@@ -3,6 +3,8 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
+import json
+
 from parity_common import ME, P, answer, dispatch, notes, send, sent, set_setting, turn_on  # noqa: F401
 
 import account
@@ -151,5 +153,47 @@ def test_parity_show_me_your_name():
     print("ShowMeYourName parity ok")
 
 
+def test_nickname_forms():
+    SM = "ShowMeYourName"
+    sm = P[SM]
+    turn_on(SM)
+    sm.can_draw = lambda: False
+    author = {"id": "91", "username": "carol", "global_name": "Carol"}
+    m = {"id": "900", "channel_id": "5", "guild_id": "3", "content": "x", "author": author, "member": {"nick": "Caz"}}
+    assert dispatch("MESSAGE_CREATE", m)["member"]["nick"] == "carol (Caz)"
+    form, friend = "/api/v9/guilds/3/members/91", "/api/v9/users/@me/relationships/91"
+    assert send("PATCH", form, {"nick": "carol (Cazzy)"})[1] == {"nick": "Cazzy"}, "typed inside our brackets"
+    assert send("PATCH", friend, {"nickname": "carol (Caz)"})[1] == {}
+    for own in ("Cazzy", "carol", "", None):
+        assert send("PATCH", form, {"nick": own})[1] == {"nick": own}
+
+    # typed next to ours: asked once
+    del notes[:]
+    for url, key in ((form, "nick"), (friend, "nickname")):
+        for typed in ("carol (Caz)x", "x carol (Caz)", "carol (Caz"):
+            flow, _ = send("PATCH", url, {key: typed})
+            assert flow.response.status_code == 400 and json.loads(flow.response.content)["message"] == sm.LEFT, typed
+            flow, body = send("PATCH", url, {key: typed})
+            assert flow.response is None and body == {key: typed}, "wanted: the second time it goes through"
+    assert notes == [sm.LEFT] * 6
+
+    # shown for an account of yours before it signed in
+    account.yours.add("91")
+    mine = "/api/v9/guilds/3/members/@me"
+    assert send("PATCH", mine, {"nick": "carol (Caz)", "bio": "b"})[1] == {"bio": "b"}
+    assert send("PATCH", mine, {"nick": "carol (Caz)y"})[0].response.status_code == 400
+    assert send("PATCH", mine, {"nick": "Cazzy"})[1] == {"nick": "Cazzy"}
+    account.yours.discard("91")
+
+    # switched off, and oncord started again, with the form still open
+    turn_on()
+    sm.written.clear()
+    sm.load()
+    del notes[:]
+    assert send("PATCH", form, {"nick": "carol (Caz)", "roles": []})[1] == {"roles": []} and notes == [sm.LEFT_OUT]
+    assert send("PATCH", form, {"nick": "carol (Caz)"})[1] == {"nick": "carol (Caz)"} and len(notes) == 1
+
+
 if __name__ == "__main__":
     test_parity_show_me_your_name()
+    test_nickname_forms()

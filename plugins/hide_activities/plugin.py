@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Hides other people's games, music and watch-alongs. Custom statuses and streams stay."""
 
-from oncord_api import my_id, walk
+from oncord_api import is_mine, walk
 
 NAME = "HideActivities"
 DESCRIPTION = "Hides what other people are playing or listening to"
@@ -15,7 +15,7 @@ def trim(d):
         return False
     user = d.get("user")
     uid = d.get("user_id") or (user.get("id") if isinstance(user, dict) else None)
-    if "session_id" in d or (uid is not None and uid == my_id()):
+    if "session_id" in d or is_mine(uid):
         return False  # your own: a session names nobody
     kept = [a for a in acts if not (isinstance(a, dict) and a.get("type") in HIDDEN_TYPES)]
     if len(kept) == len(acts):

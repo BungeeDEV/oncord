@@ -10,7 +10,7 @@ import time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
 from helpers import FakeApi  # noqa: E402
 
-from parity_common import P, answer, dispatch, send, sent, set_setting, turn_on  # noqa: E402
+from parity_common import P, answer, dispatch, notes, send, sent, set_setting, turn_on  # noqa: E402
 
 import oncord_guilds  # noqa: E402
 import plugin_switch  # noqa: E402
@@ -49,9 +49,37 @@ def test_parity_override_forum_defaults():
     assert ready["guilds"][0]["channel_updates"]["writes"][0]["default_sort_order"] == 1
     _f, body = send("PATCH", "/api/v9/channels/1", {"name": "help", "default_forum_layout": 2, "default_sort_order": 1})
     assert body == {"name": "help"}, body
-    _f, body = send("PATCH", "/api/v9/channels/1", {"default_forum_layout": 1})
-    assert body == {"default_forum_layout": 1}, "a choice of your own is saved"
+    # 1 was ours until the setting changed: maybe from a form opened before that, so it's refused once
+    flow, _body = send("PATCH", "/api/v9/channels/1", {"default_forum_layout": 1})
+    assert flow.response.status_code == 400 and notes[-1] == f.LATE
+    flow, body = send("PATCH", "/api/v9/channels/1", {"default_forum_layout": 1})
+    assert flow.response is None and body == {"default_forum_layout": 1}, "a choice of your own is saved"
+    flow, _body = send("PATCH", "/api/v9/channels/1", {"default_forum_layout": 2})
+    assert flow.response.status_code == 400 and notes[-1] == f.SAME, "the one we show: nothing goes to Discord"
+    flow, body = send("PATCH", "/api/v9/channels/1", {})
+    assert flow.response is None and body == {}, "only if we emptied it"
+
+    # a copy of a forum, or a new one
+    new = {"name": "copy", "type": 15, "default_forum_layout": 2, "default_sort_order": 1}
+    assert send("POST", "/api/v9/guilds/9/channels", new)[1] == {"name": "copy", "type": 15}
+    other = {"name": "x", "type": 15, "default_forum_layout": 0}
+    assert send("POST", "/api/v9/guilds/9/channels", other)[1] == other
     print("OverrideForumDefaults ok")
+
+
+def test_form_open_while_switched_off():
+    N = "OverrideForumDefaults"
+    f = P[N]
+    turn_on(N)
+    forum = {"id": "31", "type": 15, "guild_id": "30", "name": "a", "default_forum_layout": 0, "default_sort_order": 1}
+    assert dispatch("CHANNEL_CREATE", forum)["default_forum_layout"] == 1
+    turn_on()
+    f.on_switch(False)
+    until(lambda: "31" not in f.ours)
+    form = {"name": "b", "default_forum_layout": 1, "default_sort_order": 0}
+    del notes[:]
+    assert send("PATCH", "/api/v9/channels/31", dict(form))[1] == {"name": "b"} and notes == [f.LATE]
+    assert send("PATCH", "/api/v9/channels/31", dict(form))[1] == form and len(notes) == 1, "the second time it's yours"
 
 
 def until(true):
@@ -178,5 +206,6 @@ def test_switched_on():
 
 if __name__ == "__main__":
     test_parity_override_forum_defaults()
+    test_form_open_while_switched_off()
     test_forums_ready_leaves_out()
     test_switched_on()

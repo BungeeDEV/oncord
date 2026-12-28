@@ -303,7 +303,7 @@ static void me_clicked(struct me_click *d, void *menu, void *window, void **cx) 
         me_show_picture(d, window, *cx);
         return;
     }
-    FILE *f = fopen(requests_path, "a");   // the proxy runs the plugin's handler
+    FILE *f = requests_open();   // the proxy runs the plugin's handler
     if (!f) return;
     if (d->kind == ME_MESSAGE)
         fprintf(f, "?%s\t%s\t%llu\t%llu\n", d->plugin, d->action, (unsigned long long)d->a, (unsigned long long)d->b);

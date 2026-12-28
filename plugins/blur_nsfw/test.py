@@ -9,7 +9,7 @@ import time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
 from helpers import PATH, FakeApi, message, wait_until  # noqa: E402
 
-from parity_common import P, answer, dispatch, go_to, send, sent, set_setting, turn_on  # noqa: E402
+from parity_common import ME, P, answer, dispatch, go_to, send, sent, set_setting, turn_on  # noqa: E402
 
 import oncord_guilds
 
@@ -50,6 +50,8 @@ def test_parity_blur_nsfw():
     )
     a = dispatch("MESSAGE_CREATE", msg("50"))["attachments"][0]
     assert a["filename"] == "SPOILER_pic.png" and a["flags"] & 8
+    own = dispatch("MESSAGE_CREATE", msg("50", author={"id": ME}))
+    assert own["attachments"][0] == {"id": "5", "filename": "pic.png", "flags": 0}, "yours: an edit could save it"
     assert dispatch("MESSAGE_CREATE", msg("51"))["attachments"][0]["filename"] == "pic.png"
     assert dispatch("MESSAGE_CREATE", msg("60"))["attachments"][0]["filename"] == "SPOILER_pic.png"
     again = dispatch("MESSAGE_UPDATE", msg("50", attachments=[{"id": "5", "filename": "SPOILER_pic.png", "flags": 8}]))
@@ -104,9 +106,18 @@ def test_parity_blur_nsfw():
     late["content"] = "changed by a later plugin"
     dispatch("MESSAGE_CREATE", msg("75", mid="32"))
     dispatch("MESSAGE_DELETE", {"id": "32", "channel_id": "75", "guild_id": "9"})
-    wait_until(lambda: updates("31", n))
+    for mid in ("36", "37", "38"):
+        dispatch("MESSAGE_CREATE", msg("75", mid=mid))
+    edited = {"channel_id": "75", "guild_id": "9", "content": "edited"}
+    dispatch("MESSAGE_UPDATE", {"id": "36", **edited})  # without its author
+    dispatch("MESSAGE_UPDATE", msg("75", mid="37", attachments=[]))
+    b.nsfw["75"] = False
+    assert name(dispatch("MESSAGE_UPDATE", msg("75", mid="38", content="edited"))) == "pic.png", "just known"
+    wait_until(lambda: updates("31", n) and updates("36", n))
     time.sleep(0.1)
     assert updates("31", n)[0]["content"] == "changed by a later plugin" and not updates("32", n)
+    assert updates("36", n)[0]["content"] == "edited" and not updates("37", n) and not updates("38", n)
+    assert "75" not in b.waiting
 
     b.api.routes["/channels/76"] = (200, {"id": "76", "type": 0, "nsfw": False, "guild_id": "9"})
     oncord_guilds.channels.clear()

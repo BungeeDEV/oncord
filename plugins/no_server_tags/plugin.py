@@ -3,7 +3,7 @@
 tag that Phoenix stored with the message, so native.c leaves it out there."""
 
 import chat_rows
-from oncord_api import hide_fields, my_id
+from oncord_api import hide_fields, my_id, never_save_emptied
 
 NAME = "NoServerTags"
 DESCRIPTION = "Hides the server tags next to other people's names"
@@ -17,6 +17,7 @@ NO_TAG = {"identity_guild_id": None, "identity_enabled": False, "tag": None, "ba
 FILE = chat_rows.ChatFile("no-server-tags")
 
 on_resend, on_response = hide_fields("primary_guild", "clan", empty=NO_TAG)
+on_save = never_save_emptied
 
 
 def note(me):

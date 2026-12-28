@@ -14,6 +14,7 @@ import discord_users
 import hidden_channels
 import injector
 import local_only
+import logins
 import menus
 import nested_people
 import notices
@@ -54,7 +55,7 @@ def websocket_message(flow):
     if msg.from_client:
         if debug():
             _log_client_message(msg)
-        if not msg.injected and (_needs_ready(flow, msg) or on_client_message(msg) is oncord_api.DROP):
+        if not msg.injected and (_needs_ready(flow, msg) or on_client_message(msg, flow) is oncord_api.DROP):
             msg.drop()
     elif msg.injected:
         mark = next((m for m in (injector.INJECT_MARK, injector.HELD_MARK) if m in msg.content), None)
@@ -97,6 +98,7 @@ def _send_people(event, data):
 
 def websocket_end(flow):
     injector.GATEWAYS.discard(flow)
+    logins.ended(flow)
 
 
 def _on_server_message(flow, stream, msg):
@@ -125,7 +127,9 @@ def _on_server_message(flow, stream, msg):
         if payload.get("s") is not None:
             flow.metadata["oncord_seq"] = payload["s"]
         works = []
-        with menus.updates_together():
+        if payload.get("t") == "READY":
+            logins.signed_in(flow, payload.get("d"))
+        with logins.from_connection(logins.of(flow)), menus.updates_together():
             result = _dispatch(payload.get("t"), payload.get("d"), works)
         if result is oncord_api.DROP:
             msg.drop()  # not encoded, so our stream stays in sync
@@ -179,7 +183,7 @@ def _dispatch(event, d, works=None):
             return result
         if isinstance(result, oncord_api.Later):
             if works is not None:
-                works.append(result.work)
+                works.append(logins.keeping(result.work))
         elif result:
             changed = True
     nested_people.refresh(people)
@@ -215,12 +219,13 @@ def _on_ready(d):
 
 
 def _needs_ready(flow, msg):
-    """After a crash this proxy has seen no READY, and a resumed session gets none: end the session, so Phoenix logs
-    in anew."""
-    if account.my_id() or not re.search(rb'"op"\s*:\s*6\b', msg.content):
+    """A proxy that is new, after a crash for example, has seen no READY of this account, and a resumed session gets
+    none: end the session, so Phoenix logs in anew."""
+    if not re.search(rb'"op"\s*:\s*6\b', msg.content):
         return False
     try:
-        if json.loads(msg.content).get("op") != 6:
+        payload = json.loads(msg.content)
+        if payload.get("op") != 6 or logins.resumes(flow, payload["d"]):
             return False
         injector.inject(flow, True, injector.INJECT_MARK + injector.compact({"op": 9, "d": False}), False)
     except Exception:
@@ -230,8 +235,8 @@ def _needs_ready(flow, msg):
     return True
 
 
-def on_client_message(msg):
-    """Plain JSON. Returns DROP to keep it from Discord."""
+def on_client_message(msg, flow=None):
+    """Plain JSON. Returns DROP to keep it from Discord. No flow: tests."""
     try:
         payload = json.loads(msg.content)
     except Exception:
@@ -250,20 +255,31 @@ def on_client_message(msg):
     if not isinstance(payload.get("d"), dict):
         return None
     op, d = payload.get("op"), payload["d"]
+    connection = _connection(flow, op, d)
     oncord_guilds.on_send(op, d)
     open_channel.on_send(op, d)
     wanted = oncord_api.presence_of(op, d)
     if wanted is not None:
-        presence.from_phoenix(wanted)
-    edited = presence.apply_send(op, d)
+        presence.from_phoenix(connection, wanted)
+    with logins.from_connection(connection):
+        edited = presence.apply_send(op, d)
     if edited is oncord_api.DROP:
         return edited
     if edited | volumes.on_send(op, d):
         msg.content = injector.compact(payload)
     sent = oncord_api.presence_of(op, d)
     if sent is not None:
-        presence.sent(sent)
+        presence.sent(connection, sent)
     return None
+
+
+def _connection(flow, op, d):
+    if flow is None:
+        return logins.nowhere
+    if op == 2:
+        return logins.signs_in(flow, d.get("token"))
+    # none: oncord was updated while it was open
+    return logins.of(flow) or logins.signs_in(flow, None)
 
 
 def _log_client_message(msg):

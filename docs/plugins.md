@@ -113,9 +113,9 @@ In the notes, "native" means that it needs oncord's native part, which works on 
 |---|---|---|---|
 | **AnonymiseFileNames** | Gives the files you upload random names | [anonymiseFileNames](https://github.com/Vendicated/Vencord/tree/main/src/plugins/anonymiseFileNames) | native |
 | **BetterSessions** | Tells you when a new device logs in to your account, and gives devices a name | [betterSessions](https://github.com/Vendicated/Vencord/tree/main/src/plugins/betterSessions) |  |
-| **BlurNSFW** | Blurs uploaded pictures in age-restricted channels, but not link previews | [blurNsfw](https://github.com/Vendicated/Vencord/tree/main/src/plugins/blurNsfw) |  |
+| **BlurNSFW** | Blurs pictures others upload in age-restricted channels, not link previews | [blurNsfw](https://github.com/Vendicated/Vencord/tree/main/src/plugins/blurNsfw) |  |
 | **ClearURLs** | Removes tracking from the links you send | [clearURLs](https://github.com/Vendicated/Vencord/tree/main/src/plugins/clearURLs) |  |
-| **GameActivityToggle** | Switches your game activity on and off in one step | [gameActivityToggle](https://github.com/Vendicated/Vencord/tree/main/src/plugins/gameActivityToggle) | native |
+| **GameActivityToggle** | Switches your game activity on and off, but only in Discord on this PC | [gameActivityToggle](https://github.com/Vendicated/Vencord/tree/main/src/plugins/gameActivityToggle) | native |
 | **IgnoreActivities** | Keeps the games and activities you choose off your profile | [ignoreActivities](https://github.com/Vendicated/Vencord/tree/main/src/plugins/ignoreActivities) | first choose what to hide in its settings |
 | **NoTrack** | ⚠ **RISKY:** Blocks usage data that Discord's app always sends, so Discord could notice it's missing. Keeps usage data from reaching Discord | [noTrack](https://github.com/Vendicated/Vencord/blob/main/src/plugins/_core/noTrack.ts) | on by default |
 | **SilentTyping** | Hides from others that you're typing | [silentTyping](https://github.com/Vendicated/Vencord/tree/main/src/plugins/silentTyping) | native |

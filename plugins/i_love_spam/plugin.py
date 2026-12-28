@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Shows messages from people Discord marks as spammers, by clearing that user flag."""
+"""Shows messages from people Discord marks as spammers, by clearing that user flag. Your own stays: your
+account is saved from what Phoenix was given."""
 
-from oncord_api import walk
+from oncord_api import someone_else, walk
 
 NAME = "ILoveSpam"
 DESCRIPTION = "Shows messages that Discord hides as likely spam"
@@ -10,7 +11,7 @@ SPAMMER = 1 << 20
 
 
 def unflag(d):
-    if "username" not in d:
+    if "username" not in d or not someone_else(d.get("id")):
         return False
     hit = False
     for k in ("public_flags", "flags"):

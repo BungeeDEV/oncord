@@ -38,7 +38,7 @@ KEEP = (
     + (CORE / "keep.c").read_text(encoding="utf-8")
 )
 # nf_changed(), nf_get() and friends
-FILES = KEEP + (CORE / "files.c").read_text(encoding="utf-8")
+FILES = "int getpid(void);\n" + KEEP + (CORE / "files.c").read_text(encoding="utf-8")
 
 
 # a Phoenix whose tables are compiled in
@@ -83,12 +83,13 @@ static void *rust_alloc(size_t size, size_t align) { (void)align; return malloc(
 static const char *folder, *off = "";
 static char requests_path[600];
 static void cr_path(char *out, size_t n, const char *file) { snprintf(out, n, "%s/%s", folder, file); }
+__attribute__((unused)) REQUESTS_OPEN
 static const char *kept(const char *s) { return strcpy(malloc(strlen(s) + 1), s); }
 static int native_on(const char *name) { return strcmp(name, off) != 0; }
 static void *icon_list(void) { return NULL; }
 static uint16_t icon_named(const char *name, uint16_t none) { (void)name; return none; }
 static void text(uint8_t *out, const char *s) { memcpy(out, &s, sizeof s); }
-"""
+""".replace("REQUESTS_OPEN", function((CORE / "state.c").read_text(encoding="utf-8"), "requests_open"))
     + _header("viewer.h")
     + _header("menu_entries.h").replace("icon_list()[0]", "1")
     + r"""

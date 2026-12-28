@@ -1,13 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Lets a DM ping for its first unread message only. Each further one gets the SUPPRESS_NOTIFICATIONS flag, which
-draws a bell on it, so once the DM is read it is sent to Phoenix again with its own flags. Your phone pings as
-before."""
+draws a bell on it, so once the DM is read Phoenix gets its own flags. Your phone pings as before."""
 
 import re
 import sys
 
-from account import me
-from oncord_api import SUPPRESS_NOTIFICATIONS, define_settings, id_number, send_event
+from oncord_api import SUPPRESS_NOTIFICATIONS, Recent, define_settings, id_number, is_mine, send_event
 
 NAME = "OnePingPerDM"
 DESCRIPTION = "Pings once per DM until you read it"
@@ -46,7 +44,7 @@ types = {}  # for DMs
 newest = {}  # DM id -> newest message id
 read = {}  # DM id -> last read message id
 unheard = set()  # DMs whose first unread message made no sound: the next one may ping
-quiet = {}  # DM id -> [messages we made quiet, as Discord sent them]
+quiet = {}  # DM id -> {message id: the update that brings its own flags back}
 
 
 def unread(cid):
@@ -68,8 +66,8 @@ def is_read(cid, mid):
     if unread(cid):
         return
     unheard.discard(cid)
-    for msg in quiet.pop(cid, []):
-        send_event("MESSAGE_UPDATE", msg)
+    for update in quiet.pop(cid, {}).values():
+        send_event("MESSAGE_UPDATE", update)
 
 
 def note_dms(channels):
@@ -94,7 +92,16 @@ def on_request(req):
         is_read(m.group(1), m.group(2))
 
 
-EVENTS = ("READY", "READY_SUPPLEMENTAL", "CHANNEL_CREATE", "CHANNEL_UPDATE", "MESSAGE_ACK", "MESSAGE_CREATE")
+EVENTS = (
+    "READY",
+    "READY_SUPPLEMENTAL",
+    "CHANNEL_CREATE",
+    "CHANNEL_UPDATE",
+    "MESSAGE_ACK",
+    "MESSAGE_CREATE",
+    "MESSAGE_UPDATE",
+    "MESSAGE_DELETE",
+)
 
 
 def on_dispatch(event, data):
@@ -111,6 +118,8 @@ def on_dispatch(event, data):
         is_read(data["channel_id"], data.get("message_id"))
     elif event == "MESSAGE_CREATE" and data.get("channel_id") and not data.get("guild_id"):
         return on_message(data)
+    elif event == "MESSAGE_DELETE" or (event == "MESSAGE_UPDATE" and "flags" in data):  # gone, or the newest flags
+        quiet.get(data.get("channel_id"), {}).pop(data.get("id"), None)
     return False
 
 
@@ -121,10 +130,10 @@ def is_silent(msg):
 
 
 def on_message(msg):
-    cid, mine = msg["channel_id"], me.get("id")
+    cid = msg["channel_id"]
     if msg.get("channel_type") in (DM, GROUP_DM):
         types.setdefault(cid, msg["channel_type"])
-    if (msg.get("author") or {}).get("id") == mine:
+    if is_mine((msg.get("author") or {}).get("id")):
         newest[cid] = msg.get("id")
         is_read(cid, msg.get("id"))  # writing in it reads it
         return False
@@ -139,12 +148,11 @@ def on_message(msg):
     if flags & SUPPRESS_NOTIFICATIONS:
         return False
     s = SETTINGS.store
-    if s.allowMentions and any(isinstance(u, dict) and u.get("id") == mine for u in msg.get("mentions") or []):
+    if s.allowMentions and any(isinstance(u, dict) and is_mine(u.get("id")) for u in msg.get("mentions") or []):
         return False
     if s.allowEveryone and msg.get("mention_everyone"):
         return False
-    waiting = quiet.setdefault(cid, [])
-    waiting.append(dict(msg))
-    del waiting[:-KEEP]  # else a busy group that you never open fills the memory
+    waiting = quiet.setdefault(cid, Recent(KEEP))  # else a busy group that you never open fills the memory
+    waiting[msg.get("id")] = {"id": msg.get("id"), "channel_id": cid, "flags": flags}
     msg["flags"] = flags | SUPPRESS_NOTIFICATIONS
     return True

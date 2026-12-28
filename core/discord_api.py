@@ -15,7 +15,8 @@ import threading
 import time
 
 import local_only
-from host import api_hooks, log_line
+import logins
+from host import api_hooks, log_line, notify
 
 try:
     from mitmproxy.net import encoding as _encoding
@@ -80,13 +81,14 @@ def user_context():
 
 
 def user_action(fn):
-    """For a thread the user's click started, so its requests still count as theirs."""
+    """For a thread the user's click started, so its requests still count as theirs, and go out with the login of the
+    Discord they clicked in."""
 
     def run(*args, **kwargs):
         with user_context():
             return fn(*args, **kwargs)
 
-    return run
+    return logins.keeping(run)
 
 
 def remember_headers(req):
@@ -113,6 +115,7 @@ def remember_headers(req):
     host = getattr(req, "host", None)
     if m and host and (host == "discord.com" or host.endswith(".discord.com")):
         API_BASE.update(host=host, path=m.group(1))
+    logins.used(fresh["authorization"], fresh, dict(API_BASE))
 
 
 def route_of(method, path):
@@ -183,7 +186,7 @@ class Limiter:
                 self.auto_sent.append(now + wait)
             return wait, None
 
-    def answered(self, route, status, headers, data):
+    def answered(self, route, status, headers, data, login=None):
         """Header names are in lower case."""
         with self.lock:
             now = self.clock()
@@ -215,7 +218,8 @@ class Limiter:
                 self.route_next[route] = max(self.route_next.get(route, 0.0), now + pause)
                 return
             if status == 401:
-                self.auth_bad = API_HEADERS.get("authorization")  # until Phoenix logs in again
+                self.auth_bad = login  # until Phoenix logs in again
+                logins.forget(login)
             self.fails.pop(route, None)
             if headers.get("x-ratelimit-remaining") == "0":
                 try:
@@ -239,6 +243,29 @@ def _refused(why, retry_after=None):
     if retry_after is None:
         return 0, None
     return 429, {"message": "oncord: " + why, "retry_after": round(retry_after, 2), "global": False, "oncord": True}
+
+
+UNSURE = (
+    "Two accounts are connected, and oncord can't tell which one this is for. Nothing was sent. To use it, close both "
+    "Discords, wait a minute and open only one."
+)
+_told = {"at": -1e9}
+
+
+def _unsure(auto):
+    if not auto and time.monotonic() - _told["at"] > 10:  # a click can ask for several things
+        _told["at"] = time.monotonic()
+        notify(UNSURE)
+    return _refused("two accounts are connected, and it isn't certain which one this is for")
+
+
+def _login(auto):
+    """(its headers, where Phoenix sends them), or None: a request never goes out as the wrong account."""
+    login = logins.to_ask_with(auto)
+    if login == "":
+        return dict(API_HEADERS), dict(API_BASE)
+    kept = logins.seen.get(login)
+    return (dict(kept["headers"]), kept["base"]) if kept else None
 
 
 def _connection(host, timeout, idle):
@@ -277,10 +304,10 @@ def _hang_up():
             c.close()
 
 
-def _send(method, url_path, data, headers, timeout):
+def _send(method, url_path, data, headers, timeout, host=None):
     """Sent once more over a new connection only if it changes nothing or didn't leave whole: Discord never gets a
     message twice."""
-    host = API_BASE["host"]
+    host = host or API_BASE["host"]
     reads = method in ("GET", "HEAD")
     with _conn_lock:
         while True:
@@ -332,9 +359,12 @@ def api(method, path, body=None, timeout=10):
         return _refused("bad path")
     if local_only.names_ours(path, json.dumps(body)):
         return _refused("it is about one of oncord's own messages")
-    if _limiter.auth_bad is not None and _limiter.auth_bad == API_HEADERS.get("authorization"):
-        return _refused("Discord said the login is no longer valid")
     auto = not user_triggered()
+    login = _login(auto)
+    if login is None:
+        return _unsure(auto)
+    if _limiter.auth_bad is not None and _limiter.auth_bad == login[0].get("authorization"):
+        return _refused("Discord said the login is no longer valid")
     plugin = _calling_plugin()
     reads = method in ("GET", "HEAD") or any(r.match(path.split("?")[0]) for r in READ_ONLY_POSTS)
     if auto and plugin is not None and not api_hooks["plugin_enabled"](plugin):
@@ -342,35 +372,36 @@ def api(method, path, body=None, timeout=10):
     if auto and not reads:
         return _refused(f"{plugin or 'a plugin'} tried {method} {route_of(method, path)} without a command or click")
     if auto and method == "GET":
-        return _ask_once(path, body, timeout)
-    return _request(method, path, body, timeout, auto)
+        return _ask_once(path, body, timeout, login)
+    return _request(method, path, body, timeout, auto, login)
 
 
 def _copy(data):
     return json.loads(json.dumps(data))
 
 
-def _ask_once(path, body, timeout):
+def _ask_once(path, body, timeout, login):
     """From the cache, or one request shared by every thread that wants it."""
+    asked = login[0].get("authorization"), path
     with _limiter.lock:
-        hit = _limiter.cache.get(path)
+        hit = _limiter.cache.get(asked)
         if hit and _limiter.clock() - hit[0] < AUTO_CACHE:
             return hit[1], _copy(hit[2])
-        asking = _limiter.inflight.get(path)
+        asking = _limiter.inflight.get(asked)
         if asking is None:
-            _limiter.inflight[path] = threading.Event()
+            _limiter.inflight[asked] = threading.Event()
     if asking is not None:
         asking.wait(timeout + MAX_WAIT[True])
         with _limiter.lock:
-            hit = _limiter.cache.get(path)
+            hit = _limiter.cache.get(asked)
         if hit is None:
             return 0, None  # it failed: don't ask again
         return hit[1], _copy(hit[2])
     try:
-        status, data = _request("GET", path, body, timeout, auto=True)
+        status, data = _request("GET", path, body, timeout, True, login)
         if 0 < status < 500 and status != 429:
             with _limiter.lock:
-                _limiter.cache[path] = (_limiter.clock(), status, data)
+                _limiter.cache[asked] = (_limiter.clock(), status, data)
                 if len(_limiter.cache) > 500:
                     oldest = min(_limiter.cache, key=lambda k: _limiter.cache[k][0])
                     _limiter.cache.pop(oldest, None)
@@ -378,7 +409,7 @@ def _ask_once(path, body, timeout):
         return status, data
     finally:
         with _limiter.lock:
-            asking = _limiter.inflight.pop(path, None)
+            asking = _limiter.inflight.pop(asked, None)
         if asking is not None:
             asking.set()
 
@@ -400,14 +431,14 @@ class WithFile(dict):
         return (fields + file).encode() + raw + f"\r\n--{edge}--\r\n".encode(), f"multipart/form-data; boundary={edge}"
 
 
-def _request(method, path, body, timeout, auto):
+def _request(method, path, body, timeout, auto, login):
+    headers, base = login
     route = route_of(method, path)
     wait, too_long = _limiter.reserve(route, auto)
     if wait is None:
         return _refused(f"rate limit ({route})", too_long)
     if wait > 0:
         _limiter.sleep(wait)
-    headers = dict(API_HEADERS)
     data = None
     if isinstance(body, WithFile):
         data, headers["content-type"] = body.encoded()
@@ -415,7 +446,7 @@ def _request(method, path, body, timeout, auto):
         data = json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode()
         headers["content-type"] = "application/json"
     try:
-        status, answer_headers, raw = _send(method, API_BASE["path"] + path, data, headers, timeout)
+        status, answer_headers, raw = _send(method, base["path"] + path, data, headers, timeout, base["host"])
     except Exception:
         _limiter.answered(route, 0, {}, None)
         return 0, None
@@ -423,7 +454,7 @@ def _request(method, path, body, timeout, auto):
         parsed = _decode(answer_headers, raw)
     except Exception:
         parsed = None
-    _limiter.answered(route, status, answer_headers, parsed)
+    _limiter.answered(route, status, answer_headers, parsed, headers.get("authorization"))
     return status, parsed
 
 

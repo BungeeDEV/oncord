@@ -250,6 +250,13 @@ __attribute__((unused)) static int native_setting_int(const char *plugin, const 
                                 : n;
 }
 
+// native-requests.txt, for one line. The proxy may serve two Discords, so the line before says which one wrote it.
+static FILE *requests_open(void) {
+    FILE *f = fopen(requests_path, "a");
+    if (f) fprintf(f, "&%d\n", (int)getpid());
+    return f;
+}
+
 // (closure, new value, window, app). The closure is the switch's index: plugins from 0, options
 // from OPTION.
 #define OPTION 0x10000
@@ -262,7 +269,7 @@ static void on_toggle(size_t *index, uint32_t checked, void *window, void *app) 
     if (i >= (option ? t->nop : t->npl)) return;
     struct plugin *p = option ? &t->op[i] : &t->pl[i];
     __atomic_store_n(&p->on, (int)(checked & 1), __ATOMIC_RELAXED);   // right away; the proxy confirms it
-    FILE *f = fopen(requests_path, "a");
+    FILE *f = requests_open();
     if (f) {
         fprintf(f, "%s%s\t%d\n", option ? "@" : "", p->name, p->on);
         fclose(f);
@@ -275,7 +282,7 @@ static void set_setting(size_t i, const char *value) {
     if (i >= t->nset) return;
     struct setting *s = &t->set[i];
     __atomic_store_n(&s->value, keep(value), __ATOMIC_RELEASE);
-    FILE *f = fopen(requests_path, "a");
+    FILE *f = requests_open();
     if (f) {
         fprintf(f, "%%%s\t%s\t%s\n", s->plugin, s->key, value);
         fclose(f);

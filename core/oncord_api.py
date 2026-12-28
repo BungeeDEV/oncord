@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """What oncord's plugins import. docs/writing-plugins.md explains the hooks and helpers."""
 
-import copy
 import itertools
 import json
 import re
@@ -17,6 +16,7 @@ import discord_users
 import facade
 import host
 import local_only
+import looks
 import menus
 import plugin_settings
 import plugin_tools
@@ -52,6 +52,7 @@ from discord_data import (  # noqa: F401
 )
 from discord_users import fetch_profile, find_member, find_user, known_user, without_style  # noqa: F401
 from host import api_hooks as hooks  # noqa: F401
+from logins import connection_data, several, this_account  # noqa: F401
 from menus import (  # noqa: F401
     Ask,
     ask_menu,
@@ -98,6 +99,7 @@ DROP = object()  # from on_dispatch: hide the event from Phoenix; from on_send: 
 
 SEND_MESSAGE = re.compile(r"^/channels/(\d+)/messages$")
 EDIT_MESSAGE = re.compile(r"^/channels/(\d+)/messages/(\d+)$")
+NEW_POST = re.compile(r"^/channels/(\d+)/threads$")  # in a forum
 
 PLAYING, STREAMING, LISTENING, WATCHING, CUSTOM, COMPETING = 0, 1, 2, 3, 4, 5
 
@@ -278,24 +280,99 @@ def my_id():
 def someone_else(uid):
     """False also while your own id isn't known. Check it before changing a user, member or message in a way an edit
     screen would show and save."""
-    me = my_id()
-    return bool(me and uid) and str(uid) != str(me) and str(uid) not in account.yours
+    return bool(my_id() and uid) and not is_mine(uid)
+
+
+def is_mine(uid):
+    """Is it any account of yours? my_id() is only the one that signed in last."""
+    return uid is not None and (str(uid) == str(my_id()) or str(uid) in account.yours)
+
+
+def theirs(message):
+    """May a plugin change what this message holds? Not your own: see someone_else()."""
+    author = message.get("author") if isinstance(message, dict) else None
+    return isinstance(author, dict) and someone_else(author.get("id"))
 
 
 def drop_ours(req, ours):
-    """Takes values a plugin only showed out of a change Phoenix is about to save: a form sends back whatever it was
-    filled with. ours: {field: the values shown}."""
+    """For on_save: takes values a plugin only showed out of a change Phoenix is about to save, as a form sends back
+    whatever it was filled with. ours: {field: the values shown}. Returns the fields it took out."""
     body = json_body(req)
     if not isinstance(body, dict):
-        return
+        return []
     gone = [k for k, values in ours.items() if k in body and body[k] in values]
     for k in gone:
         del body[k]
     if gone:
         set_json_body(req, body)
+    return gone
+
+
+_asked = plugin_tools.Recent(200)  # what wasn't saved the first time
+
+
+def ask_if_left(req, key, ours, text):
+    """For on_save, when a name was typed on to and it isn't certain what was meant: if ours(value) is still true for
+    body[key] after every plugin's on_save, it isn't saved, and text says why. The same save goes through the second
+    time."""
+    req.oncord_left = [*getattr(req, "oncord_left", ()), (key, ours, text)]
+
+
+def answer_if_left(req):
+    """After every on_save."""
+    checks = getattr(req, "oncord_left", ())
+    body = json_body(req) if checks else None
+    if not isinstance(body, dict):
+        return None
+    for key, ours, text in checks:
+        value = body.get(key)
+        if isinstance(value, str) and ours(value):
+            save = (req.oncord_path, key, value)
+            if save in _asked:
+                return None
+            _asked[save] = True
+            host.notify(text)
+            return block(400, {"message": text, "code": 50035})
+    return None
+
+
+# code as Discord reads it: a block ends at the first ```, `code` at as many ` as it began with
+_CODE = re.compile(r"\\.|(?P<code>```.+?```|(?<!`)(?P<ticks>`+)(?!`).+?(?<!`)(?P=ticks)(?!`))", re.S)
+
+
+def outside_code(text, change, in_code=lambda code: code):
+    """text with change(part) for what isn't code. in_code gets each piece of code with its backticks."""
+    out, end = [], 0
+    for m in _CODE.finditer(text):
+        if m["code"]:
+            out += [change(text[end : m.start()]), in_code(m["code"])]
+            end = m.end()
+    return "".join(out) + change(text[end:])
 
 
 MEMBER_PATH = re.compile(r"^/guilds/\d+/members/(\d+)$")  # a PATCH of it changes a nickname
+MY_DETAILS = re.compile(
+    r"^/(?:users/@me|guilds/\d+/(?:members|profile)/@me)(?:/\w+)?$"
+)  # your own profile and nicknames
+
+
+def never_save_emptied(req):
+    """on_save for a plugin that empties how others look. Someone can count as somebody else until their account signs
+    in: what they were shown must not be saved. What you take off yourself is."""
+    body = json_body(req) if looks.emptied and MY_DETAILS.match(req.oncord_path) else None
+    if not isinstance(body, dict):
+        return None
+    gone = {
+        name for name, given in looks.given_to(this_account()) if name in body and looks.is_empty(body[name], given)
+    }
+    if not gone:
+        return None
+    host.log_line("not saved, as oncord had emptied it: " + ", ".join(sorted(gone)))
+    left = {name: value for name, value in body.items() if name not in gone}
+    if not left:
+        return block(400, {"message": "oncord kept your profile as it was.", "code": 0})
+    set_json_body(req, left)
+    return None
 
 
 def walk(node, fn):
@@ -314,22 +391,22 @@ def walk(node, fn):
 
 
 def clear_keys(node, keys, empty=None):
-    me = my_id()
+    """Never on an account of yours."""
 
-    def fn(d):
-        if me is not None and d.get("id") == me:
-            return False
-        hit = False
+    def wanted(d):
         for k in keys:
             if d.get(k) is not None and d[k] != empty:
-                d[k] = copy.deepcopy(empty)
-                hit = True
-        if empty and "username" in d and "id" in d and d.get(keys[0]) is None:
-            d[keys[0]] = copy.deepcopy(empty)
-            hit = True
-        return hit
+                return True
+        return bool(empty) and "username" in d and "id" in d and d.get(keys[0]) is None
 
-    return walk(node, fn)
+    found = looks.others(node, wanted)
+    for d, uid in found:
+        for k in keys:
+            if d.get(k) is not None or (k == keys[0] and empty and "username" in d and "id" in d):
+                # its own copy, and faster than deepcopy() for the 10,000 people in READY
+                d[k] = empty and {name: v[:] if isinstance(v, list) else v for name, v in empty.items()}
+                looks.note(uid, k, empty)
+    return bool(found)
 
 
 def users_in(node):

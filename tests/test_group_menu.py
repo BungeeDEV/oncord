@@ -2,6 +2,7 @@
 """The right-click menu of a group chat and of a channel, from the entries file to the click that runs a plugin's handler, on a stand-in
 menu."""
 
+import re
 import tempfile
 from pathlib import Path
 
@@ -135,6 +136,7 @@ if out is None:
 else:
     assert out.split() == ["First", "Second"], out
 line = oncord_native.REQUESTS.read_text(encoding="utf-8")
+line = re.sub(r"^&\d+\n", "", line, flags=re.M)
 assert line == f"?GroupTest\tfirst\t{CHANNEL}\t0\tgroup\n?GroupTest\tlist\t{CHANNEL}\t0\tchannel\n", line
 
 turn_on("ContextMenuAPI")

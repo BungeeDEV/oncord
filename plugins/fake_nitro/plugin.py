@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Sends emojis and stickers that need Nitro as a link to their picture. native.c writes what may be used where to
-native-fake-nitro.txt. If one can't be swapped, the message goes out as Phoenix made it, and a notice says why.
+native-fake-nitro.txt. If one can't be swapped, the message isn't sent, and a notice says why.
 Nothing tells Discord that you have Nitro."""
 
 import re
@@ -14,6 +14,7 @@ from oncord_api import (
     EDIT_MESSAGE,
     MESSAGE_LISTS,
     Recent,
+    block,
     define_settings,
     is_message,
     json_body,
@@ -21,6 +22,7 @@ from oncord_api import (
     notify,
     outgoing_message,
     set_json_body,
+    theirs,
     walk,
 )
 
@@ -76,17 +78,17 @@ PIECES = re.compile(
     re.S,
 )
 
-NO_LINKS = "Links have no preview in this channel, so nothing was replaced."
-TOO_LONG = "The message would be too long with links to the pictures, so nothing was replaced."
-IN_LINK = "An emoji inside a link can't become a link itself, so nothing was replaced."
-NO_PICTURE = "This sticker has no picture to link to, so it wasn't replaced."
+NO_LINKS = "Not sent: that emoji or sticker needs Nitro, and links have no preview in this channel."
+TOO_LONG = "Not sent: with links to the pictures the message would be longer than 2000 characters."
+IN_LINK = "Not sent: that emoji needs Nitro, and inside a link it can't become a link itself."
+NO_PICTURE = "Not sent: that sticker needs Nitro and has no picture to link to."
 
 _lock = threading.Lock()
 _read = {"stamp": None, "known": None}
 
 
-class Unchanged(Exception):
-    """The message has to go out as it is. The text says why."""
+class CantSwap(Exception):
+    """The text says why."""
 
 
 class Known:
@@ -165,7 +167,7 @@ def swap_emojis(text, place, notes):
     out, end, count = [], 0, 0
     for m in PIECES.finditer(text):
         if m["link"] and any(needs_link(e, place, notes) for e in re.finditer(EMOJI, m["link"])):
-            raise Unchanged(IN_LINK)
+            raise CantSwap(IN_LINK)
         if not m["id"] or not needs_link(m, place, notes):
             continue
         url = emoji_url(m["id"], m["name"], bool(m["animated"]))
@@ -187,14 +189,14 @@ def swap_stickers(ids, place, notes):
         if not found or not place or place[2] or found[0] == place[0]:
             stay.append(sid)
         elif found[1] not in EXTENSIONS:
-            raise Unchanged(NO_PICTURE)
+            raise CantSwap(NO_PICTURE)
         else:
             urls.append(sticker_url(sid, found[1]))
     return stay, urls
 
 
 def rewrite(message, channel_id, notes):
-    """The fields that change, or None. Raises Unchanged."""
+    """The fields that change, or None. Raises CantSwap."""
     text = message.get("content") or ""
     ids = message.get("sticker_ids") or []
     if not isinstance(text, str) or not isinstance(ids, list):
@@ -206,13 +208,13 @@ def rewrite(message, channel_id, notes):
         return None
     flags = message.get("flags")
     if (place and place[1] is False) or (isinstance(flags, int) and flags & SUPPRESS_EMBEDS):
-        raise Unchanged(NO_LINKS)
+        raise CantSwap(NO_LINKS)
     if urls:
         bare = len(urls) == 1 and not new.strip()
         links = urls if bare else [f"[sticker]({u})" for u in urls]
         new = "\n".join([new.rstrip()] * bool(new.strip()) + links)
     if len(new.encode("utf-16-le")) // 2 > MAX_LENGTH:
-        raise Unchanged(TOO_LONG)
+        raise CantSwap(TOO_LONG)
     changes = {"content": new}
     if urls:
         changes["sticker_ids"] = stay
@@ -226,19 +228,28 @@ def on_request(req):
         body = json_body(req)
         message = body.get("message") if isinstance(body, dict) else None
     if not isinstance(message, dict) or not (message.get("content") or message.get("sticker_ids")):
-        return
+        return None
     try:
         changes = rewrite(message, CHANNEL.match(req.oncord_path)[1], known())
-    except Unchanged as why:
+    except CantSwap as why:
         notify(str(why))
-        return
+        return block(400, {"message": str(why), "code": 50035})
     if not changes:
-        return
+        return None
     message.update(changes)
     if message.get("sticker_ids") == []:
         del message["sticker_ids"]
     set_json_body(req, body)
     log_line(f"{NAME}: sent links instead of what needs Nitro")
+    return None
+
+
+def on_save(req):
+    """show() takes previews out of your own messages too. Discord makes them from the text, so an edit needs none."""
+    body = json_body(req) if req.method == "PATCH" and EDIT_MESSAGE.match(req.oncord_path) else None
+    if isinstance(body, dict) and "embeds" in body:
+        del body["embeds"]
+        set_json_body(req, body)
 
 
 # native.links.h has the same rules (fnl_read)
@@ -290,8 +301,8 @@ def preview_of(embed):
 
 
 def show(msg, update):
-    """Gives a message its stickers and takes the previews of its shown links away, also in what it forwards. True if
-    that changed it."""
+    """Gives a message its stickers and takes the previews of its shown links away, also in what it forwards. Your own
+    get no stickers: an edit could save them, and the preview shows the picture. True if that changed it."""
     parts = [msg] + [(s or {}).get("message") for s in msg.get("message_snapshots") or []]
     parts = [(m, shown_links(m["content"])) for m in parts if isinstance(m, dict) and isinstance(m.get("content"), str)]
     parts = [(m, links) for m, links in parts if links]
@@ -303,7 +314,7 @@ def show(msg, update):
         has = m.get("sticker_items") or []
         given |= {s["id"] for s in has}
         new = [as_sticker(*link) for (kind, i), link in links.items() if kind == "stickers" and i not in given]
-        if new:
+        if new and theirs(msg):
             m["sticker_items"] = has + new
             given |= {s["id"] for s in new}
             changed = True

@@ -10,7 +10,7 @@ plugin asks Discord another way, is missing below, or if the numbers here aren't
 
 | Rule | How |
 | --- | --- |
-| Like Phoenix's own | Headers copied from Phoenix's last signed-in request. Same host and API version, one kept-alive connection. |
+| Like Phoenix's own | Headers copied from Phoenix's last signed-in request. With two accounts connected, from the one that the click or event came from; if that isn't certain, nothing is sent. Same host and API version, one kept-alive connection. |
 | Overall limit | `BURST` = 3 back to back, then `RATE` = 1 per second, and `ROUTE_GAP` = 1 s between two requests to the same route. |
 | Obey Discord | When Discord says wait, oncord waits. After network errors it pauses for 2, 4, 8 … up to 60 s on that route. After a 401 it asks nothing until Phoenix logs in again. |
 | No retry loops | Sent once. If the wait would be longer than 10 s (automatic) or 30 s (yours) it isn't sent, and `api()` returns `429, {"oncord": true, "retry_after": s}`. |
@@ -18,7 +18,7 @@ plugin asks Discord another way, is missing below, or if the numbers here aren't
 | Not because of what a stranger writes | What a message names is looked up only by MessageLinkEmbeds, which is made for it (its limits are below), and ValidUser when you point at the message. |
 | No automatic writes | Only GET, unless a click or a setting change made it. The one exception is `POST /applications/<id>/external-assets`, which looks up image ids for an activity. |
 | Nothing from plugins that are off | `api()` finds the calling plugin and refuses. |
-| Presence | oncord's own updates (op 3, the only thing it sends on the gateway) are never the same twice, and at most one per `PRESENCE_GAP` = 15 s, counting Phoenix's own. |
+| Presence | oncord's own updates (op 3, the only thing it sends on the gateway) are never the same twice, and at most one per `PRESENCE_GAP` = 15 s on a connection, counting Phoenix's own. |
 | Your login stays with Discord | Other services (Decor, USRBG, ReviewDB, DeArrow, Giphy, Last.fm, ListenBrainz, MusicBrainz, Google Translate, oncord.dev, GitHub) get plain headers. Spotify gets Spotify's own token, which Discord hands out for your connected account. |
 
 Events sent with `send_event()` go to Phoenix only. oncord's requests don't look exactly like Phoenix's to Discord's servers: they

@@ -2,31 +2,36 @@
 # Parts are based on Vencord's MessageLogger (index.tsx), GPL-3.0-or-later,
 # Copyright (c) 2022 Vendicated and contributors. Changed for oncord, December 2026.
 """Keeps deleted messages and the earlier text of edited ones, in memory only. A MESSAGE_DELETE reaches Phoenix as a
-MESSAGE_UPDATE. Old versions go above the new text, but not on your own messages: the edit box is filled from it, so
-your next edit would post them."""
+MESSAGE_UPDATE. Old versions go below the message as a note, never into its text: that is what gets copied, and what
+the edit box is filled with. A Phoenix without notes only has them in the menu."""
 
 import re
 import threading
 from collections import OrderedDict
 from datetime import datetime
 
+import message_notes
 import oncord_guilds
 import oncord_native
 import paths
 from files import write_atomic
 from oncord_api import (
     DROP,
+    EDIT_MESSAGE,
     EPHEMERAL,
     SEND_MESSAGE,
+    Recent,
     block,
     define_settings,
     fits,
     id_list,
+    is_mine,
     json_body,
+    known_user,
     local_message,
     menu_update,
     message_menu,
-    my_id,
+    message_note,
     notify,
     send_event,
     server_menu,
@@ -54,6 +59,12 @@ def _look_changed(_value):
     with lock:
         for mid in filter(is_deleted, list(history)):
             show_again(mid)
+
+
+def _edits_changed(_value):
+    with lock:
+        for mid in filter(has_edits, list(history)):
+            note_edits(mid)
 
 
 SETTINGS = define_settings(
@@ -95,8 +106,9 @@ SETTINGS = define_settings(
         "inlineEdits": {
             "type": "bool",
             "label": "Show edits in the message",
-            "description": "Writes the earlier versions into other people's messages",
+            "description": "Shows the earlier versions with other people's messages",
             "default": True,
+            "on_change": _edits_changed,
         },
         "ignoreBots": {
             "type": "bool",
@@ -135,6 +147,7 @@ cache = OrderedDict()  # message id -> the message as Discord last sent it
 # message id -> {"edits": [{"timestamp" (when written), "content"}], "deleted": bool, "gone": [attachment], "plain":
 # bool (highlight off)}
 history = {}
+cleaned = Recent(KEEP)  # ids of messages that on_save took old versions out of
 lock = threading.RLock()  # menu clicks come from threads of their own
 
 STATE = paths.config_dir() / "native-message-logger.txt"
@@ -145,9 +158,10 @@ def write_state(on=True):
     lines = []
     with lock:
         for mid, h in history.items() if on else ():
-            if h["deleted"] or h["edits"]:
-                flags = "d" * h["deleted"] + "h" * h["plain"] or "-"
-                lines.append(f"{mid}\t{cache[mid].get('channel_id')}\t{flags}\t{len(h['edits'])}\n")
+            if h["deleted"]:
+                flags = "dh" if h["plain"] else "d"
+                # the 0: a Discord that was open during an update has the older native part, which wants a number there
+                lines.append(f"{mid}\t{cache[mid].get('channel_id')}\t{flags}\t0\n")
         try:
             write_atomic(STATE, "".join(lines))
         except OSError:
@@ -181,6 +195,7 @@ def remember(m):
             old, gone = cache.popitem(last=False)
             if history.pop(old, None):
                 forgotten.append(gone)
+                message_note(NAME, old, None)
     if forgotten:
         history_changed(forgotten)
 
@@ -193,7 +208,7 @@ def should_ignore(m, edit=False):
     ignore_channels = id_list(s.ignoreChannels)
     return bool(
         (s.ignoreBots and a.get("bot"))
-        or (s.ignoreSelf and a.get("id") == my_id())
+        or (s.ignoreSelf and is_mine(a.get("id")))
         or a.get("id") in id_list(s.ignoreUsers)
         or m.get("channel_id") in ignore_channels
         or (ch.get("parent_id") and ch.get("parent_id") in ignore_channels)
@@ -223,26 +238,37 @@ def logged(where):
         return [mid for mid in history if has_history(mid) and where(cache[mid])]
 
 
-def subtext(text):
-    lines = [line for line in (text or "").split("\n") if line.strip()] or [""]
-    return "\n".join("-# " + line for line in lines)
+MARK = re.compile(r"<(?:a?:(?P<emoji>\w+):|(?P<kind>@!?|#))(?P<id>\d+)>")
 
 
-def old_version(e):
-    return subtext(e["content"]) + " (edited)"
+def plain(text):
+    """For a note, which shows a mention as it is written."""
+
+    def one(m):
+        if m["emoji"]:
+            return f":{m['emoji']}:"
+        if m["kind"] == "#":
+            name = (oncord_guilds.channel(m["id"]) or {}).get("name")
+        else:
+            user = known_user(m["id"]) or {}
+            name = user.get("global_name") or user.get("username")
+        return m["kind"][0] + name if name else m[0]
+
+    return MARK.sub(one, text or "")
 
 
-def without_old_versions(mid, text):
-    """The edit box is filled with what the message shows. Its author may see our lines there if oncord has the wrong
-    account for yours, and must never post them."""
-    with lock:
-        ours = sorted({old_version(e) for e in history.get(mid, {}).get("edits", ())}, key=len, reverse=True)
-    found = True
-    while found:
-        found = next((v for v in ours if text == v or text.startswith(v + "\n")), None)
-        if found:
-            text = text[len(found) + 1 :]
-    return text
+def note_edits(mid, on=True):
+    """Below the message. The newest ones, if they are too long for a note."""
+    lines, room = [], message_notes.LONGEST
+    m = cache.get(mid) or {}
+    if on and SETTINGS.store.inlineEdits and has_edits(mid) and someone_else((m.get("author") or {}).get("id")):
+        for e in reversed(history[mid]["edits"]):
+            line = plain(e["content"]).strip() + " (edited)"
+            room -= len(line) + 1
+            if room < 0:
+                break
+            lines.insert(0, line)
+    message_note(NAME, mid, "\n".join(lines) or None)
 
 
 def shown(m):
@@ -251,15 +277,9 @@ def shown(m):
     out = dict(m)
     if not h or not (h["deleted"] or someone_else((m.get("author") or {}).get("id"))):
         return out
-    parts = []
-    if SETTINGS.store.inlineEdits:
-        parts += [old_version(e) for e in h["edits"]]
-    if m.get("content"):
-        parts.append(m["content"])
-    if h["deleted"] and not h["plain"] and not oncord_native.plugin_active("message-logger"):
-        parts.append("-# 🗑️ deleted")
-    out["content"] = "\n".join(parts)
     if h["deleted"]:
+        if not h["plain"] and not oncord_native.plugin_active("message-logger"):
+            out["content"] = "\n".join(filter(None, (m.get("content"), "-# 🗑️ deleted")))
         out["flags"] = m.get("flags") or 0
         if not h["plain"]:
             out["flags"] |= LOOKS[SETTINGS.store.deleteStyle]
@@ -308,14 +328,14 @@ def on_update(data):
     if old is None:
         return False
     merged = dict(old, **data)
-    changed = False
+    changed = edited = False
     if not should_ignore(merged, edit=True):
         new_text = data.get("content")
         if isinstance(new_text, str) and new_text != (old.get("content") or ""):
             entry(old["id"])["edits"].append(
                 {"timestamp": old.get("edited_timestamp") or old.get("timestamp"), "content": old.get("content") or ""}
             )
-            changed = True
+            edited = changed = True
         if SETTINGS.store.logDeletedAttachments and isinstance(data.get("attachments"), list):
             now = {a.get("id") for a in data["attachments"] if isinstance(a, dict)}
             gone = [a for a in old.get("attachments") or [] if isinstance(a, dict) and a.get("id") not in now]
@@ -323,6 +343,8 @@ def on_update(data):
                 entry(old["id"])["gone"] += gone
                 changed = True
     remember(merged)
+    if edited:
+        note_edits(old["id"])
     if changed:
         history_changed([merged])
     if not has_history(old["id"]):
@@ -362,7 +384,7 @@ def _on_dispatch(event, data):
         changed = False
         nonce = data.get("nonce")
         prev = cache.get(nonce) if isinstance(nonce, str) else None
-        if prev is not None and prev.get("id") != data.get("id") and (data.get("author") or {}).get("id") != my_id():
+        if prev is not None and prev.get("id") != data.get("id") and not is_mine((data.get("author") or {}).get("id")):
             del data["nonce"]  # normalizeNonce: it must not replace the old message
             changed = True
         remember(data)
@@ -429,18 +451,30 @@ DELETED_REACTION = DELETED + " To react to the one before it, clear this one's h
 ABOUT_MESSAGE = re.compile(r"^/channels/\d+/(messages|pins|messages/pins)/(\d+)(/.*)?$")
 
 
+# Before v0.2.7 old versions were in the text, as small lines ending in "(edited)". After an update an open Discord may
+# still show them, also in the edit box of your own message.
+OLD_VERSIONS = re.compile(r"(?:-# [^\n]*\n)*-# [^\n]* \(edited\)\r?(?:\n|\Z)")
+LEFT_OUT = "Old versions of this message were left out of your edit. If you want them in it, edit it once more."
+
+
+def on_save(req):
+    m = EDIT_MESSAGE.match(req.oncord_path) if req.method == "PATCH" else None
+    body = json_body(req) if m else None
+    if not isinstance(body, dict) or not isinstance(body.get("content"), str) or m[2] in cleaned:
+        return
+    old = OLD_VERSIONS.match(body["content"])
+    if old and not OLD_VERSIONS.match((cache.get(m[2]) or {}).get("content") or ""):  # else they're your own words
+        cleaned[m[2]] = True
+        set_json_body(req, dict(body, content=body["content"][old.end() :]))
+        notify(LEFT_OUT)
+
+
 def on_request(req):
     """Discord no longer has a deleted message, so what you do with one stays here. Phoenix sends "+:emoji:" as a
     reaction to the newest message it shows, which can be one of those."""
     m = ABOUT_MESSAGE.match(req.oncord_path)
     if m:
         kind, mid, rest = m.groups()
-        if req.method == "PATCH" and kind == "messages" and not rest:
-            body = json_body(req)
-            if isinstance(body, dict) and isinstance(body.get("content"), str):
-                clean = without_old_versions(mid, body["content"])
-                if clean != body["content"]:
-                    set_json_body(req, dict(body, content=clean))
         # an ack only says how far you have read, and works with any id
         if not is_deleted(mid) or rest == "/ack":
             return None
@@ -469,6 +503,7 @@ def clear(ids):
     with lock:
         cleared = [(cache[mid], history.pop(mid)) for mid in ids if has_history(mid)]
         for m, h in cleared:
+            message_note(NAME, m["id"], None)
             if h["deleted"]:
                 cache.pop(m["id"])
         if cleared:
@@ -522,7 +557,11 @@ def history_pages(mid):
 
 
 def on_switch(on):
-    write_state(on)
+    """Without a restart Phoenix keeps the deleted ones."""
+    with lock:
+        write_state(on)
+        for mid in filter(has_edits, list(history)):
+            note_edits(mid, on)
 
 
 def menu_clear(_cid, mid):

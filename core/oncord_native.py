@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The bridge to the native oncord page: they trade text files in oncord's config folder (docs/native-ipc.md)."""
 
+import itertools
 import os
 import threading
 import time
 from typing import NamedTuple
 from urllib.parse import unquote
 
+import logins
 import paths
 from files import until_written, write_atomic
 from logs import log, what
@@ -14,6 +16,7 @@ from logs import log, what
 # the first character of a line; without one it's a plugin's switch
 OPTION, SETTING, ABOUT = "@", "%", "#"
 BUTTON, MENU_CLICK, PLUGIN_ACTION = "*", "?", "!"  # requests only
+FROM = "&"  # then the pid of the Phoenix that wrote the next line
 # sent as a made-up setting: older native sides skip settings they don't know
 INFO_KEY, INFO_TYPE = "*", "plugin"  # or "own", "locked": core/own_plugins.py shown()
 
@@ -317,14 +320,28 @@ def apply_requests():
     names = {name for name, _desc, _on in hooks["plugins"]()}
     options = {key for key, _label, _desc, _on in hooks["options"]()}
     changed = False
-    for line in work.read_text(encoding="utf-8", errors="replace").splitlines():
+    for pid, line in _with_pids(work.read_text(encoding="utf-8", errors="replace").splitlines()):
         try:
-            changed |= _apply(line, names, options)
+            with logins.clicked_in(pid):
+                changed |= _apply(line, names, options)
         except Exception:  # the other lines still count
             log.exception("a click on the oncord page failed")
             changed = True
     work.unlink(missing_ok=True)
     return changed
+
+
+def _with_pids(lines):
+    """[(the pid of the Phoenix that wrote it or None, line)]"""
+    out, pid = [], None
+    mixed = any(a[:1] == b[:1] == FROM for a, b in itertools.pairwise(lines))  # two wrote at the same moment
+    for line in lines:
+        if line[:1] == FROM and line[1:].isdigit():
+            pid = int(line[1:])
+        else:
+            out.append((None if mixed else pid, line))
+            pid = None
+    return out
 
 
 def _apply(line, names, options):

@@ -26,7 +26,7 @@ Plugins' own files:
 
 | File | What it says |
 |---|---|
-| `native-message-logger.txt` | `message id⇥channel id⇥flags⇥number of old versions`. Flags: `d` deleted, `h` highlight switched off, `-` none |
+| `native-message-logger.txt` | `message id⇥channel id⇥flags⇥0`, only deleted messages. Flags: `d` deleted, `h` highlight switched off |
 | `native-hide-stickers.txt` | `message id⇥1` per message whose stickers aren't drawn |
 | `native-fake-nitro-stickers.txt` | `sticker id⇥1` per sticker that a message shows itself, so its link isn't drawn |
 | `native-pin-dms.txt` | `#number⇥RRGGBB or -⇥name` per group, then `channel id⇥group number⇥place` per DM (place 0: Phoenix's order) |
@@ -86,6 +86,7 @@ A native side that isn't there (ARM64, an Intel Mac, `ONCORD_NATIVE=0`) writes n
 
 | Line | Meaning |
 |---|---|
+| `&pid` | the Phoenix that wrote the next line. With two accounts connected, the proxy finds out from it which one a click was made in |
 | `Name⇥1\|0` | switch a plugin |
 | `@key⇥1\|0` | switch an option |
 | `%Plugin⇥key⇥value` | change a plugin setting. An empty `color` is a reset |

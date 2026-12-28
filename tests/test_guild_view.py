@@ -221,7 +221,7 @@ def test_guild_view():
     }
     sent = []
 
-    def fake_send(method, url_path, data, headers, timeout):
+    def fake_send(method, url_path, data, headers, timeout, host=None):
         sent.append((method, url_path))
         status, body = answers.get(url_path, (404, {"message": "Unknown"}))
         return status, {"content-type": "application/json"}, json.dumps(body).encode()

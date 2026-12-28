@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Decides whether your replies start with the ping on or off. Where native.c can't set the reply bar, the reply is
-changed when it's sent; the bar then keeps saying "@ ON", and replied_user=false counts as "Shift was held"."""
+"""Decides whether your replies start with the ping on or off. Where native.c can't set the reply bar, the ping is taken
+out when the reply is sent, and the bar keeps saying "@ ON". It never adds one: you may have switched it off by hand."""
 
 import chat_rows
 import oncord_guilds
@@ -163,15 +163,11 @@ def on_response(req, data):
     return False
 
 
-def wants_ping(ref, shift_held):
-    store = SETTINGS.store
+def wants_ping(ref):
     author, guild = authors.get(str(ref.get("message_id")), (None, None))
     guild = guild or ref.get("guild_id") or channel_guild.get(ref.get("channel_id"))
     listed = author is not None and is_listed(author, guild, list_ids())
-    usual = listed == store.shouldPingListed
-    if shift_held:  # takes a ping away; gives one only with inverseShiftReply
-        return store.inverseShiftReply and not usual
-    return usual
+    return listed == SETTINGS.store.shouldPingListed
 
 
 def on_request(req):
@@ -183,11 +179,10 @@ def on_request(req):
     if body["message_reference"].get("type", 0) != 0:  # a forward, not a reply
         return
     am = body.get("allowed_mentions")
-    if not isinstance(am, dict):
-        am = body["allowed_mentions"] = {"parse": ["users", "roles", "everyone"]}
-    want = wants_ping(body["message_reference"], am.get("replied_user") is False)
-    if am.get("replied_user") is not want:
-        am["replied_user"] = want
+    if not isinstance(am, dict):  # Discord pings then
+        am = body["allowed_mentions"] = {"parse": ["users", "roles", "everyone"], "replied_user": True}
+    if am.get("replied_user") and not wants_ping(body["message_reference"]):
+        am["replied_user"] = False
         set_json_body(req, body)
 
 

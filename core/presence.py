@@ -6,16 +6,14 @@ import threading
 import time
 
 import injector
+import logins
 import plugin_loader
 from logs import log
 from oncord_api import DROP
 
-LAST_PRESENCE = {}  # as Phoenix sent it, before plugins changed it
-
-# Seconds between presence updates (op 3), counting Phoenix's own. Earlier resends become one, sent when the time is
-# up.
+# Seconds between presence updates (op 3) of one connection, counting Phoenix's own. Earlier resends become one, sent
+# when the time is up.
 PRESENCE_GAP = 15.0
-_presence = {"sent": None, "at": -1e9, "timer": None}
 
 
 def _copy(d):
@@ -34,54 +32,56 @@ def apply_send(op, d):
     return changed
 
 
-def from_phoenix(d):
+def from_phoenix(connection, d):
     """Before plugins change it."""
-    LAST_PRESENCE.clear()
-    LAST_PRESENCE.update(_copy(d))
+    connection["presence"] = _copy(d)
 
 
-def sent(d):
+def sent(connection, d):
     """From Phoenix or from us."""
-    _presence["sent"] = _copy(d)
-    _presence["at"] = time.monotonic()
+    connection["sent"] = _copy(d)
+    connection["sent_at"] = time.monotonic()
 
 
 def resend_presence():
-    """So a changed setting applies now. Safe from any thread."""
+    """So a changed setting applies now, on each connection with its own presence. Safe from any thread."""
     injector.on_loop(_resend_presence)
 
 
 def _resend_presence():
-    if not LAST_PRESENCE or not injector.GATEWAYS:
-        return
-    d = _copy(LAST_PRESENCE)
-    apply_send(3, d)
-    if d == _presence["sent"]:
-        return
-    wait = _presence["at"] + PRESENCE_GAP - time.monotonic()
-    if wait > 0:
-        _resend_in(wait)
-        return
-    raw = injector.compact({"op": 3, "d": d})
-    went = False
-    for flow in list(injector.GATEWAYS):
+    for connection in logins.open_connections():
         try:
-            injector.inject(flow, False, raw, True)
-            went = True
+            _resend(connection)
         except Exception:
             log.exception("could not resend presence")
-    if went:
-        sent(d)
 
 
-def _resend_in(seconds):
-    if _presence["timer"] is None:
-        t = threading.Timer(seconds, _timer_done)
+def _resend(connection):
+    flow = connection["flow"]
+    # Discord ends a connection that sends one before it has signed in; from then on events have numbers
+    if not connection["presence"] or not logins.is_open(connection) or flow.metadata.get("oncord_seq") is None:
+        return
+    d = _copy(connection["presence"])
+    with logins.from_connection(connection):
+        dropped = apply_send(3, d) is DROP
+    if dropped or d == connection["sent"]:
+        return
+    wait = connection["sent_at"] + PRESENCE_GAP - time.monotonic()
+    if wait > 0:
+        _resend_in(connection, wait)
+        return
+    injector.inject(flow, False, injector.compact({"op": 3, "d": d}), True)
+    sent(connection, d)
+
+
+def _resend_in(connection, seconds):
+    if connection["timer"] is None:
+        t = threading.Timer(seconds, _timer_done, (connection,))
         t.daemon = True
-        _presence["timer"] = t
+        connection["timer"] = t
         t.start()
 
 
-def _timer_done():
-    _presence["timer"] = None
-    resend_presence()
+def _timer_done(connection):
+    connection["timer"] = None
+    injector.on_loop(_resend, connection)

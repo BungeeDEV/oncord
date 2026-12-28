@@ -14,7 +14,20 @@ from mitmproxy import http
 
 from files import write_atomic
 from logs import log
-from oncord_api import Later, OpenedChannel, Recent, cache_dir, download, later, messages_in, my_id, users_in
+from oncord_api import (
+    MY_DETAILS,
+    Later,
+    OpenedChannel,
+    Recent,
+    cache_dir,
+    download,
+    drop_ours,
+    json_body,
+    later,
+    messages_in,
+    my_id,
+    users_in,
+)
 from pictures import Pictures
 from settings_store import debug
 
@@ -131,6 +144,25 @@ def apply(data):
 
 def on_request(req):
     opened.note(req)
+
+
+def from_decor(key, value):
+    """Is it a decoration we showed? Also one from before a restart."""
+    if isinstance(value, dict):
+        return any(from_decor(k, v) for k, v in value.items())
+    text = str(value)
+    if ("sku" in key or key.endswith("decoration_id")) and text.isdecimal():
+        return 0 < int(text) < MADE_UP
+    if key != "asset" and "decoration" not in key:
+        return False
+    return text.startswith("decorraw_") or any(e[0] == text for e in list(known.values()))
+
+
+def on_save(req):
+    """Your own profile may show one too, and saving it must not send that."""
+    body = json_body(req) if MY_DETAILS.match(req.oncord_path) else None
+    if isinstance(body, dict):
+        drop_ours(req, {k: (v,) for k, v in body.items() if v is not None and from_decor(k, v)})
 
 
 def on_dispatch(event, data):

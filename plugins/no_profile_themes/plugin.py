@@ -4,7 +4,8 @@ banner's, so those profiles get a grey theme instead."""
 
 import re
 
-from oncord_api import my_id
+import looks
+from oncord_api import never_save_emptied, someone_else
 
 NAME = "NoProfileThemes"
 DESCRIPTION = "Hides the colours and effects of other people's profiles"
@@ -26,28 +27,36 @@ def has_banner(data):
     )
 
 
-def clear(p):
+def clear(p, uid):
     changed = False
     for k in KEYS:
         if isinstance(p, dict) and p.get(k) is not None:
             p[k] = None
+            looks.note(uid, k, None)
             changed = True
     items = p.get("collectibles") if isinstance(p, dict) else None
     if isinstance(items, list):
         p["collectibles"] = [c for c in items if not (isinstance(c, dict) and c.get("type") == EFFECT)]
-        changed |= len(p["collectibles"]) < len(items)
+        if len(p["collectibles"]) < len(items):
+            looks.note(uid, "collectibles", p["collectibles"])
+            changed = True
     return changed
+
+
+on_save = never_save_emptied
 
 
 def on_response(req, data):
     m = PROFILE.match(req.oncord_path)
-    if not m or m.group(1) == my_id() or not isinstance(data, dict):
+    if not m or not someone_else(m.group(1)) or not isinstance(data, dict):
         return False
-    changed = clear(data.get("user_profile"))
-    changed |= clear(data.get("guild_member_profile"))
+    uid = m.group(1)
+    changed = clear(data.get("user_profile"), uid)
+    changed |= clear(data.get("guild_member_profile"), uid)
     if has_banner(data):
         for k in ("user_profile", "guild_member_profile"):
             if isinstance(data.get(k), dict):
                 data[k]["theme_colors"] = [GREY, GREY]
+                looks.note(uid, "theme_colors", [GREY, GREY])
                 changed = True
     return changed

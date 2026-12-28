@@ -1,14 +1,32 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Shows usernames next to nicknames above messages. Where native.c can't draw them, they are written into the
 message's nick. Phoenix copies a nick into its member store and from there into the Change Nickname box, so your own
-messages are never changed, and on_request takes our name out of a nickname you save."""
+messages are never changed, and on_save takes our part out of a nickname you save."""
 
+import json
 import re
 import time
 
+import account
 import chat_rows
 import oncord_native
-from oncord_api import MEMBER_PATH, Recent, define_settings, drop_ours, fits, someone_else, top_messages
+from files import LineFile, until_written
+from logs import log, what
+from oncord_api import (
+    MEMBER_PATH,
+    MY_DETAILS,
+    Recent,
+    ask_if_left,
+    data_dir,
+    define_settings,
+    fits,
+    hooks,
+    json_body,
+    notify,
+    set_json_body,
+    someone_else,
+    top_messages,
+)
 
 NAME = "ShowMeYourName"
 DESCRIPTION = "Shows other people's usernames next to nicknames or in place of them"
@@ -63,7 +81,10 @@ FILE = chat_rows.ChatFile("show-me-your-name")
 SEP = "\x1f"
 CONTROL = re.compile(r"[\x00-\x1f\x7f]+")
 _drawn = {"asked": -1e9, "on": False, "new": False}
-written = Recent(5000)  # user id -> the names we wrote for them
+written = Recent(5000)  # user id -> {a name we wrote for them: [what is before their nickname in it, what is after]}
+WRITTEN = data_dir() / "written-names.txt"  # the same, as Phoenix keeps them when oncord starts again
+_file = LineFile()
+FRIEND_PATH = re.compile(r"^/users/@me/relationships/(\d+)$")
 dm_channels = set()
 
 
@@ -147,6 +168,34 @@ def note(m):
     _drawn["new"] |= FILE.set(m["id"], SEP.join(names) if any(names) else None)
 
 
+def load():
+    try:
+        for line in WRITTEN.read_text(encoding="utf-8").splitlines():
+            uid, _, names = line.partition("\t")
+            written[uid] = {str(name): [str(a), str(b)] for name, (a, b) in json.loads(names).items()}
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError, TypeError, AttributeError) as e:
+        log.warning("ShowMeYourName: could not read %s: %s", WRITTEN.name, what(e))
+
+
+load()
+
+
+def keep(uid):
+    def line(u):
+        return f"{u}\t{json.dumps(written.get(u, {}))}\n"
+
+    if not _file.add(WRITTEN, [line(uid)]):
+        until_written(WRITTEN, lambda: _file.write(WRITTEN, [line(u) for u in written]))
+
+
+def note_written(uid, name, around):
+    if written.get(uid, {}).get(name) != around:
+        written[uid] = {**written.get(uid, {}), name: around}
+        keep(uid)
+
+
 def rename(m):
     if not theirs(m):
         return False
@@ -156,18 +205,20 @@ def rename(m):
     if now and now in written.get(uid, ()):
         return False  # already ours: a copy sent again
     name, second = names_for(m)
+    around = ["", ""]
     if second:
+        around = [f"{name} (", ")"] if SETTINGS.store.mode == "user-nick" else ["", f" ({second})"]
         name = f"{name} ({second})"
     if isinstance(member, dict):  # a server message shows the member's nick
         if (member.get("nick") or m["author"].get("global_name") or m["author"]["username"]) == name:
             return False
         member["nick"] = name
-        written[uid] = written.get(uid, frozenset()) | {name}
+        note_written(uid, name, around)
         return True
     if (m["author"].get("global_name") or m["author"]["username"]) == name:
         return False
     m["author"]["global_name"] = name
-    written[uid] = written.get(uid, frozenset()) | {name}
+    note_written(uid, name, around)
     return True
 
 
@@ -232,11 +283,61 @@ def on_resend(event, data):
     return changed
 
 
-def on_request(req):
-    """The box may have been filled with our name."""
-    m = MEMBER_PATH.match(req.oncord_path)
-    if m and req.method == "PATCH":
-        drop_ours(req, {"nick": written.get(m.group(1), ())})
+LEFT_OUT = "What ShowMeYourName adds was left out of this nickname. If you want it in there, save it once more."
+LEFT = (
+    "This still has what Show Me Your Name adds to a name in it, so it wasn't saved. "
+    "If you want it in there, save it once more."
+)
+
+
+def without_ours(uid, nick):
+    """None if nothing in it was typed."""
+    names = written.get(uid, {})
+    if nick in names:
+        return None
+    for before, after in names.values():
+        if (before or after) and nick.startswith(before) and nick.endswith(after) and len(nick) > len(before + after):
+            return nick[len(before) : len(nick) - len(after)]
+    return nick
+
+
+def has_ours(uid, nick):
+    """Something was typed next to it, or part of it is gone."""
+    return any(
+        name in nick or (before and before in nick) or (len(after) > 1 and after in nick)
+        for name, (before, after) in written.get(uid, {}).items()
+    )
+
+
+def on_save(req):
+    """The box may have been filled with our name. Another account of yours had one while it was someone else."""
+    path = req.oncord_path
+    member, friend = MEMBER_PATH.match(path), FRIEND_PATH.match(path)
+    if req.method != "PATCH" or not (member or friend or MY_DETAILS.match(path)):
+        return
+    keys = ("nickname",) if friend else ("nick",) if member else ("nick", "global_name")
+    for uid in [(member or friend)[1]] if member or friend else list(account.yours):
+        for key in keys:
+            take_out(req, uid, key)
+
+
+def take_out(req, uid, key):
+    body = json_body(req)
+    if uid not in written or not isinstance(body, dict) or not isinstance(body.get(key), str):
+        return
+    ask_if_left(req, key, lambda name: has_ours(uid, name), LEFT)
+    nick = without_ours(uid, body[key])
+    if nick == body[key]:
+        return
+    if nick is None:
+        del body[key]
+    else:
+        body[key] = nick
+    set_json_body(req, body)
+    if not hooks["plugin_enabled"](NAME):  # Phoenix may have forgotten our names long ago, so only this once
+        written.pop(uid, None)
+        keep(uid)
+        notify(LEFT_OUT)
 
 
 def on_response(req, data):

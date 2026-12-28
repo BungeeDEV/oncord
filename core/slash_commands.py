@@ -10,6 +10,7 @@ import zlib
 import discord_data
 import host
 import local_only
+import logins
 import oncord_api
 import plugin_loader
 import settings_store
@@ -110,7 +111,7 @@ def on_request(req):
         return None
     if not isinstance(body, dict) or str(body.get("application_id")) != host.ONCORD_USER_ID:
         return None
-    threading.Thread(target=_use, args=(body,), daemon=True, name="oncord-slash").start()
+    threading.Thread(target=logins.keeping(_use), args=(body,), daemon=True, name="oncord-slash").start()
     return local_only.answer("POST", "/interactions")
 
 

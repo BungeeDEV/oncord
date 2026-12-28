@@ -16,6 +16,7 @@ import gateway
 import hidden_channels
 import host
 import local_only
+import logins
 import menus
 import nested_people
 import oncord_api
@@ -82,6 +83,11 @@ def request(flow):
         return
     req.oncord_path = API_RE.sub("", req.path.split("?")[0])  # "/channels/123/typing"
     oncord_api.remember_headers(req)
+    with logins.using(req.headers.get("authorization")):
+        _api_request(flow, req)
+
+
+def _api_request(flow, req):
     if debug():
         log.info("REQ %s %s %s", req.method, req.host, where(req.path))
     try:
@@ -96,6 +102,16 @@ def request(flow):
         return
     open_channel.on_request(req)
     volumes.on_request(req)
+    if req.method in ("POST", "PUT", "PATCH"):
+        for p in [p for p in plugin_loader.PLUGINS if hasattr(p, "on_save")]:  # also those that are off
+            res = plugin_loader.call(p, "on_save", req)
+            if res is not None:
+                flow.response = res
+                return
+        res = oncord_api.answer_if_left(req)
+        if res is not None:
+            flow.response = res
+            return
     request_plugins(flow, req, plugin_loader.active().with_hook("on_request"))
 
 
@@ -200,6 +216,7 @@ def _later(flow, req, plugin, work, rest, hook):
             return False
         return request_plugins(flow, req, rest, hook)
     flow.intercept()  # only this flow, until resume()
+    run, done = logins.keeping(run), logins.keeping(done)
     threading.Thread(target=lambda: loop.call_soon_threadsafe(done, run()), daemon=True, name="oncord-later").start()
     return True
 
@@ -213,6 +230,14 @@ def responseheaders(flow):
 
 
 def response(flow):
+    login = flow.request.headers.get("authorization")
+    if getattr(flow.request, "oncord_path", None) == "/auth/logout" and flow.response.status_code < 300:
+        logins.forget(login)
+    with logins.using(login):
+        _api_response(flow)
+
+
+def _api_response(flow):
     _add_connection_switches(flow)
     _open_phoenix(flow)
     _learn_people(flow)
@@ -311,7 +336,7 @@ def _response_plugins(flow):
         for p in plugins:
             out = plugin_loader.call(p, "on_response", req, data)
             if isinstance(out, oncord_api.Later):
-                works.append((p, out.work))
+                works.append((p, logins.keeping(out.work)))
             elif out:
                 changed = True
     if works:

@@ -103,7 +103,7 @@ int main(int argc, char **argv) {
     mlog_orig_push = fake_push;
     rc_orig = fake_color, rc_log_cb = mlog_color;
     start(5); assert(!say("no file", 0, 0, 0)); mlog_leave();
-    put("10\t1\td\t0\n11\t1\tdh\t0\n12\t1\t-\t2\n13\t1\td\t1\nbad\n14\t1\n15 x\t1\td\t0\n16\t1\td\t0");
+    put("10\t1\td\t0\n11\t1\tdh\t0\n12\t1\t-\t2\nbad\n14\t1\n15 x\t1\td\t0\n16\t1\td\t0");
     // deleted: red, links and role colours too, mentions not
     start(10);
     assert(say("hi", 0, 0, 0) == (MLOG_MARK_RED | MLOG_RED));
@@ -118,20 +118,9 @@ int main(int argc, char **argv) {
     start(15); assert(!say("hi", 0, 0, 0)); mlog_leave();
     start(16); assert(say("hi", 0, 0, 0)); mlog_leave();
     start(0); assert(!say("hi", 0, 0, 0)); mlog_leave();
-    // two old versions (the first of two lines), then the text and a subtext line of its own
-    start(12);
-    assert(say("first", 1, 0, 0) >> 24 == 0x5b);
-    assert(say("role", 1, 0, 1) == 0x0000ff);
-    assert(say("line two (edited)", 1, 0, 0) >> 24 == 0x5b);
-    assert(!say("\n", 0, 0, 0));
-    assert(say("second (edited)", 1, 0, 0) >> 24 == 0x5b);
-    assert(!say("its own subtext", 1, 0, 0) && !say("now", 0, 0, 0));
-    mlog_leave();
-    // no old versions in the text (your own messages): nothing darker
-    start(12); assert(!say("now", 0, 0, 0) && !say("small", 1, 0, 0)); mlog_leave();
-    // deleted with an old version; a message inside another keeps both apart
-    start(13);
-    assert(say("was (edited)", 1, 0, 0) == (MLOG_MARK_OLD_RED | MLOG_RED));
+    // from an older plugin.py, only edited: nothing. A message inside another keeps both apart
+    start(12); assert(!say("now", 0, 0, 0) && !say("small (edited)", 1, 0, 0)); mlog_leave();
+    start(10);
     start(99); assert(!say("hi", 0, 0, 0)); mlog_leave();
     assert(say("now", 0, 0, 0) == (MLOG_MARK_RED | MLOG_RED));
     mlog_leave();
@@ -173,21 +162,13 @@ int main(int argc, char **argv) {
     assert(!say("hi", 0, 0, 0));
     for (int i = 0; i < MLOG_DEPTH + 3; i++) mlog_leave();
     assert(mlog_inside()->depth == 0);
-    // colours: exactly #f04747 with the text's own alpha, 80% brightness, others untouched
-    float c[4], red[4], dark[4];
+    // colours: exactly #f04747 with the text's own alpha, others untouched
+    float c[4], red[4];
     cr_hsla(0xf04747ff, red);
-    cr_hsla(0xc03939ff, dark);
     color(MLOG_MARK_RED | MLOG_RED, c);
     assert(near(c[0], red[0]) && near(c[1], red[1]) && near(c[2], red[2]) && near(c[3], 0.5f));
-    color(MLOG_MARK_OLD | 0x9b9ca3, c);
-    assert(near(c[2], 0.8f) && near(c[3], 0.5f));
-    color(MLOG_MARK_OLD_RED | MLOG_RED, c);
-    assert(near(c[0], dark[0]) && near(c[1], dark[1]) && near(c[2], dark[2]));
     color(0xf04747, c);
     assert(c[0] == 9);
-    float black[4] = {0, 0, 0, 1};
-    mlog_darken(black);
-    assert(black[1] == 0 && black[2] == 0);
     // a new file, then none
     put("20\t1\td\t0\n");
     start(20); assert(say("hi", 0, 0, 0)); mlog_leave();

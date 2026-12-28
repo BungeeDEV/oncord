@@ -143,7 +143,7 @@ too, also for a data plugin. Settings have Vencord's names, and its defaults unl
 | [streamerModeOnStream](https://github.com/Vendicated/Vencord/tree/main/src/plugins/streamerModeOnStream) | StreamerModeOnStream | native | The same. If Streamer Mode was on before, it stays on after the stream. |
 | [superReactionTweaks](https://github.com/Vendicated/Vencord/tree/main/src/plugins/superReactionTweaks) | NoSuperReactions | data | The other way round: sends normal reactions. |
 | [textReplace](https://github.com/Vendicated/Vencord/tree/main/src/plugins/textReplace) | TextReplace | data | You write the rules in its settings, on one line. No new regex rules. |
-| [translate](https://github.com/Vendicated/Vencord/tree/main/src/plugins/translate) | Translate | native | The same button; the translation under the message goes away with the button, not with a link in it. A click on the icon in the chat bar turns the translation of your messages on and off (Vencord: a right-click, its click opens the languages; ours are in the settings). Google only: no DeepL or Kagi. A message already in that language, or one Google broke a mention or link of, goes out as you wrote it. |
+| [translate](https://github.com/Vendicated/Vencord/tree/main/src/plugins/translate) | Translate | native | The same button; the translation under the message goes away with the button, not with a link in it. A click on the icon in the chat bar turns the translation of your messages on and off (Vencord: a right-click, its click opens the languages; ours are in the settings). Google only: no DeepL or Kagi. A message already in that language, or one Google broke a mention, link, spoiler or code of, goes out as you wrote it. |
 | [typingIndicator](https://github.com/Vendicated/Vencord/tree/main/src/plugins/typingIndicator) | TypingIndicator | native | Pictures of up to three people where there is room, and dots. Voice channels have dots only. |
 | [typingTweaks](https://github.com/Vendicated/Vencord/tree/main/src/plugins/typingTweaks) | TypingTweaks | native | The wording. Phoenix draws the line as one piece of text, so no pictures go into it; TypingIndicator has them in the channel list. RoleColorEverywhere has the colours. |
 | [unindent](https://github.com/Vendicated/Vencord/tree/main/src/plugins/unindent) | Unindent | data | The same. |
@@ -167,6 +167,8 @@ too, also for a data plugin. Settings have Vencord's names, and its defaults unl
 ## More about some of them
 
 MessageLogger
+- Earlier versions are a note below the message, without formatting, so Copy Text copies only the real text. On a Phoenix build
+  that can't show notes they are above the new text, and are copied with it.
 - The log of one channel can't be cleared by itself, since plugins can't add to a channel's menu.
 - Phoenix still offers to edit, reply to, react to or forward a deleted message. oncord stops it on your PC with a notice. `+:emoji:`
   on a deleted message is stopped too, not moved to the one before.
@@ -177,19 +179,19 @@ MessageLogger
 
 Chat
 - NoReplyMention: ids must match whole. On a Phoenix build the native part doesn't know, the reply is changed when it's sent. The
-  bar then still says "@ ON", a reply without a ping counts as "Shift held", and a ping you turn on by hand is overridden.
+  bar then still says "@ ON", a ping you turn on by hand is overridden, and "Shift pings" does nothing.
 - NoSuperReactions has no setting to make super reactions the default, as that would spend paid ones.
 - SendTimestamps: an extra setting allows `<t:18:30>`.
-- SilentMessages: `persistState` starts on, so the message may go to any channel. With it off, sending in another channel resets
-  the switch, going there doesn't.
+- SilentMessages: `persistState` starts on, so the message may go to any channel. With it off, going to
+  another channel resets the switch. If Phoenix still had that channel's messages, oncord notices once you type there.
 - SilentTyping: channel ids must match whole. In a narrow chat bar, where Phoenix leaves out GIFs and stickers, its button goes
   too, and SilentMessages' stays.
 - TextReplace: regex rules and `onlyIfIncludes` work if they are in settings.json already. Python's regexes differ from
   JavaScript's on a few spaces.
-- Unindent changes the text itself. Code blocks in embeds, search results and pins stay as they are.
+- Unindent changes the text itself, but shows your own messages as you sent them. Code blocks in embeds, search results and pins stay as they are.
 - AnonymiseFileNames drops an ending that isn't a real file type.
 - ClearURLs comes with its rules instead of downloading them at each start, and leaves the rest of the link as typed.
-- FakeNitro always writes the emoji's name, and changes a message completely or not at all.
+- FakeNitro always writes the emoji's name, and sends a message completely changed or not at all.
 
 People
 - EditUsers: other overrides saved earlier still apply, except the profile frame and tags other than App.

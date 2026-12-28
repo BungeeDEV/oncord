@@ -27,7 +27,7 @@ def test_parity_no_reply_mention():
         if am:
             body["allowed_mentions"] = am
         _, b = send("POST", f"/api/v9/channels/{ch}/messages", body)
-        return b["allowed_mentions"]["replied_user"]
+        return b.get("allowed_mentions", {"replied_user": True})["replied_user"]
 
     dispatch(
         "READY",
@@ -76,7 +76,11 @@ def test_parity_no_reply_mention():
     assert reply("unknown", False) is False
     set_setting(NAME, "inverseShiftReply", True)
     assert reply("unknown") is True and reply("unknown", False) is False
-    assert reply("1") is False and reply("1", False) is True
+    assert reply("1") is False and reply("1", False) is False, "a ping you switched off stays off"
+    _, b = send(
+        "POST", MSG, {"content": "x", "message_reference": {"message_id": "7"}, "allowed_mentions": {"parse": []}}
+    )
+    assert b["allowed_mentions"] == {"parse": []}, "Discord doesn't ping for this one either"
     set_setting(NAME, "shouldPingListed", "true")
     assert reply("1") is True and reply("1", False) is False
     _, b = send("POST", MSG, {"content": "x"})

@@ -22,6 +22,7 @@ from helpers import presence, wait_for
 from mitmproxy.test import tflow, tutils
 
 import account
+import logins
 import oncord_api
 from plugin_commands import set_plugin_setting
 
@@ -242,11 +243,11 @@ def test_plugins():
         "edited_timestamp": "T1",
         "attachments": [{"id": "a2", "filename": "y.png"}],
     }
-    assert ml.on_dispatch("MESSAGE_UPDATE", upd) and upd["content"] == "-# secret (edited)\nedited", upd
+    assert ml.on_dispatch("MESSAGE_UPDATE", upd) and upd["content"] == "edited", upd
     assert [x["id"] for x in upd["attachments"]] == ["a2", "a1"], "a removed attachment stays (logDeletedAttachments)"
     upd2 = {"id": "100", "channel_id": "9", "content": "again\nline 2", "edited_timestamp": "T2"}
     ml.on_dispatch("MESSAGE_UPDATE", upd2)
-    assert upd2["content"] == "-# secret (edited)\n-# edited (edited)\nagain\nline 2", upd2
+    assert upd2["content"] == "again\nline 2", "old versions are only in the menu"
     embed = {"id": "100", "channel_id": "9", "content": "again\nline 2", "embeds": []}  # unfurl: same text
     assert ml.on_dispatch("MESSAGE_UPDATE", embed) and embed["content"] == upd2["content"], "history must survive"
     assert "secret" in "".join(ml.history_pages("100")) and "3 versions" in "".join(ml.history_pages("100"))
@@ -278,7 +279,7 @@ def test_plugins():
     ]
     assert ml.on_response(Req(), page)
     assert [m["id"] for m in page] == ["105", "104", "101", "100", "99"], [m["id"] for m in page]
-    assert page[3]["content"].endswith("🗑️ deleted") and "secret" in page[3]["content"]
+    assert page[3]["content"].endswith("🗑️ deleted")
     older = type("R", (), {"oncord_path": "/channels/9/messages", "query": {"before": "50"}})()
     old_page = [{"id": "40", "channel_id": "9", "content": "ancient", "author": {"id": "7"}}]
     assert not ml.on_response(older, old_page) and len(old_page) == 1, "deleted messages only go in their own page"
@@ -454,7 +455,7 @@ def test_plugins():
 
     turn_on()
     assert phoenix_sends(3, pres()) == pres(), "nothing on: unchanged"
-    assert oncord.LAST_PRESENCE == pres()
+    assert logins.nowhere["presence"] == pres()
     turn_on("GameActivityToggle")
     set_plugin_setting("GameActivityToggle", "showCurrentGame", False)
     assert phoenix_sends(3, pres())["activities"] == [SONG, CUSTOM]
@@ -498,17 +499,20 @@ def test_plugins():
     assert phoenix_sends(3, pres("idle"))["status"] == "dnd"  # any status but invisible
 
     turn_on("CustomIdle")
+
+    def idle():
+        return logins.nowhere["plugins"][P["CustomIdle"].Idle]
+
     set_plugin_setting("CustomIdle", "idleTimeout", 0)
     phoenix_sends(3, pres("dnd"))
     away = phoenix_sends(3, pres("idle", afk=True, since=123))
     assert away["status"] == "dnd" and away["afk"] is True and away["since"] == 0, away
     assert phoenix_sends(3, pres("idle"))["status"] == "idle", "picking Idle yourself still works"
     set_plugin_setting("CustomIdle", "idleTimeout", 30)
-    P["CustomIdle"]._allow_idle = True
+    idle().allowed = True
     assert phoenix_sends(3, pres("idle", afk=True, since=1))["status"] == "idle", "delay over"
-    assert phoenix_sends(3, pres("online"))["status"] == "online" and not P["CustomIdle"]._allow_idle
-    if P["CustomIdle"]._timer:
-        P["CustomIdle"]._timer.cancel()
+    assert phoenix_sends(3, pres("online"))["status"] == "online" and not idle().allowed
+    idle().reset()
     set_plugin_setting("CustomIdle", "idleTimeout", 0)
     turn_on()
     oncord.resend_presence()
@@ -531,6 +535,8 @@ def test_plugins():
         },
     )
     assert m["author"]["public_flags"] == 64
+    mine = gw("USER_UPDATE", {"id": ME, "username": "me", "public_flags": (1 << 20) | 64, "flags": 1 << 20})
+    assert mine["public_flags"] == (1 << 20) | 64 and mine["flags"] == 1 << 20, "yours stays"
 
     turn_on("EditUsers")
     set_plugin_setting("EditUsers", "nameList", "9 = Big Bob")

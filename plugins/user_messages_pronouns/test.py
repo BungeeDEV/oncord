@@ -75,6 +75,15 @@ def test_parity_user_messages_pronouns():
     h = answer("/api/v9/channels/5/messages", [msg("11", gid=None)])
     assert h[0]["member"]["nick"] is None
     assert labels()["11"] == "• She/Her"
+
+    # an edit without its author: the old text must not come back with the pronouns
+    dispatch("MESSAGE_CREATE", msg("12", uid="8", reactions=[{"count": 1}]))
+    dispatch("MESSAGE_CREATE", msg("13", uid="8"))
+    dispatch("MESSAGE_UPDATE", {"id": "12", "channel_id": "5", "guild_id": "9", "content": "edited"})
+    dispatch("MESSAGE_DELETE", {"id": "13", "channel_id": "5", "guild_id": "9"})
+    n = len(sent)
+    answer("/api/v9/users/8/profile?guild_id=9", {"user_profile": {"pronouns": "any"}})
+    assert [(d["id"], d["content"]) for _e, d in sent[n:]] == [("12", "edited")] and "reactions" not in sent[-1][1]
     print("UserMessagesPronouns ok")
 
 

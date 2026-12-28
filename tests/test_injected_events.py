@@ -45,7 +45,7 @@ assert (
 assert server_msg({"op": 0, "t": "X", "s": 6, "d": {}})["t"] == "X"
 print("injection codec ok")
 
-# after a crash the new proxy has seen no READY: a RESUME is answered with "session over"
+# after a crash the new proxy has seen no READY of this session: a RESUME is answered with "session over"
 sent = []
 real_inject, injector.inject = injector.inject, lambda *a: sent.append(a)
 
@@ -65,6 +65,9 @@ flow, to_phoenix, raw, _text = sent.pop()
 assert flow is f and to_phoenix and json.loads(raw[len(oncord.INJECT_MARK) :]) == {"op": 9, "d": False}
 assert not client_msg({"op": 1, "d": 6}) and not client_msg({"op": 2, "d": {"token": "x", "note": '"op":6'}})
 account.me["id"] = "42"
+assert client_msg(resume) and len(sent) == 1, "someone signed in, but nobody knows whose session this is"
+sent.clear()
+server_msg({"op": 0, "t": "READY", "s": 1, "d": {"user": {"id": "42"}, "session_id": "s"}})
 assert not client_msg(resume) and not sent
 account.me.update(known)
 injector.inject = real_inject

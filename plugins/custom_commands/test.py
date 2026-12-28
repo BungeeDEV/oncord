@@ -37,8 +37,6 @@ def test_parity_custom_commands():
     assert b["content"] == "Hello Ven, you seem fine.\nBye", b
     _, b = send("POST", MSG, {"content": "/greet who=Ven; mood=happy", "nonce": "1"})
     assert b == {"content": "Hello Ven, you seem happy.\nBye", "nonce": "1"}, b
-    _, b = send("POST", MSG, {"content": "/greet"})
-    assert b["content"] == "Hello {{who}}, you seem fine.\nBye"
     _, b = send("POST", MSG, {"content": "/GREET Ven"})  # one required argument: the whole rest
     assert b["content"] == "Hello Ven, you seem fine.\nBye", b
     _, b = send("POST", MSG, {"content": ".greet who=Ven"})
@@ -72,6 +70,74 @@ def test_parity_custom_commands():
     ):
         assert send("POST", MSG, {"content": typed})[1]["content"] == out, typed
     print("CustomCommands ok")
+
+
+def test_only_what_is_understood():
+    """A message is never replaced by one that loses a part of it or still has an empty blank."""
+    N = "CustomCommands"
+    turn_on(N)
+    messages = {
+        "hi": "Hello all",
+        "greet": "Hello {{who}}",
+        "two": "{{who}} is {{mood}}",
+        "calm": "{{who}}, {{mood=fine}}",
+        "secret": "the code is 5",
+    }
+    oncord_api.save_config(N, {"tagsList": {k: {"name": k, "message": v} for k, v in messages.items()}})
+
+    def typed(content, **more):
+        """(what Discord gets or None, what only you see or None)"""
+        n = len(sent)
+        f, body = send("POST", "/api/v9/channels/9/messages", {"content": content, "nonce": "7", **more})
+        if f.response is None:
+            assert len(sent) == n
+            return body["content"], None
+        event, msg = sent[n]
+        assert f.response.status_code == 200 and event == "MESSAGE_CREATE" and len(sent) == n + 1
+        assert msg["flags"] == 64 and msg["nonce"] == "7"
+        return None, msg["content"]
+
+    for content, why in (
+        (".hi is what I type every day", "takes nothing after its name."),
+        (".hi\nand more", "takes nothing"),
+        (".greet", "still needs: who."),
+        (".greet who=", "still needs: who."),
+        (".greet whoo=Sam", 'has no place for "whoo".'),
+        (".greet who=Sam; Bob", 'has no place for "Bob".'),
+        (".greet who=Sam; who=Bob", 'has no place for "who".'),
+        (".two Sam", "has more than one blank, so each needs its name."),
+        (".two who=Sam", "still needs: mood."),
+        (".calm Sam; mood=ok", 'has no place for "Sam".'),
+        (".secret ephemeral=ture", "only knows"),
+        (".secret ephemeral=", "only knows"),
+        (".greet Sam; ephemeral: true!", "only knows"),
+    ):
+        out, seen = typed(content)
+        assert out is None and seen.startswith("Nothing was sent. `." + content[1:].split()[0] + "` "), content
+        assert why in seen and seen.endswith("You wrote:\n" + content), seen
+    assert "`.two who=...; mood=...`" in typed(".two Sam")[1]
+    assert "files" not in typed(".two Sam")[1] and "files" in typed(".two Sam", attachments=[{"id": "0"}])[1]
+
+    for content, out in (
+        (".greet Sam", "Hello Sam"),
+        (".greet https://a.example/?b=1", "Hello https://a.example/?b=1"),
+        (".greet my ephemeral friend", "Hello my ephemeral friend"),
+        (".two who=Sam; mood=a=b", "Sam is a=b"),
+        (".calm Sam", "Sam, fine"),
+        (".secret ephemeral=false", "the code is 5"),
+        ("\\.hi is what I type", "\\.hi is what I type"),
+    ):
+        assert typed(content) == (out, None), content
+    for word in ("ephemeral", "Ephemeral", "--ephemeral", "ephemeral=true", "ephemeral = Yes", "ephemeral: on"):
+        assert typed(".secret " + word) == (None, "the code is 5"), word
+        assert typed(".greet Sam " + word) == typed(".greet Sam; " + word) == (None, "Hello Sam"), word
+        assert typed(f".greet {word} who=Sam") == typed(f".greet {word}; who=Sam") == (None, "Hello Sam"), word
+        assert typed(f".two who=Sam; {word}; mood=ok") == (None, "Sam is ok"), word
+    assert typed(".secret ephemeral true") == (None, "the code is 5")
+
+    slash = {c.name: c for c in P[N].slash_commands()}
+    assert slash["two"].run("9", {"who": "Sam"}) == "Nothing was sent. `/two` still needs: mood."
+    assert slash["two"].run("9", {"who": "Sam", "mood": "ok", "ephemeral": True}) == "Sam is ok"
 
 
 def test_the_list():
@@ -109,4 +175,5 @@ def test_the_list():
 
 if __name__ == "__main__":
     test_parity_custom_commands()
+    test_only_what_is_understood()
     test_the_list()

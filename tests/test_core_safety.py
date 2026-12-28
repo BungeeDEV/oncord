@@ -21,6 +21,7 @@ oncord.CONFIG = Path(tempfile.mkdtemp()) / "settings.json"
 from mitmproxy.test import tflow, tutils
 
 import host
+import logins
 import oncord_api as A
 
 
@@ -125,7 +126,7 @@ def test_core_safety():
     calls = []
     answers = []  # (status, headers, body) to give, in order; default 200 {}
 
-    def fake_send(method, url_path, data, headers, timeout):
+    def fake_send(method, url_path, data, headers, timeout, host=None):
         calls.append({"method": method, "path": url_path, "data": data, "headers": dict(headers)})
         if answers:
             status, hdrs, body = answers.pop(0)
@@ -363,7 +364,8 @@ def test_core_safety():
         master=types.SimpleNamespace(commands=types.SimpleNamespace(call=lambda *a: injected.append(a)))
     )
     oncord.LOOP = None
-    flow = object()
+    flow = tflow.twebsocketflow()
+    flow.metadata["oncord_seq"] = 1
     oncord.GATEWAYS.add(flow)
     REAL_PRESENCE_GAP = oncord.PRESENCE_GAP
     oncord.PRESENCE_GAP = 0.3
@@ -374,10 +376,10 @@ def test_core_safety():
             self.content = json.dumps(payload).encode()
 
     p = {"status": "online", "since": 0, "afk": False, "activities": []}
-    assert oncord.on_client_message(Msg({"op": 3, "d": p})) is None
+    assert oncord.on_client_message(Msg({"op": 3, "d": p}), flow) is None
     oncord.resend_presence()
     assert injected == [], "Discord already has exactly this presence: not sent again"
-    oncord.LAST_PRESENCE["status"] = "dnd"
+    logins.of(flow)["presence"]["status"] = "dnd"
     oncord.resend_presence()
     oncord.resend_presence()
     assert injected == [], "within PRESENCE_GAP of Phoenix's own: waits"

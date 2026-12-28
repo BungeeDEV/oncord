@@ -24,7 +24,7 @@ def test_parity_quick_css():
     assert Q.TOKENS[0] == "activity-timebar-progress-background" and Q.TOKENS[-1] == "white"
     for var, tokens in Q.ALIASES.items():
         for t in tokens:
-            assert t in Q.TOKEN_SET, (var, t)
+            assert t in Q.TOKEN_SET or var in Q.window_parts.VARIABLES, (var, t)
 
     pc = Q.parse_color
     assert pc("#1e1f22") == 0x1E1F22FF

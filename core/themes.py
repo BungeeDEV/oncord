@@ -7,6 +7,8 @@ import re
 import threading
 import time
 
+import window_parts
+
 import oncord_api
 import paths
 import plugin_loader
@@ -202,7 +204,7 @@ def colours():
     there = files() if names else ()
     for name in names:
         if name in there:
-            out.update(_theme(name)[2])
+            window_parts.put_over(out, _theme(name)[2])
     return out
 
 

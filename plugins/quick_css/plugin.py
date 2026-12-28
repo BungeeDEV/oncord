@@ -15,6 +15,7 @@ import colours
 import gradients
 import readable
 import shades
+import window_parts
 
 import oncord_api
 import paths
@@ -89,6 +90,7 @@ ALIASES = {
     "status-idle": ("text-status-idle",),
     "status-dnd": ("text-status-dnd",),
     "status-offline": ("text-status-offline",),
+    **window_parts.VARIABLES,
 }
 
 # token -> the variables that set it if nothing else in the file does, the first one there wins
@@ -123,6 +125,8 @@ EXAMPLE = """\
   /* --background-secondary: #2b2d31; */      /* the server and channel lists */
   /* --background-secondary-alt: #232428; */  /* your account panel, Settings */
   /* --channeltextarea-background: #383a40; */  /* the chat bar */
+  /* --oncord-server-list: #1e1f22; */        /* one part alone: also --oncord-channel-list, --oncord-chat,
+                                                 --oncord-member-list, --oncord-threads, --oncord-account-panel */
   /* --background-floating: #2b2d31; */       /* menus, profiles, emoji and stickers */
   /* --text-normal: hsl(220 13% 91%); */
   /* --header-primary: #ffffff; */
@@ -405,6 +409,8 @@ def compile_css(css):
     colors, known, found = {}, {}, {}
     for name, value in decls:
         rgba = parse_color(resolve(value, defined, known) or "")
+        if rgba is not None and name in window_parts.VARIABLES:
+            rgba = window_parts.solid(rgba)
         if rgba is not None:
             found[name] = rgba
             colors.update(dict.fromkeys(tokens_for(name), rgba))
@@ -414,6 +420,7 @@ def compile_css(css):
             colors[token] = rgba
     drawn = gradients.parse(resolve(defined.get(gradients.VARIABLE, ""), defined, known), parse_color)
     if drawn:
+        colors = {t: rgba for t, rgba in colors.items() if t not in window_parts.REGIONS}
         return {"colors": gradients.layer(*drawn, colors)}
     shades.fill_in(colors, OVER_CHAT)
     return {"colors": shades.fill_in(colors)}
@@ -422,12 +429,13 @@ def compile_css(css):
 def palette_text(colors):
     """In palette order, as the C side reads it."""
     order = {t: i for i, t in enumerate(TOKENS)}
-    plain = sorted((t for t in colors if t[0] != "@"), key=lambda t: order.get(t, len(order)))
-    return "".join(f"{t}\t{colors[t]:08x}\n" for t in plain) + gradients.lines(colors)
+    plain = sorted((t for t in colors if t[0] not in "@&"), key=lambda t: order.get(t, len(order)))
+    return "".join(f"{t}\t{colors[t]:08x}\n" for t in plain) + gradients.lines(colors) + window_parts.lines(colors)
 
 
 def _known(colors):
-    return {t: value for t, value in colors.items() if t.removeprefix("@") in TOKEN_SET}
+    known = TOKEN_SET | window_parts.REGIONS.keys()
+    return {t: value for t, value in colors.items() if t.removeprefix("@") in known}
 
 
 state = {"mtime": None, "colors": {}, "merged": None, "written": None}
@@ -476,7 +484,7 @@ def layer_colors():
         except Exception:  # one bad layer mustn't stop the others
             log_once(f"{name}'s colours failed")
             continue
-        colors.update(_known(layer))
+        window_parts.put_over(colors, _known(layer))
     return colors
 
 
@@ -494,8 +502,8 @@ def sync():
                     state.update(mtime=mtime, colors=compile_css(css)["colors"])
             except OSError:
                 log_once("quickcss.css could not be read")
-            colors.update(state["colors"])
-            colors.update(_known(colours.tokens()))
+            window_parts.put_over(colors, state["colors"])
+            window_parts.put_over(colors, _known(colours.tokens()))
         if colors != state["merged"] or not PALETTE.exists():  # twice a second, and filling in takes a while
             merged = dict(colors)
             write_palette(palette_text(_known(readable.fill_in(colors))))

@@ -20,11 +20,10 @@
 #include "../../preload/native/boxes.h"
 #include "../../preload/native/panel.h"
 #include "../../preload/native/view.h"
+#include "../../preload/native/regions.h"
 
 #define PD_NAME "PinDMs"
 #define PD_VIEW 3
-#define PD_REGION_KIND 0x1358  // u8 in a region's view: which one it is
-#define PD_SIDEBAR 1
 #define PD_MAX_GROUPS 16
 #define PD_MAX_DMS 20000       // more ids than this isn't a DM list we know
 #define PD_COPIES 8
@@ -348,13 +347,7 @@ static void pd_sync(void *workspace, void *view, uint64_t *section, uint8_t acti
     pd_orig_sync(workspace, view, section, active, changed, nav, cx);
 }
 
-typedef void *(*pd_region_fn)(void *out, const uint8_t *view, void *window, void **cx);
-static pd_region_fn pd_orig_region;
-
-static __attribute__((used)) void *pd_region(void *out, const uint8_t *view, void *window, void **cx) {
-    if (view && cx && view[PD_REGION_KIND] == PD_SIDEBAR) rd_view(PD_VIEW, cx);
-    return CALL_OUT(pd_orig_region, out, view, window, cx);
-}
+static void pd_sidebar(void **cx) { rd_view(PD_VIEW, cx); }
 
 typedef void *(*pd_items_fn)(void *out, void *from);
 static pd_items_fn pd_orig_items;
@@ -436,13 +429,6 @@ __asm__(
     "    mov x1, x0\n"
     "    mov x0, x8\n"
     "    b _pd_items\n"
-    ".private_extern _oncord_pd_region_thunk\n"
-    "_oncord_pd_region_thunk:\n"   // region(out: x8, view: x0, window: x1, cx: x2)
-    "    mov x3, x2\n"
-    "    mov x2, x1\n"
-    "    mov x1, x0\n"
-    "    mov x0, x8\n"
-    "    b _pd_region\n"
     ".private_extern _oncord_pd_row_thunk\n"
     "_oncord_pd_row_thunk:\n"      // row(out: x8, workspace: x0, view, index: x2, slots: x3, nav, cx: x5)
     "    mov x6, x5\n"
@@ -454,15 +440,12 @@ __asm__(
     "    mov x0, x8\n"
     "    b _pd_row\n");
 void oncord_pd_items_thunk(void);
-void oncord_pd_region_thunk(void);
 void oncord_pd_row_thunk(void);
 #define PD_ROW_DETOUR ((void *)oncord_pd_row_thunk)
 #define PD_ITEMS_DETOUR ((void *)oncord_pd_items_thunk)
-#define PD_REGION_DETOUR ((void *)oncord_pd_region_thunk)
 #else
 #define PD_ROW_DETOUR ((void *)pd_row)
 #define PD_ITEMS_DETOUR ((void *)pd_items)
-#define PD_REGION_DETOUR ((void *)pd_region)
 #endif
 
 static void pd_tick(void) {
@@ -493,8 +476,10 @@ static void pd_install(const struct native_build *b) {
     pd_orig_row = (pd_row_fn)native_hook(b, PD_ROW, PD_ROW_DETOUR);
     if (pd_orig_row) pd_orig_items = (pd_items_fn)native_hook(b, PD_ITEMS, PD_ITEMS_DETOUR);
     if (pd_orig_items) PD_ORDER_ORIG = native_hook(b, PD_ORDER, PD_ORDER_DETOUR);
-    if (PD_ORDER_ORIG) pd_orig_region = (pd_region_fn)native_hook(b, PD_REGION, PD_REGION_DETOUR);
-    if (pd_orig_region) pd_orig_sync = (pd_sync_fn)native_hook(b, PD_SYNC, (void *)pd_sync);
+    if (PD_ORDER_ORIG && !region_use()) {
+        region_sidebar_cb = pd_sidebar;
+        pd_orig_sync = (pd_sync_fn)native_hook(b, PD_SYNC, (void *)pd_sync);
+    }
     if (!pd_orig_sync) {
         fprintf(stderr, "[oncord] PinDMs: couldn't hook the DM list, off\n");
         return;

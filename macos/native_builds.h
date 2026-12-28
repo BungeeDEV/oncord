@@ -64,6 +64,7 @@ static const struct build BUILDS[] = {
         [REFRESH]        = {0x10a9e6d94, 0x40,  0x84420408e68a9ae5},
         [PAGE_SCROLL]    = {0x1001170e8, 0x40,  0xc87a845ab66de6bd},   // as on Linux
         [PAINT_QUAD]     = {0x10a9fc780, 0x40,  0x00d52984cfceb940},
+        [REGION_RENDER]  = {0x1072797d4, 0x3394, 0xa769fdeaedd0f082},   // whole, for the offset in it
         // the page's look (all or none, see have_looks()): found from Linux's, see below
         [TEXT_STYLE]     = {0x105eabd60, 0x40,  0x6f86b6bad106c8f8},  // (these: their start only)
         [TEXT_COLOR]     = {0x105eabcb0, 0x40,  0x7790f9de78de29fc},
@@ -150,6 +151,7 @@ static const struct build BUILDS[] = {
         [REFRESH]        = {0x10a9e6d94, 0x40,  0x21bf2f190b3deee6},
         [PAGE_SCROLL]    = {0x1001170e8, 0x40,  0xc87aa45ab66e1d1d},   // as on Linux
         [PAINT_QUAD]     = {0x10a9fc780, 0x40,  0x00d52984cfceb940},
+        [REGION_RENDER]  = {0x1072797d4, 0x3394, 0x4fe9ecec74b61b98},   // whole, for the offset in it
         // the page's look (all or none, see have_looks()): found from Linux's, see below
         [TEXT_STYLE]     = {0x105eabd60, 0x40,  0x6f86b6bad106c8f8},  // (these: their start only)
         [TEXT_COLOR]     = {0x105eabcb0, 0x40,  0x7790f9de78de29fc},
@@ -274,6 +276,10 @@ static const uint8_t PILL_CONTENTS_START[16] = { // sub sp, #0x1b0; stp x28, x27
 #define WINDOW_SIZE 0x3c20
 static const uint8_t PAINT_QUAD_START[16] = {  // stp d15, d14, [sp, #-0x90]!; stp d13, d12; stp d11, d10; stp d9, d8
     W(0x6db73bef), W(0x6d0133ed), W(0x6d022beb), W(0x6d0323e9)};
+// REGION_RENDER's first bytes (native/regions.h)
+#define HAVE_REGION_RENDER_START
+static const uint8_t REGION_RENDER_START[16] = {  // stp d11, d10, [sp, #-0x80]!; stp d9, d8; stp x28, x27; stp x26, x25
+    W(0x6db82beb), W(0x6d0123e9), W(0xa9026ffc), W(0xa90367fa)};
 // THEME (cx: x0) -> theme (x0): its first 4 instructions move as they are
 #define HAVE_THEME_START
 static const uint8_t THEME_START[16] = {        // sub sp, #0x90; stp d9, d8; stp x26, x25; stp x24, x23

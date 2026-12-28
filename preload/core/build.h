@@ -89,6 +89,7 @@ enum {
     REFRESH,         // (app): gpui App::refresh_windows, draws every window in full
     PAGE_SCROLL,     // (id, id_len, node, bool) -> node: the box a Settings page scrolls in (optional)
     PAINT_QUAD,      // (window, &PaintQuad): gpui Window::paint_quad, every box Phoenix paints (optional: gradients)
+    REGION_RENDER,   // the render of one region of the window: native/regions.h (optional: colours for single parts)
     NALL
 };
 

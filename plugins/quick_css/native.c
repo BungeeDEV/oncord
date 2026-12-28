@@ -47,6 +47,7 @@ static int palette_load(void) {
         palette_mtime.tv_sec = palette_mtime.tv_nsec = 0;
         npalette = 0;
         ngradients = 0;
+        parts_clear();
         palette_gen++;
         return 1;
     }
@@ -57,6 +58,7 @@ static int palette_load(void) {
     palette_file_seen = 1;
     palette_mtime = st.st_mtim;
     ngradients = 0;
+    parts_clear();
     struct palette_entry *list = NULL;
     size_t n = 0, cap = 0, unknown = 0;
     char *line = NULL;
@@ -69,6 +71,10 @@ static int palette_load(void) {
             long token = palette_token(line + 1, tab - line - 1);
             for (size_t k = 0; k < n; k++)
                 if ((long)list[k].token == token) gr_read(tab + 1, list[k].rgba);
+            continue;
+        }
+        if (line[0] == '&') {
+            parts_read(line + 1, (size_t)(tab - line - 1), tab + 1);
             continue;
         }
         long token = palette_token(line, tab - line);
@@ -122,27 +128,18 @@ static long palette_builtin(const uint32_t *t) {
     return off % PALETTE_THEME_SIZE || off / PALETTE_THEME_SIZE >= PALETTE_THEMES ? -1 : (long)(off / PALETTE_THEME_SIZE);
 }
 
-static uint8_t *theme_hook(void *cx) {
-    uint8_t *theme = orig_theme(cx);
-    palette_cx = cx;
-    if (!palette_ticking) {
-        palette_ticking = 1;
-        palette_load();
-        if (!palette_timer_start()) LOG("QuickCSS: no timer, changes show after a restart\n");
-    }
-    uint32_t *t = theme_colours(theme + THEME_COLOURS);
-    if (!t) return theme;
+static void palette_write(const uint8_t *theme, uint32_t *t) {
     long builtin = palette_builtin(t);
     if (!*(uint64_t *)(theme + THEME_COLOURS) && builtin < 0) {
         static int said;
         if (npalette && !said++) LOG("QuickCSS: a theme whose colours aren't where they should be, left alone\n");
-        return theme;
+        return;
     }
     struct palette_table *p = NULL;
     for (size_t k = 0; k < PALETTE_TABLES; k++)
         if (palette_tables[k].t == t) p = &palette_tables[k];
     if (!p) {
-        if (!npalette) return theme;
+        if (!npalette) return;
         // a table we haven't seen. An Arc's takes the place of the oldest, which Phoenix may have
         // freed.
         p = &palette_tables[builtin >= 0 ? (size_t)builtin
@@ -152,7 +149,7 @@ static uint8_t *theme_hook(void *cx) {
         if (!p->was) {
             p->was = malloc(B->ntokens * sizeof *p->was);
             p->kept = calloc(B->ntokens, 1);
-            if (!p->was || !p->kept) return theme;
+            if (!p->was || !p->kept) return;
         }
         memset(p->kept, 0, B->ntokens);
         p->t = t;
@@ -167,6 +164,20 @@ static uint8_t *theme_hook(void *cx) {
     if (from >= 0 && builtin < 0 && palette_tables[from].t)
         for (uint32_t i = 0; i < B->ntokens; i++)
             if (p->kept[i] && palette_tables[from].kept[i]) p->was[i] = palette_tables[from].was[i];
+}
+
+static uint8_t *theme_hook(void *cx) {
+    uint8_t *theme = orig_theme(cx);
+    palette_cx = cx;
+    if (!palette_ticking) {
+        palette_ticking = 1;
+        palette_load();
+        if (!palette_timer_start()) LOG("QuickCSS: no timer, changes show after a restart\n");
+    }
+    uint32_t *t = theme_colours(theme + THEME_COLOURS);
+    if (!t) return theme;
+    palette_write(theme, t);
+    if (nparts) parts_theme(t);
     return theme;
 }
 

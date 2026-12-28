@@ -215,7 +215,11 @@ static int gr_paint_pieces(uint8_t *window, const struct quad *q, const struct g
     return 1;
 }
 
+#include "native.parts.c"
+
 static void paint_quad_hook(uint8_t *window, struct quad *q) {
+    struct quad own;
+    if (nparts && q->kind <= 1 && parts_paint(window, q, &own)) q = &own;
     if (!ngradients || q->kind > 1 || !(q->w > 0) || !(q->h > 0)) {
         orig_paint_quad(window, q);
         return;
@@ -246,12 +250,20 @@ static void paint_quad_hook(uint8_t *window, struct quad *q) {
 static void install_gradients(void) {
     if (!fits(B, PAINT_QUAD) || !(orig_paint_quad = hook_at(PAINT_QUAD, PAINT_QUAD_START, (void *)paint_quad_hook)))
         fprintf(stderr, "[oncord] QuickCSS: no gradients in Phoenix %s, one colour instead\n", B->version);
+    if (!orig_paint_quad || !fits(B, CURRENT_VIEW) || region_use())
+        fprintf(stderr, "[oncord] QuickCSS: no colours for single parts in Phoenix %s\n", B->version);
 }
 #else
 static int ngradients;
 static int software_news(int gradients) {
     (void)gradients;
     return 0;
+}
+static void parts_clear(void) {}
+static void parts_read(const char *name, size_t n, const char *value) {
+    (void)name;
+    (void)n;
+    (void)value;
 }
 static void gr_read(const char *s, uint32_t rgba) {
     (void)s;

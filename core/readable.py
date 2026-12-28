@@ -4,6 +4,7 @@ code and warnings start as Discord's colours and are moved as far as it takes.""
 
 import colorsys
 
+import window_parts
 from shades import CHAT, OVER_CHAT, brightness, contrast
 
 LISTS = ("background-base-lowest", "background-base-low")
@@ -120,7 +121,7 @@ def _goes_with_light(rgb):
 def _backgrounds(palette, dark):
     """A part that is light where the chat is dark has no text that shows on both: it doesn't count."""
     out = {palette[CHAT] >> 8}
-    for token in (*BEHIND, *LISTS):
+    for token in (*BEHIND, *LISTS, *window_parts.REGIONS):
         piece = palette.get("@" + token)
         if piece and piece.own == palette.get(token):
             out.update(rgb for rgb, _at in piece.stops)

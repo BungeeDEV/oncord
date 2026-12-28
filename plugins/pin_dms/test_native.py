@@ -118,12 +118,6 @@ static void fake_sync(void *ws, void *v, uint64_t *section, uint8_t active, uint
     (void)ws; (void)v; (void)section; (void)active; (void)nav; (void)cx;
     sync_changed = changed;
 }
-static void *drawn;
-static void *fake_region(void *out, const uint8_t *view, void *window, void **cx) {
-    assert(out && view && window && cx);
-    drawn = cx;
-    return out;
-}
 static int synced(int active, uint64_t section, int changed) {
     uint64_t s[2] = {section, 0};
     void *cx[2] = {0};
@@ -212,7 +206,6 @@ int main(int argc, char **argv) {
     pd_b = &build;
     pd_orig_sync = fake_sync;
     pd_orig_items = fake_items;
-    pd_orig_region = fake_region;
     struct pd_slots slots = {4, 8, 2, 1};   // Friends and two more, then the heading: DMs from row 4
     top_count = 4;
 
@@ -369,15 +362,11 @@ int main(int argc, char **argv) {
     // what a redraw is for is the sidebar's own view: not the workspace (all the
     // sync gets), which leaves the list as it was drawn, nor another region
     assert(!shown);
-    static uint8_t region[0x1400];
-    void *cx[7][2] = {{0}};
-    for (int kind = 0; kind < 7; kind++) {
-        region[0x1358] = (uint8_t)kind;
-        assert(pd_region(region, region, region, cx[kind]) == region && drawn == cx[kind]);
-        assert(shown == (kind ? cx[1] : NULL));
-    }
+    void *cx[2] = {0};
+    pd_sidebar(cx);
+    assert(shown == cx);
     synced(1, 0, 0);
-    assert(shown == cx[1]);
+    assert(shown == cx);
     puts("PinDMs native ok");
     return 0;
 }

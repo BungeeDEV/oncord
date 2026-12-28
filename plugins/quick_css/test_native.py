@@ -13,6 +13,8 @@ QUAD = (pathlib.Path(__file__).parents[2] / "preload" / "native" / "quad.h").rea
 GRADIENT = GRADIENT.replace('#include "../../preload/native/quad.h"\n', QUAD)
 SOFTWARE = '#include "native.software.c"\n'  # asks for the graphics card: here the test says
 assert SOFTWARE in GRADIENT
+PARTS = '#include "native.parts.c"\n'  # test_parts.py
+assert PARTS in GRADIENT
 SRC = (pathlib.Path(__file__).parent / "native.c").read_text(encoding="utf-8")
 
 HARNESS = r"""
@@ -44,6 +46,10 @@ static int ngradients;
 static char gradient_read[200];
 static void gr_read(const char *s, uint32_t rgba) { ngradients++; snprintf(gradient_read, sizeof gradient_read, "%08x %s", rgba, s); }
 static void install_gradients(void) {}
+static int nparts;
+static void parts_clear(void) { nparts = 0; }
+static void parts_read(const char *name, size_t n, const char *value) { nparts += n == 4 && !memcmp(name, "rail", 4) && !strcmp(value, "010203ff"); }
+static void parts_theme(const uint32_t *t) { (void)t; }
 static int no_card;
 static int software_news(int gradients) { return gradients && no_card && !--no_card; }
 """
@@ -169,6 +175,14 @@ int main(int argc, char **argv) {
     write_palette("t3\t0a0b0cff\n");
     tick();
     assert(!ngradients);
+    synced = refreshed = 0;
+    write_palette("t3\t0a0b0cff\n&rail\t010203ff\n");   // a colour for one part
+    tick();
+    assert(nparts == 1 && npalette == 1);
+    synced = refreshed = 0;
+    write_palette("t3\t0a0b0cff\n");
+    tick();
+    assert(!nparts);
     can_tell = 0;   // a Phoenix without them: the colours still change
     write_palette("");
     tick();
@@ -192,7 +206,7 @@ BOXES = (
 #define HAVE_THEME_START
 #define HAVE_PAINT_QUAD_START
 #define WINDOW_SIZE 8
-enum { PAINT_QUAD };
+enum { PAINT_QUAD, CURRENT_VIEW };
 static const uint8_t PAINT_QUAD_START[16];
 static struct { const char *version; } build = {"test"}, *B = &build;
 #define fits(b, i) 0
@@ -201,7 +215,10 @@ static struct { const char *version; } build = {"test"}, *B = &build;
 """
     + function((ROOT / "preload" / "native" / "chat_rows.h").read_text(encoding="utf-8"), "cr_hsla")
     + "\n"
-    + GRADIENT.replace(SOFTWARE, "static int none;\nstatic int software(void) { return none; }\n")
+    + GRADIENT.replace(SOFTWARE, "static int none;\nstatic int software(void) { return none; }\n").replace(
+        PARTS,
+        "static int nparts;\n#define parts_paint(window, q, out) 0\n#define region_use() 0\n",
+    )
     + r"""
 #define MOST 6000
 static struct quad got[MOST];

@@ -85,6 +85,38 @@ def test_picking():
     assert Q.CSS.read_bytes() == MINE.encode()
 
 
+def test_only_one_part():
+    assert len(colours.REGIONS) == 5 and not set(colours.REGIONS) & set(colours.PARTS)
+    before = palette()
+    keys = [k for k in shown() if k in colours.PARTS or k in colours.REGIONS]
+    assert keys[:6] == ["chat", "members", "threads", "lists", "servers", "channels"], keys
+    click("servers\t#0a0b0c", "members\t#0d0e0f")
+    now = palette()
+    assert {t: now[t] for t in now.keys() - before.keys()} == {"&rail": "0a0b0cff", "&members": "0d0e0fff"}
+    assert shown()["servers"] == "0a0b0c" and shown()["channels"] == ""
+
+    # the pick wins over the file's, and the shared colour picked over the file's part covers it
+    Q.CSS.write_text(":root { --oncord-server-list: #111111; --oncord-threads: #222222; }")
+    Q.state["mtime"] = None
+    Q.sync()
+    assert palette()["&rail"] == "0a0b0cff" and palette()["&thread"] == "222222ff"
+    rows = {row[1]: row for row in colours.rows("x")}
+    assert rows["threads"][3] == "" and rows["threads"][6] == [("default", "222222")]
+    assert rows["channels"][6] == [("token", "background-base-lowest")]
+    click("chat\t#333333")
+    assert "&thread" not in palette() and palette()["&members"] == "0d0e0fff"
+
+    # a gradient has the whole window, and Reset takes them away
+    click("gradient\taurora")
+    assert "&rail" not in palette() and "servers" not in shown()
+    click("gradient\t", "servers\t")
+    assert palette()["&rail"] == "111111ff"
+    Q.CSS.write_bytes(MINE.encode())
+    Q.state["mtime"] = None
+    click("set\t")
+    assert palette() == before
+
+
 def test_sets():
     for name, (label, _codes) in colours.SETS.items():
         click(f"set\t{name}")
@@ -183,6 +215,7 @@ if __name__ == "__main__":
     for test in (
         test_parts,
         test_picking,
+        test_only_one_part,
         test_sets,
         test_switch,
         test_order,

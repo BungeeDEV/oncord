@@ -83,6 +83,7 @@ static const struct build BUILDS[] = {
         [REFRESH]        = {0xb9268b0,  0x40,  0x8a43c333fa0d240c},
         [PAGE_SCROLL]    = {0x97d0d,   0x40,  0xbdfc6328f8792a48},   // as on Linux
         [PAINT_QUAD]     = {0xb950690,  0x40,  0x451617e50cd84063},
+        [REGION_RENDER]  = {0x8d9a74b, 0x97f, 0x59e99e190bb418cc},   // whole, for the offset in it
     }, 0x17522b50, 0x20565890, 0x3e8, 0x1d20 - 0xc10, 0x170dbe50, 0x1d58 - 0xc10, 0x171e0588,
        0x147a0be8, 752, 0x3c910ae453de414f,   // QuickCSS: the colour tokens' names
        0x205627e8},   // and the built-in themes: what the only `n * 0xc28` lookups index
@@ -166,6 +167,7 @@ static const struct build BUILDS[] = {
         [REFRESH]        = {0xb9268b0,  0x40,  0x8a43c333fa0d240c},
         [PAGE_SCROLL]    = {0x97d0d,   0x40,  0xbdfc6328f8792a48},   // as on Linux
         [PAINT_QUAD]     = {0xb950690,  0x40,  0x451617e50cd84063},
+        [REGION_RENDER]  = {0x8d9a74b, 0x97f, 0x555e2fc8352f98bf},   // whole, for the offset in it
     }, 0x17527b60, 0x2056b6e0, 0x3e8, 0x1d20 - 0xc10, 0x170e0e60, 0x1d58 - 0xc10, 0x171e5598,
        0x147a5bf8, 752, 0x3c910ae453de414f,   // QuickCSS: the colour tokens' names
        0x20568638},
@@ -176,6 +178,11 @@ static const struct build BUILDS[] = {
 #define WINDOW_SIZE 0x3c20
 static const uint8_t PAINT_QUAD_START[19] = {  // push r15, r14, r13, r12, rsi, rdi, rbp, rbx; sub rsp, 0x398
     0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xec, 0x98, 0x03, 0x00, 0x00,
+};
+// REGION_RENDER's first bytes (native/regions.h)
+#define HAVE_REGION_RENDER_START
+static const uint8_t REGION_RENDER_START[19] = {  // push rbp, r15, r14, r13, r12, rsi, rdi, rbx; sub rsp, 0x408
+    0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x81, 0xec, 0x08, 0x04, 0x00, 0x00,
 };
 // THEME's first bytes, up to its first call, which the trampoline makes again (hook_call)
 #define HAVE_THEME_START

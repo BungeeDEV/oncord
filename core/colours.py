@@ -114,7 +114,21 @@ PARTS = {
     ),
 }
 
-BEHIND = ("chat", "lists", "panel", "bar")  # where a gradient is drawn instead
+# after a part: pieces of it that can have a colour of their own. key -> (name, description, their region)
+ONLY = {
+    "chat": {
+        "members": ("Only the member list", "On the right in servers and group chats", "&members"),
+        "threads": ("Only threads", "Threads and forum posts that are open beside the chat", "&thread"),
+    },
+    "lists": {
+        "servers": ("Only the server list", "On the far left, and the bar at the top", "&rail"),
+        "channels": ("Only the channel list", "Also your direct messages", "&sidebar"),
+    },
+    "panel": {"account": ("Only your account panel", "Settings keep their colour", "&panel")},
+}
+REGIONS = {key: region for only in ONLY.values() for key, (_name, _text, region) in only.items()}
+
+BEHIND = ("chat", "lists", "panel", "bar", *REGIONS)  # where a gradient is drawn instead
 
 # set -> (name, its colours in the order of PARTS), made for Discord's dark themes
 SETS = {
@@ -139,7 +153,7 @@ def _saved(key):
 def picked():
     saved = _saved(KEY)
     out = {}
-    for part in PARTS if isinstance(saved, dict) else ():
+    for part in (*PARTS, *REGIONS) if isinstance(saved, dict) else ():
         try:
             out[part] = read_colour(saved.get(part, ""))
         except ValueError:
@@ -187,6 +201,9 @@ def tokens():
         if under and part in BEHIND:
             continue
         rgb = int(code, 16)
+        if part in REGIONS:
+            out[REGIONS[part]] = rgb << 8 | _SOLID
+            continue
         out.update({token: rgb << 8 | alpha for token, alpha in PARTS[part][3].items()})
         if part == "buttons":  # darker under the mouse
             on_it = 0xFFFFFF if contrast(rgb, 0xFFFFFF) >= 3 else 0x111111
@@ -213,6 +230,15 @@ def _gradient_rows(part, now):
     return out
 
 
+def _only_rows(part, key, shown):
+    """Without a pick the square shows what a theme or the CSS file gives the piece, else its part's colour."""
+    plugin = plugin_loader.find(PLUGIN)
+    drawn = (plugin and plugin.state["merged"]) or {}
+    for only, (name, text, region) in ONLY.get(key, {}).items():
+        otherwise = ("default", f"{drawn[region] >> 8:06x}") if region in drawn else ("token", PARTS[key][2])
+        yield (part, only, "color", shown.get(only, ""), name, text, [otherwise])
+
+
 def rows(part):
     """The section's lines for native-state.txt, as settings of `part` (core/settings_page.py)."""
     colours, on = picked(), plugin_loader.is_on(PLUGIN)
@@ -227,6 +253,7 @@ def rows(part):
     for key, (name, text, token, _tokens) in PARTS.items():
         if not (under and on and key in BEHIND):
             out.append((part, key, "color", shown.get(key, ""), name, text, [("token", token)]))
+            out += _only_rows(part, key, shown)
     return out
 
 
@@ -246,7 +273,7 @@ def change(key, value):
     if key == "set" and (value in SETS or not value):
         colours = set_colours(value) if value else {}
         _save(None, GRADIENT)
-    elif key in PARTS:
+    elif key in PARTS or key in REGIONS:
         colours = picked()
         colours.pop(key, None)
         if value:

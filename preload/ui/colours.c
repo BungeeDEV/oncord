@@ -152,7 +152,8 @@ static long colour_shown(size_t i, const uint32_t *theme) {
 static const char *colour_hint(size_t i, const uint32_t *theme) {
     static const struct {
         const char *text, *behind;
-    } pairs[] = {{"text", "chat"}, {"faded", "chat"}, {"links", "chat"}, {"mentions", "chat"}, {"text", "bar"}, {"text", "panel"}, {"faded", "panel"}, {"faded", "lists"}};
+    } pairs[] = {{"text", "chat"}, {"faded", "chat"}, {"links", "chat"}, {"mentions", "chat"}, {"text", "bar"}, {"text", "panel"}, {"faded", "panel"}, {"faded", "lists"},
+        {"text", "members"}, {"faded", "members"}, {"text", "threads"}, {"faded", "threads"}, {"faded", "channels"}, {"text", "account"}};
     const struct state_table *t = state_ui();
     const struct setting *s = &t->set[i];
     if (!s->value[0] || strncmp(s->choices, "token=", 6)) return NULL;
@@ -274,7 +275,8 @@ static long colours_find(const char *key) {
 static uint32_t colour_of_part(const char *key, void *style) {
     long i = colours_find(key);
 #ifdef HAVE_THEME_START
-    static const char *const BEHIND[][2] = {{"chat", "background-base-lower"}, {"lists", "background-base-lowest"}, {"panel", "background-base-low"}, {"bar", "chat-background-default"}};
+    static const char *const BEHIND[][2] = {{"chat", "background-base-lower"}, {"lists", "background-base-lowest"}, {"panel", "background-base-low"}, {"bar", "chat-background-default"},
+        {"servers", "background-base-lowest"}, {"channels", "background-base-lowest"}, {"account", "background-base-low"}};
     for (size_t k = 0; i < 0 && k < sizeof BEHIND / sizeof *BEHIND; k++) {
         long token = strcmp(BEHIND[k][0], key) ? -1 : palette_token(BEHIND[k][1], strlen(BEHIND[k][1]));
         if (token >= 0) return ((const uint32_t *)style)[token] | 0xff;
@@ -287,9 +289,9 @@ static void *view_colours_sample(void *style) {
 #define PART(key) colour_of_part(key, style)
 #define SAID(s, key) view_coloured(DESC_TEXT, s, PART(key), style)
 #define PATCH(key, px) F(PAD, U(BG, COL(NEW()), PART(key)), px)
-    void *lists = GAP(PATCH("lists", 12), 6);
+    void *lists = GAP(PATCH("channels", 12), 6);
     lists = ADD(ADD(lists, SAID("# general", "faded")), SAID("# holidays", "text"));
-    lists = ADD(lists, F(ROUNDED, ADD(PATCH("panel", 6), SAID("You", "text")), 6));
+    lists = ADD(lists, F(ROUNDED, ADD(PATCH("account", 6), SAID("You", "text")), 6));
     void *name = GAP(ROW(NEW()), 8);
     name = ADD(ADD(name, DO(FLEX_NONE, SAID("Anna", "text"))), SAID("Today at 10:24", "faded"));
     void *chat = F(MIN_W, DO(FLEX_1, GAP(PATCH("chat", 12), 6)), ZOOMED(150));
@@ -297,7 +299,7 @@ static void *view_colours_sample(void *style) {
     void *more = GAP(DO(FLEX_WRAP, ROW(NEW())), 8);
     more = ADD(ADD(more, SAID("www.example.com", "links")), SAID("@you", "mentions"));
     chat = ADD(ADD(chat, more), F(ROUNDED, ADD(PATCH("bar", 6), SAID("Message Anna", "faded")), 6));
-    void *all = U(BG, DO(FLEX_WRAP, ROW(NEW())), PART("lists"));
+    void *all = U(BG, DO(FLEX_WRAP, ROW(NEW())), PART("servers"));
     all = ADD_FIXED(ADD(all, DO(FLEX_NONE, lists)), chat);
     return DO(OVERFLOW_HIDDEN, F(ROUNDED, U(BORDER_COLOR, DO(BORDER_1, all), *(uint32_t *)((uint8_t *)style + STYLE_DIVIDER)), 8));
 #undef PATCH

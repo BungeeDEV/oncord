@@ -20,6 +20,28 @@ Picked colours are kept in settings.json and never written to the CSS file. Wher
 What Discord draws over the chat (menus, profiles, the emoji and sticker window, dialogs) goes with the chat's colour unless the
 file sets it: `--background-floating`, or Phoenix's `--background-surface-high`, `--background-surface-higher` and `--modal-background`.
 
+## One part of the window
+
+The server and the channel list share a colour, and so do the chat, the member list and threads. Each can have one of its own:
+the "Only ..." squares on the Themes page, or these in `quickcss.css` or a theme file:
+
+    :root {
+      --oncord-server-list: #1e1f22;     /* on the far left, and the bar at the top */
+      --oncord-channel-list: #2b2d31;    /* also your direct messages */
+      --oncord-chat: #313338;            /* also a forum's list of posts, and Friends */
+      --oncord-member-list: #2b2d31;
+      --oncord-threads: #2f3136;         /* threads and forum posts open beside the chat */
+      --oncord-account-panel: #232428;   /* the box with your name, bottom left */
+      --channeltextarea-background: #383a40;   /* the chat bar */
+    }
+
+A part without one keeps the colour it shares. These are never see-through. Text has the same colour in the whole window, so
+don't mix very light and very dark parts. What sets a shared colour later (a pick over the file, the file over a theme) also
+covers the parts set before it. An older oncord ignores these names.
+
+Still shared: a forum's list of posts goes with the chat, the bar at the top with the server list, and a thread's chat bar with
+the chat's.
+
 ## Gradients
 
 Pick one under Gradient on the Themes page, or put it in `quickcss.css` or a theme file:
@@ -31,6 +53,6 @@ Pick one under Gradient on the Themes page, or put it in `quickcss.css` or a the
     }
 
 It lies behind the whole window. Two to six colours, an angle or `to right`, and percentages if you like. The file's colours
-for the chat, the lists, the chat bar and what is drawn over them don't count then. Its other colours do.
+for the chat, the lists, the chat bar, single parts and what is drawn over them don't count then. Its other colours do.
 Colours that would make text hard to read are drawn darker or lighter. With one of Discord's own Nitro themes on, that theme
 stays behind the chat. Only you see it.

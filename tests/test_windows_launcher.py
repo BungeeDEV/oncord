@@ -211,6 +211,7 @@ def test_proxy_port():
     win.DATA = tmp / "ports"
     ready = win.DATA / "native-ready"
     attempts = []
+    win.tasklist = lambda *args: {"1"} if "pid" in args[1] else set()  # no proxy runs
 
     def spawn(cmd, stdout, **kwargs):
         attempts.append(int(cmd[cmd.index("--mode") + 1].split("@")[1]))
@@ -243,12 +244,83 @@ def test_proxy_port():
         win.start_proxy()
         assert len(attempts) == 2 and busy.getsockname()[1] not in attempts
         assert win.PORT == attempts[-1] == proxy.getsockname()[1] and win.port_open()
+        win.proxy_cmd = lambda: ["oncord-proxy.exe"]
         win.tasklist = lambda *args: {"123"}
         selected = win.PORT
         win.PORT = busy.getsockname()[1]
         win.subprocess.check_output = lambda *a, **kw: f"TCP 127.0.0.1:{selected} 0.0.0.0:0 LISTENING 123".encode()
         win.start_proxy()
         assert win.PORT == selected and len(attempts) == 2
+        # opened twice with the port taken: the second one waits, then uses the first one's
+        win.PORT = busy.getsockname()[1]
+        answer, waits = win.subprocess.check_output, []
+        win.subprocess.check_output = lambda *a, **kw: answer() if waits else b""
+
+        @contextlib.contextmanager
+        def first_one_ends():
+            waits.append(1)
+            yield
+
+        alone, win.one_at_a_time = win.one_at_a_time, first_one_ends
+        win.start_proxy()
+        assert waits == [1] and win.PORT == selected and len(attempts) == 2
+        win.one_at_a_time = alone
+        # opened twice: the other one's addon hasn't loaded yet
+        ready.unlink()
+        win.start_proxy()
+        assert win.PORT == selected and len(attempts) == 2
+        # Windows doesn't say: whoever answers on the port is ours
+        win.tasklist = lambda *args: set()
+        win.start_proxy()
+        assert win.PORT == selected and len(attempts) == 2
+        # tasklist works and there is no proxy, so it's another program's port
+        win.tasklist = lambda *args: {"1"} if "pid" in args[1] else set()
+        assert win.proxy_ports() == set() and not win.proxy_runs()
+
+
+def test_proxy_start():
+    win = load("oncord")
+    win.DATA = tmp / "start"
+    win.DATA.mkdir()
+    ready = win.DATA / "native-ready"
+    win.time = SimpleNamespace(sleep=lambda s: None)
+    child = SimpleNamespace(poll=lambda: None)
+    said = b""
+
+    def spawn(cmd, stdout, **kwargs):
+        stdout.write(said)
+        return child
+
+    win.subprocess = SimpleNamespace(CREATE_NO_WINDOW=0, DETACHED_PROCESS=0, DEVNULL=-3, Popen=spawn)
+    win.port_open = lambda: True
+    assert win.launch_proxy(ready)  # a slow PC: the port is open, the addon still loads
+    win.port_open = lambda: False
+    for poll, said, answer in ((None, b"", "broken"), (1, b"[WinError 10013]", False), (1, b"other", "broken")):
+        child.poll = lambda poll=poll: poll
+        try:
+            got = win.launch_proxy(ready)
+        except win.Broken:
+            got = "broken"
+        assert got == answer, (poll, said, got)
+
+    class Reserved:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            pass
+
+        def bind(self, where):
+            if where[1]:
+                raise PermissionError(13, "reserved")
+
+        def getsockname(self):
+            return ("127.0.0.1", 50000)
+
+    win.socket = SimpleNamespace(socket=Reserved)
+    with patch.dict(os.environ):
+        os.environ.pop("ONCORD_PORT", None)
+        assert win.available_port(47443) == 50000
 
 
 def test_canary():
@@ -399,6 +471,7 @@ if __name__ == "__main__":
     test_repair()
     test_uninstall()
     test_proxy_port()
+    test_proxy_start()
     test_canary()
     test_proxy_ends()
     print("windows launcher ok")

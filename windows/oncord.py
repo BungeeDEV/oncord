@@ -93,7 +93,7 @@ class Broken(Exception):
 def open_without_oncord(phoenix, name):
     """This may be the only Discord shortcut there is: opens the Discord it was made for, else its Phoenix as it
     is."""
-    if not port_open() and discord_with_oncord(name):  # open, but cut off without the proxy
+    if not proxy_runs() and discord_with_oncord(name):  # open, but cut off without the proxy
         discord_closes(name)
     installs = core_module("discord_installs")
     discord = installs.of_program(phoenix)
@@ -209,27 +209,39 @@ def someone_opened_discord():
         (DATA / "update" / "opened").touch()
 
 
-def running_port(ready):
-    # The ready file names the child that owns the listener, even in the packaged proxy.
+def proxy_ports():
+    """Where oncord's proxy listens, also one that isn't ready yet. None if Windows doesn't say."""
+    image_name = Path(proxy_cmd()[0]).with_suffix(".exe").name
+    pids = tasklist("/fi", f"imagename eq {image_name}")
+    if not pids:
+        return set() if tasklist("/fi", f"pid eq {os.getpid()}") else None
+    if image_name != "oncord-proxy.exe":  # from the source: other Python programs have the same name
+        try:
+            pids &= {(core_module("paths").config_dir() / "native-ready").read_text(encoding="utf-8").strip()}
+        except (OSError, UnicodeError):
+            return None
     try:
-        pid = ready.read_text().strip()
-        if not pid.isdecimal():
-            return None
-        # A stale ready file can name a PID Windows has since reused.
-        image_name = Path(proxy_cmd()[0]).with_suffix(".exe").name
-        if pid not in tasklist("/fi", f"imagename eq {image_name}"):
-            return None
         rows = subprocess.check_output(
             ["netstat", "-ano", "-p", "tcp"], creationflags=subprocess.CREATE_NO_WINDOW, timeout=5
         )
-    except (OSError, SubprocessError, UnicodeError):
+    except (OSError, SubprocessError):
         return None
+    ports = set()
     for line in rows.splitlines():
         fields = line.split()
-        if len(fields) == 5 and fields[-1] == pid.encode() and fields[2] == b"0.0.0.0:0":
-            if fields[1].startswith(b"127.0.0.1:"):
-                return int(fields[1].split(b":")[1])
-    return None
+        if len(fields) == 5 and fields[2] == b"0.0.0.0:0" and fields[1].startswith(b"127.0.0.1:"):
+            if fields[4].decode("ascii", "replace") in pids:
+                ports.add(int(fields[1].split(b":")[1]))
+    return ports
+
+
+def proxy_runs():
+    """Sets PORT to the one it uses."""
+    global PORT
+    ports = proxy_ports()
+    if ports and "ONCORD_PORT" not in os.environ and PORT not in ports:
+        PORT = min(ports)
+    return port_open() if ports is None else PORT in ports and port_open()
 
 
 def available_port(port):
@@ -238,29 +250,57 @@ def available_port(port):
         try:
             sock.bind(("127.0.0.1", port))
         except OSError as e:
-            if e.errno not in (errno.EADDRINUSE, 10048) and getattr(e, "winerror", None) != 10048:
+            if e.errno not in (errno.EADDRINUSE, errno.EACCES):  # EACCES: Windows keeps the port for itself
                 raise
             if "ONCORD_PORT" in os.environ:
-                raise Broken(f"oncord: port {port} is already in use.") from e
+                raise Broken(f"oncord: port {port} can't be used, another program or Windows has it.") from e
             sock.bind(("127.0.0.1", 0))
         return sock.getsockname()[1]
 
 
+@contextlib.contextmanager
+def one_at_a_time():
+    """oncord was opened twice: the second one waits until the first one's proxy runs, then finds it. Windows frees the
+    mutex of one that crashed."""
+    if sys.platform != "win32":
+        yield
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    k = ctypes.WinDLL("kernel32")
+    k.CreateMutexW.restype = wintypes.HANDLE
+    k.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
+    k.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    k.ReleaseMutex.argtypes = k.CloseHandle.argtypes = [wintypes.HANDLE]
+    mutex = k.CreateMutexW(None, False, "Local\\oncord-start")
+    ours = bool(mutex) and k.WaitForSingleObject(mutex, 25000) in (0, 0x80)  # ours, or left by a crash
+    try:
+        yield
+    finally:
+        if ours:
+            k.ReleaseMutex(mutex)
+        if mutex:
+            k.CloseHandle(mutex)
+
+
 def start_proxy():
-    global PORT
     someone_opened_discord()
+    with one_at_a_time():
+        _start_proxy()
+
+
+def _start_proxy():
+    global PORT
+    if proxy_runs():
+        return
     ready = core_module("paths").config_dir() / "native-ready"
-    running = running_port(ready)
-    if running and ("ONCORD_PORT" not in os.environ or PORT == running):
-        PORT = running
-        if port_open():
-            return
     DATA.mkdir(parents=True, exist_ok=True)
     PORT = available_port(PORT)
     ready.unlink(missing_ok=True)
     for name in ("proxy.log", "launcher.log"):
         core_module("files").trim_log(DATA / name)
-    if launch_proxy(ready):
+    if launch_proxy(ready) or proxy_runs():  # oncord was opened twice, and the other one was faster
         return
     if "ONCORD_PORT" not in os.environ:
         # Another process took the port between our probe and mitmproxy's bind.
@@ -279,16 +319,20 @@ def launch_proxy(ready):
             child = subprocess.Popen(cmd, stdout=log, stderr=log, stdin=subprocess.DEVNULL, creationflags=flags)
         except FileNotFoundError as e:
             raise Broken(MISSING.format(cmd[0])) from e
-    for _ in range(100):
+    for _ in range(100):  # at most 10 s, then Discord starts anyway with the previous state
         if child.poll() is not None:
             with open(DATA / "proxy.log", "rb") as log:
                 log.seek(offset)
-                if b"WinError 10048" in log.read():
-                    return False
+                said = log.read()
+            if b"WinError 10048" in said or b"WinError 10013" in said:
+                return False
             break
         if ready.exists() and port_open():
             return True
         time.sleep(0.1)
+    else:
+        if port_open():
+            return True
     raise Broken("oncord: the proxy didn't start. See " + str(DATA / "proxy.log"))
 
 
@@ -452,7 +496,8 @@ def main():
             close_discord(name)
         stop_proxy()
         for _ in range(50):
-            if not port_open():
+            ports = proxy_ports()
+            if not (port_open() if ports is None else ports):
                 break
             time.sleep(0.2)
         del sys.argv[1:]

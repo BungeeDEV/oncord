@@ -13,6 +13,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 from own_processes import only_ours
 
@@ -291,9 +292,10 @@ win.subprocess = type(
         "CREATE_NO_WINDOW": 0,
         "DETACHED_PROCESS": 0,
         "DEVNULL": None,
-        "Popen": staticmethod(lambda cmd, **kw: started.append(cmd)),
+        "Popen": staticmethod(lambda cmd, **kw: started.append(cmd) or SimpleNamespace(poll=lambda: None)),
     },
 )
+win.tasklist = lambda *args: set()  # Windows doesn't say what runs
 win.DATA, win.CONFDIR, win.PORT = tmp / "win", tmp / "win" / "mitmproxy", port
 win.ROOT = tmp / "winroot"
 (win.ROOT / "proxy").mkdir(parents=True)

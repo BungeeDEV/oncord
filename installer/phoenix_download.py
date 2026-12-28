@@ -25,7 +25,7 @@ SILENCE = 300  # seconds without a word from the tool
 CLOSING = 15  # seconds
 
 OFFER = "You have Discord, but not Discord Phoenix. Discord's own launcher can download it (about 300 MB)."
-NO_DISCORD = "No Discord found. Install Discord, open it once, then press Refresh."
+NO_DISCORD = "No Discord found. oncord is an add-on for it, so install Discord first, open it once, then press Refresh."
 INSTALL_NORMAL = "Install the normal Discord from discord.com, open it once, then press Refresh."
 ONLY_TEST = "oncord needs a Discord with Phoenix, and {} doesn't have it yet. " + INSTALL_NORMAL
 OLD_DISCORD = (

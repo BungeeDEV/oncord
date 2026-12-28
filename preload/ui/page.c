@@ -695,7 +695,7 @@ static void *view_tab_plugins(void *style, size_t on) {
     if (!nplugins) return ADD(page, view_strip("sleep", "oncord isn't running", "Start Discord through oncord", NULL, style));
     void *button = view_strip_button("oncord-copy-plugins", "Copy Plugins List", ACT_COPY, style);
     if (restart)
-        button = ADD_FIXED(ADD_FIXED(GAP(ROW(NEW()), 8), view_strip_button("oncord-restart-now", "Restart Discord", ACT_RESTART, style)), button);
+        button = ADD_FIXED(ADD_FIXED(GAP(DO(FLEX_WRAP, ROW(NEW())), 8), view_strip_button("oncord-restart-now", "Restart Discord", ACT_RESTART, style)), button);
     const char *line = page_value("~list", "status");
     if (!line[0]) line = restart ? restart : ui_str(count);
     page = ADD(page, view_strip("cool", "Plugins", line, button, style));

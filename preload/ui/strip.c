@@ -75,12 +75,12 @@ enum {
     STRIP_BUTTON = 3
 };
 // Discord's own label is always black, so its button is a wide blank one, cut to the size of ours,
-// which lies over it.
+// which lies over it. At 200 % a small window has no room for the space beside the words.
 #define BLANK_WIDTH 400.0f
 static void *view_strip_button(const char *id, const char *label, int action, void *style) {
     void *blank = ADD(ROW(NEW()), DO(FLEX_1, view_button(id, " ", BRIGHT, NULL, action, style)));
     blank = DO(FLEX_NONE, F(MIN_W, blank, ZOOMED(BLANK_WIDTH)));
-    void *words = DO(FLEX_NONE, GAP(DO(ITEMS_CENTER, ROW(NEW())), ZOOMED(16)));
+    void *words = DO(FLEX_NONE, GAP(DO(ITEMS_CENTER, ROW(NEW())), ZOOMED(ZOOMED(1) > 1.9f ? 6 : 16)));
     words = ADD(ADD_FIXED(ADD(words, NEW()), DO(FLEX_NONE, view_styled(label, STRIP_BUTTON, SKIES[oncord_tab].sky))), NEW());
     void *box = DO(OVERFLOW_HIDDEN, F(ROUNDED, ROW(NEW()), 8));
     return ADD_FIXED(ADD_FIXED(box, blank), F(NODE_MARGIN_LEFT, words, -ZOOMED(BLANK_WIDTH)));
@@ -100,8 +100,10 @@ static void *view_strip(const char *bunny, const char *title, const char *line, 
     void *left = GAP(DO(ITEMS_CENTER, ROW(NEW())), 12);
     left = ADD(ADD(left, view_picture(bunny_face(bunny), side, sky_left() > 0)), F(MIN_W, DO(FLEX_1, words), 0));
     void *front = GAP(DO(ITEMS_CENTER, DO(FLEX_WRAP, F(PAD, ROW(NEW()), 8))), 12);
-    // from 175 % on, a small window has no 260 px
-    front = ADD_FIXED(front, F(MIN_W, DO(FLEX_1, left), ZOOMED(zoom > 1.6f ? 180 : 260)));
-    if (button) front = ADD_FIXED(front, DO(FLEX_NONE, F(PAD, ADD(ROW(NEW()), button), 8)));
+    // from 175 % on, a small window has no 260 px, and at 200 % no 180
+    float least = zoom > 1.6f ? 180 : 260;
+    if (zoom > 1.9f) least = 140;
+    front = ADD_FIXED(front, F(MIN_W, DO(FLEX_1, left), ZOOMED(least)));
+    if (button) front = ADD(front, F(PAD, ADD(ROW(NEW()), button), 8));
     return view_sky(front, STRIP_HEIGHT);
 }

@@ -74,7 +74,18 @@ def test_a_sidebar_click_starts_the_page_again():
     assert re.search(r"oncord_tab = \(int\)\*tab;\s+page_reset\(\);", click), click
 
 
+def test_buttons_fit_a_small_window():
+    """At 175 % and more the strip's buttons go below each other instead of being cut off."""
+    plugins = function(PAGE, "view_tab_plugins")
+    assert re.search(r'GAP\(DO\(FLEX_WRAP, ROW\(NEW\(\)\)\), 8\), view_strip_button\("oncord-restart-now"', plugins), (
+        plugins
+    )
+    (holder,) = re.findall(r"if \(button\) front = (.*);", function(STRIP, "view_strip"))
+    assert "FLEX_NONE" not in holder and "ADD_FIXED" not in holder, holder
+
+
 if __name__ == "__main__":
     test_sky()
     test_a_sidebar_click_starts_the_page_again()
+    test_buttons_fit_a_small_window()
     print("strip ok")

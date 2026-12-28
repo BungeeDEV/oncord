@@ -10,7 +10,7 @@
 #define RAN_NAME "ReadAllNotifications"
 #define RAN_TEXT 13
 #define RAN_HEIGHT 24
-#define RAN_BELOW 6
+#define RAN_GAP 6   // above and below
 
 static struct cr_table *ran_file;
 static char ran_shown[32];
@@ -24,7 +24,7 @@ static float ran_measure(uint64_t *stamp) {
     cr_reload(ran_file);
     if (!native_on(RAN_NAME)) return 0;
     for (const char *p = ran_text(); *p; p++) *stamp = (*stamp ^ (uint8_t)*p) * 0x100000001b3ull;
-    return RAN_HEIGHT + RAN_BELOW;
+    return RAN_GAP + RAN_HEIGHT + RAN_GAP;
 }
 
 // The click carries the text it was made on, so "Read All" never answers the question.
@@ -41,7 +41,8 @@ static int ran_build(void *any, void **cx) {
     if (!s) return 0;
     snprintf(ran_shown, sizeof ran_shown, "%s", ran_text());
     l[BX_JUSTIFY] = 4;
-    bx_side(l, BX_PADDING, BX_BOTTOM, RAN_BELOW);
+    bx_side(l, BX_PADDING, BX_TOP, RAN_GAP);
+    bx_side(l, BX_PADDING, BX_BOTTOM, RAN_GAP);
     s[BX_JUSTIFY] = 4;
     bx_len(s, BX_SIZE + 8, RAN_HEIGHT);
     bx_side(s, BX_PADDING, BX_LEFT, 6);

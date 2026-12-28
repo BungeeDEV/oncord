@@ -61,6 +61,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
     <key>CFBundleVersion</key><string>$(cat VERSION)</string>
     <key>CFBundleShortVersionString</key><string>$(cat VERSION)</string>
     <key>LSUIElement</key><true/>
+    <key>NSAppleEventsUsageDescription</key><string>Music Activity asks Music and Spotify which song is playing.</string>
 </dict>
 </plist>
 EOF

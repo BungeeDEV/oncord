@@ -461,13 +461,15 @@ while (-not $oncord.HasExited) {
     if ($sessions.Count -eq 0) { $sessions = @($manager.GetCurrentSession() | Where-Object { $_ }) }
     foreach ($session in $sessions) {
         try {
-            $status = [int]$session.GetPlaybackInfo().PlaybackStatus
+            $info = $session.GetPlaybackInfo()
+            $status = [int]$info.PlaybackStatus
             if ($status -ne 4 -and $status -ne 5) { continue }
             $song = Wait-For ($session.TryGetMediaPropertiesAsync()) $songType
             $line = $session.GetTimelineProperties()
             $rows += ConvertTo-Json -Compress -InputObject @{
                 id = [string]$session.SourceAppUserModelId
                 playing = $status -eq 4
+                kind = [string]$info.PlaybackType
                 title = [string]$song.Title
                 artist = [string]$song.Artist
                 album = [string]$song.AlbumTitle
@@ -489,6 +491,8 @@ def from_windows(line):
     for p in json.loads(base64.b64decode(line, validate=True)):
         if "error" in p:
             tell_log("error", "Windows didn't say what an app plays: %s", p["error"])
+            continue
+        if known_app(p["id"]) == "zunemusic" and p.get("kind") != "Music":  # Media Player also plays your videos
             continue
         said = p["duration"] > 0  # without a length the app doesn't report its position either
         out.append(
@@ -565,7 +569,7 @@ function run() {
                 duration: Math.round(song.duration() * (spotify ? 1 : 1000)),
                 cover: spotify ? song.artworkUrl() : '', track: spotify ? song.id() : '',
             });
-        } catch (e) {}
+        } catch (e) { found.push({error: String(e.errorNumber || e)}); }
     }
     return JSON.stringify(found);
 }
@@ -575,6 +579,9 @@ function run() {
 def from_mac(text):
     out = []
     for p in json.loads(text or "[]"):
+        if "error" in p:  # -1743: not allowed in System Settings > Privacy & Security > Automation
+            tell_log("error", "macOS didn't say what an app plays: %s", p["error"])
+            continue
         track = re.fullmatch(r"spotify:track:(\w+)", p.pop("track", "") or "", re.A)
         url = "https://open.spotify.com/track/" + track.group(1) if track else ""
         out.append(dict(p, name="", updated=None, duration=p.get("duration") or None, url=url))

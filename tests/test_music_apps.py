@@ -156,6 +156,10 @@ def test_windows_lines():
     assert first["title"] == "宇多田" and (first["position"], first["updated"]) == (12_500, 5)
     assert (second["position"], second["duration"], second["updated"]) == (None, None, None)
     assert m.from_windows(base64.b64encode(b"[]")) == []
+    media_player = dict(rows[0], id="Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic")
+    for kind, shown in (("Music", 1), ("Video", 0), ("", 0)):
+        line = base64.b64encode(json.dumps([dict(media_player, kind=kind)]).encode())
+        assert len(m.from_windows(line)) == shown, "Media Player also plays your videos"
     logged.clear()
     assert m.from_windows(base64.b64encode(b'[{"error":"COMException in line 40"}]')) == []
     assert "COMException in line 40" in logged[-1]
@@ -168,6 +172,8 @@ def test_mac_lines():
     assert p["url"] == "https://open.spotify.com/track/abc" and "track" not in p
     (p,) = m.from_mac(json.dumps([dict(row, duration=0, cover="", track="spotify:local:my:file")]))
     assert p["url"] == "" and p["duration"] is None and m.from_mac("") == []
+    logged.clear()
+    assert m.from_mac('[{"error": "-1743"}]') == [] and "-1743" in logged[-1]
 
 
 if __name__ == "__main__":

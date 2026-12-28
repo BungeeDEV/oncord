@@ -21,6 +21,8 @@ assert (
 )
 
 m.ensure_thread = lambda: None  # tests drive tick() themselves
+# connected, with nothing known about it
+m.logins = SimpleNamespace(open_connections=lambda: [None], from_connection=m.logins.from_connection)
 resent = []
 oncord_api.hooks["resend_presence"] = lambda: resent.append(1)
 fetched = []

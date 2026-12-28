@@ -17,6 +17,8 @@ APP = "222333444555666777"
 m = P[N]
 real_ensure = m.ensure_thread
 m.ensure_thread = lambda: None  # the tests bring the players themselves
+# connected, with nothing known about it
+m.logins = SimpleNamespace(open_connections=lambda: [None], from_connection=m.logins.from_connection)
 resent, asked, fetched, logged = [], [], [], []
 m.music_apps.log = SimpleNamespace(info=lambda text, *args: logged.append(text % args))
 oncord_api.hooks["resend_presence"] = lambda: resent.append(1)
@@ -248,11 +250,31 @@ def test_paused():
     assert play(player(playing=False, position=199_000)) is None, "over, not paused"
 
 
+def test_other_plugins_activity_stays():
+    """CustomRPC's has the application "0" too when it has none of its own."""
+    fresh()
+    theirs = {"application_id": "0", "name": "Mine", "type": 0}
+    assert not m.ours(theirs)
+    a = play(player())
+    assert m.ours(a) and not m.ours(theirs)
+
+
+def test_not_connected():
+    fresh()
+    connected, m.logins.open_connections = m.logins.open_connections, list
+    try:
+        assert play(player()) is None, "nobody could see it"
+    finally:
+        m.logins.open_connections = connected
+
+
 def test_covers():
     fresh(applicationId=APP)
     for link in ("file:///tmp/a.png", "http://a.example/x", "https://192.168.1.2/x", "https://nas.local/x"):
         assert not m.public_picture(link), link
-    assert not m.public_picture("https://music.example.org/art?token=1")
+    for link in ("https://music.myname.example/1.jpg", "https://notscdn.co/1.jpg", "https://i.scdn.co/image/1?token=1"):
+        assert not m.public_picture(link), link
+    assert m.public_picture("https://i.scdn.co/image/1") == "https://i.scdn.co/image/1"
     assert "assets" not in play(player(cover="file:///tmp/a.png")) and not fetched, "nothing is looked up unasked"
     set_setting(N, "lookUpCovers", True)
     a = play(player(cover="file:///tmp/a.png"))

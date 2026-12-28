@@ -391,6 +391,25 @@ def test_after_an_update_of_an_older_oncord():
     assert logins.account_in("login-a") is None is logins.account_in(None)
 
 
+def test_an_update_keeps_your_status():
+    """Discord won't say it again."""
+    import clock
+    import oncord
+
+    fresh()
+    account.me["id"] = A
+    clock._accounts.clear()
+    try:
+        oncord._take_over({"clock": SimpleNamespace(_now={"cycle": 2, "sharing": False})})  # v0.2.7
+        assert not clock.sharing_activity(A) and clock.saved_status(A) is None and "sharing" not in clock._now
+        kept = {A: {"sharing": True, "status": "dnd"}, B: {"sharing": True, "status": "idle"}}
+        oncord._take_over({"clock": SimpleNamespace(_now={}, _accounts=kept)})
+        assert (clock.saved_status(A), clock.saved_status(B)) == ("dnd", "idle")
+    finally:
+        clock._accounts.clear()
+        clock._now["cycle"] = clock.AUTO
+
+
 # How you look
 
 

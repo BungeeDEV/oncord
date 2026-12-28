@@ -15,6 +15,7 @@ LEARNED = {
     "oncord_api": ("API_HEADERS", "API_BASE"),
     "account": ("me", "yours", "profiles"),
     "logins": ("sessions", "seen", "opened"),
+    "clock": ("_now", "_accounts"),
     "looks": ("emptied",),
     "local_only": ("_messages", "_files"),
     "oncord_guilds": ("guilds", "channels", "my_roles", "voice", "me", "gone"),
@@ -47,6 +48,9 @@ def _take_over(old):
             # an older version may not have it yet
             getattr(sys.modules[name], thing).update(getattr(old[name], thing, ()))
     logins.complete()
+    learned = sys.modules["clock"]
+    if "sharing" in learned._now:  # v0.2.7 kept that of one account
+        learned._yours(account.me.get("id"))["sharing"] = learned._now.pop("sharing")
     mine = oncord_guilds.my_roles
     if any(isinstance(roles, set) for roles in mine.values()):  # v0.2.7 kept those of one account
         kept = {account.me.get("id"): dict(mine)}

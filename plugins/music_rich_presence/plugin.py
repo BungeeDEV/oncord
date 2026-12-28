@@ -120,7 +120,7 @@ SETTINGS = define_settings(
         "extraPlayers": {
             "type": "string",
             "label": "Also show",
-            "description": "More music apps on this computer, by name, separated by commas",
+            "description": "More music apps, by name, separated by commas, but never browsers, VLC or mpv",
             "default": "",
         },
         "hiddenPlayers": {
@@ -559,10 +559,25 @@ def look_up(p):
     return _covers[key]
 
 
+# Where the music sites keep their covers
+COVER_HOSTS = (
+    "scdn.co",
+    "spotifycdn.com",
+    "mzstatic.com",
+    "googleusercontent.com",
+    "ytimg.com",
+    "tidal.com",
+    "dzcdn.net",
+    "qobuz.com",
+    "sndcdn.com",
+    "media-amazon.com",
+)
+
+
 def public_picture(link):
-    """The link if anyone could open it. One to a server at home, or with a query, which may hold a login, stays here."""
-    host = host_of(link)
-    if "." not in host or re.fullmatch(r"[\d.]+", host) or host.endswith((".local", ".lan", ".home", ".internal")):
+    """The link if it's a music site's. Discord doesn't get any other, which could be a server at home, nor one with a
+    query, which may hold a login."""
+    if not ("." + host_of(link)).endswith(tuple("." + h for h in COVER_HOSTS)):
         return ""
     u = urllib.parse.urlsplit(link)
     return "" if u.query or u.username or u.password else link
@@ -944,7 +959,7 @@ def may_show():
 
 
 def anyone_may_show():
-    for connection in logins.open_connections() or [None]:
+    for connection in logins.open_connections():
         with logins.from_connection(connection):
             if may_show():
                 return True
@@ -1000,7 +1015,8 @@ def signature(a):
 
 def ours(a):
     """Also when it comes back from Discord. Its own Spotify activity can read the same, but has a party."""
-    return a.get("application_id") == activity_app() or (not a.get("party") and signature(a) in _shown)
+    app = app_id()  # without one it's "0", which CustomRPC sends too
+    return (bool(app) and a.get("application_id") == app) or (not a.get("party") and signature(a) in _shown)
 
 
 def hidden(own):

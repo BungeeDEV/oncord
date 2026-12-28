@@ -280,8 +280,8 @@ def test_one_voice_at_a_time():
     vn.built_in = lambda: None
     vn.shutil.which = lambda p, path=None: "/usr/bin/" + p if p == "spd-say" else None
     vn.say = REAL_SAY
-    vn.where.clear()
-    vn.me.update(session="S", channel="vc")
+    vn.me()["where"].clear()
+    vn.me().update(session="S", channel="vc")
     vn.channels["vc"] = {"name": "General", "type": 2}
     set_setting(N, "joinMessage", "{{USER}} came in")
 
@@ -324,7 +324,7 @@ def test_one_voice_at_a_time():
         real_ask, vn.ask_channel = vn.ask_channel, lambda _cid, then=None: asks.append(then)
         set_setting(N, "joinMessage", "to {{CHANNEL}}")
         vn.announce("join", "999", {})
-        vn.me["channel"] = None
+        vn.me()["channel"] = None
         asks.pop()()
         vn.ask_channel = real_ask
         assert spoken == [], spoken

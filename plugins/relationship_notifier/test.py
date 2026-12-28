@@ -67,7 +67,7 @@ def test_parity_relationship_notifier():
         USERS,
     )
     assert notes == [], "first start: nothing saved yet"
-    assert rn.groups["900"] == "bob1987, amy", "unnamed group = recipient usernames"
+    assert rn.lists().groups["900"] == "bob1987, amy", "unnamed group = recipient usernames"
 
     dispatch("RELATIONSHIP_REMOVE", {"id": "7", "type": 1})
     assert notes == ["bob1987 unfriended you."], notes
@@ -108,7 +108,7 @@ def test_parity_relationship_notifier():
 
     dispatch("RELATIONSHIP_ADD", {"id": "14", "type": 3, "user": {"id": "14", "username": "pal", "discriminator": "0"}})
     dispatch("RELATIONSHIP_UPDATE", {"id": "14", "type": 1})
-    assert "14" in rn.friends and "14" not in rn.requests
+    assert "14" in rn.lists().friends and "14" not in rn.lists().requests
 
     known = json.loads(oncord.CONFIG.read_text(encoding="utf-8"))["config"][RN]["known"][ME]
     assert (
@@ -169,22 +169,22 @@ def test_parity_relationship_notifier():
         ],
         [],
     )
-    assert rn.guilds["702"] == "Seen Earlier", rn.guilds  # the shared view saw its GUILD_CREATE
+    assert rn.lists().guilds["702"] == "Seen Earlier", rn.lists().guilds  # the shared view saw its GUILD_CREATE
     end = time.time() + 3
-    while rn.guilds.get("700") != "Night Owls" and time.time() < end:
+    while rn.lists().guilds.get("700") != "Night Owls" and time.time() < end:
         time.sleep(0.02)
-    assert rn.guilds == {"700": "Night Owls", "701": "Chess", "702": "Seen Earlier"}, rn.guilds
+    assert rn.lists().guilds == {"700": "Night Owls", "701": "Chess", "702": "Seen Earlier"}, rn.lists().guilds
     assert asked == ["/users/@me/guilds"], asked
     dispatch("GUILD_UPDATE", {"id": "701", "name": "Chess Club"})
     dispatch("GUILD_DELETE", {"id": "701"})
     assert notes[-1] == "You're out of the server Chess Club (kicked, banned or it was deleted).", notes
-    rn.guilds.clear()
-    rn.me[0] = None
+    rn.lists().guilds.clear()
+    rn.lists().me = None
     turn_on()
     dispatch("GUILD_CREATE", {"id": "703", "name": "Later"})
     turn_on(RN)
     dispatch("MESSAGE_CREATE", {"id": "1", "channel_id": "5", "author": {"id": "7"}})
-    assert rn.guilds.get("703") == "Later" and rn.guilds.get("700") == "Night Owls", rn.guilds
+    assert rn.lists().guilds.get("703") == "Later" and rn.lists().guilds.get("700") == "Night Owls", rn.lists().guilds
     dispatch("GUILD_DELETE", {"id": "703"})
     assert notes[-1] == "You're out of the server Later (kicked, banned or it was deleted).", notes
     print("RelationshipNotifier parity ok")

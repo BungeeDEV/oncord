@@ -5,7 +5,7 @@ devices."""
 import time
 
 import chat_rows
-from oncord_api import define_settings, my_id
+from oncord_api import connection_data, define_settings, my_id
 
 NAME = "CallTimer"
 DESCRIPTION = "Shows how long you've been in the current call"
@@ -14,7 +14,13 @@ NATIVE = True
 RESTART_NEEDED = False
 
 FILE = chat_rows.ChatFile("call-timer")
-state = {"session": None, "channel": None, "since": None}
+state = {"channel": None, "since": None}
+
+
+class Here:
+    """Of one account: another one can be connected too."""
+
+    session = channel = None
 
 
 def _write(_value=None):
@@ -44,21 +50,24 @@ def joined(channel):
         _write()
 
 
+def moved(here, channel):
+    before, here.channel = here.channel, channel
+    if channel or state["channel"] in (None, before):  # else the call is another account's
+        joined(channel)
+
+
 EVENTS = ("READY", "VOICE_STATE_UPDATE")
 
 
 def on_dispatch(event, data):
     if not isinstance(data, dict):
         return False
+    here = connection_data(Here)
     if event == "READY":
-        state["session"] = data.get("session_id")
-        joined(None)  # a new session is in no call yet
+        here.session = data.get("session_id")
+        moved(here, None)  # a new session is in no call yet
     elif event == "VOICE_STATE_UPDATE":
         me = my_id()
-        if (
-            me
-            and str(data.get("user_id")) == str(me)
-            and (not state["session"] or data.get("session_id") == state["session"])
-        ):
-            joined(data.get("channel_id"))
+        if me and str(data.get("user_id")) == str(me) and (not here.session or data.get("session_id") == here.session):
+            moved(here, data.get("channel_id"))
     return False

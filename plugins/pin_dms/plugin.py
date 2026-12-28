@@ -15,8 +15,10 @@ from oncord_api import (
     define_settings,
     group_menu,
     id_number,
+    lacks,
     menu_update,
     my_id,
+    on_screen,
     remove_entries,
     save_config,
     user_menu,
@@ -61,9 +63,9 @@ def groups():
     return list(out.items())[:MAX_GROUPS]
 
 
-def members():
+def members(account=None):
     """{person's id, or a group chat's channel id: [group's name, channel id]} of this account, in the order added."""
-    got = (config(NAME).get("members") or {}).get(str(my_id()))
+    got = (config(NAME).get("members") or {}).get(str(account or my_id()))
     if not isinstance(got, dict):
         return {}
     return {u: list(m) for u, m in got.items() if isinstance(m, list) and len(m) == 2}
@@ -112,7 +114,7 @@ def load_seen():
 
 
 def write():
-    """Not before the account is known: the last file stays till then."""
+    """Of the account on the screen. Not before the account is known: the last file stays till then."""
     if not my_id():
         return
     names = groups()
@@ -124,7 +126,7 @@ def write():
     if SETTINGS.store.canCollapseDmSection:
         lines.append(f"{'>' if OTHERS in folded else '#'}{OTHERS_NUMBER}\t-\tOther\n")
     own_order = SETTINGS.store.sortBy == "added"
-    for place, (group, cid) in enumerate(members().values(), 1):
+    for place, (group, cid) in enumerate(members(on_screen()).values(), 1):
         if group in number and id_number(cid):
             lines.append(f"{cid}\t{number[group]}\t{place if own_order else 0}\n")
     try:
@@ -328,7 +330,11 @@ def on_dispatch(event, data):
 
 def on_switch(on):
     if on:
-        refresh(oncord_guilds.private_channels())
+        refresh([c for c in oncord_guilds.private_channels() if not lacks(c["id"])])
+
+
+def on_account():
+    refresh()
 
 
 load_seen()

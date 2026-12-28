@@ -9,7 +9,19 @@ import time
 
 import oncord_guilds
 from logs import log, what
-from oncord_api import config, define_settings, find_user, guild_names, my_id, notify, save_config, server_name
+from oncord_api import (
+    config,
+    connection_data,
+    define_settings,
+    find_user,
+    guild_names,
+    keeping,
+    lacks,
+    my_id,
+    notify,
+    save_config,
+    server_name,
+)
 
 NAME = "RelationshipNotifier"
 DESCRIPTION = "Tells you when you lose a friend, group or server"
@@ -55,13 +67,25 @@ FRIEND, INCOMING = 1, 3
 NAMED_MEMBERS = 4  # people
 
 names = {}  # user id -> unique username (every user we've seen)
-rel = {}  # user id -> relationship type (all of them)
-friends = {}  # user id -> unique username
-requests = {}  # user id -> unique username, of incoming friend requests
-guilds = {}  # guild id -> name
-unavailable = set()  # guild ids Discord says are in an outage
-groups = {}  # group DM id -> name
-me = [None]
+
+
+class Lists:
+    """Of one account: another one can be connected too."""
+
+    def __init__(self):
+        self.me = None
+        self.rel = {}  # user id -> relationship type (all of them)
+        self.friends = {}  # user id -> unique username
+        self.requests = {}  # user id -> unique username, of incoming friend requests
+        self.guilds = {}  # guild id -> name
+        self.unavailable = set()  # guild ids Discord says are in an outage
+        self.groups = {}  # group DM id -> name
+
+
+def lists():
+    return connection_data(Lists)
+
+
 mine = {}  # ids you removed yourself -> time
 SELF = [
     re.compile(r"^/users/@me/relationships/(\d+)$"),
@@ -99,11 +123,11 @@ def guild_name(g):
 
 
 def fill_names():
-    names = guild_names()
+    here, names = lists(), guild_names()
     found = False
-    for gid, name in list(guilds.items()):
+    for gid, name in list(here.guilds.items()):
         if name == gid and names.get(gid) and names[gid] != gid:
-            guilds[gid] = names[gid]
+            here.guilds[gid] = names[gid]
             found = True
     if found:
         save()
@@ -111,9 +135,10 @@ def fill_names():
 
 def seed():
     """Start from the servers the shared view has seen."""
-    if me[0] is None and not guilds:
+    if lists().me is None and not lists().guilds:
         for gid in oncord_guilds.guild_ids():
-            guilds[gid] = oncord_guilds.guild_name(gid) or gid
+            if not lacks(gid):  # then it's another account's
+                lists().guilds[gid] = oncord_guilds.guild_name(gid) or gid
 
 
 def on_request(req):
@@ -129,7 +154,7 @@ def by_me(i):
 
 
 def _account():
-    return me[0] or my_id()
+    return lists().me or my_id()
 
 
 def save():
@@ -138,7 +163,8 @@ def save():
         return
     cfg = config(NAME)
     known = cfg.get("known") if isinstance(cfg.get("known"), dict) else {}
-    snap = {"guilds": dict(guilds), "groups": dict(groups), "friends": dict(friends), "requests": dict(requests)}
+    here = lists()
+    snap = {kind: dict(getattr(here, kind)) for kind in ("guilds", "groups", "friends", "requests")}
     if known.get(uid) == snap:
         return
     known[uid] = snap
@@ -157,47 +183,48 @@ def saved():
 
 
 def set_relationship(uid, rtype, user=None):
-    uid = str(uid)
+    here, uid = lists(), str(uid)
     learn(user)
-    rel[uid] = rtype
-    friends.pop(uid, None)
-    requests.pop(uid, None)
+    here.rel[uid] = rtype
+    here.friends.pop(uid, None)
+    here.requests.pop(uid, None)
     name = names.get(uid) or uid
     if rtype == FRIEND:
-        friends[uid] = name
+        here.friends[uid] = name
     elif rtype == INCOMING:
-        requests[uid] = name
+        here.requests[uid] = name
 
 
 def on_ready(data):
+    here = lists()
     user = data.get("user")
-    me[0] = str(user["id"]) if isinstance(user, dict) and user.get("id") else None
+    here.me = str(user["id"]) if isinstance(user, dict) and user.get("id") else None
     old = saved()
     users = {str(u.get("id")): u for u in data.get("users") or [] if isinstance(u, dict)}
     for u in users.values():
         learn(u)
-    rel.clear()
-    friends.clear()
-    requests.clear()
+    here.rel.clear()
+    here.friends.clear()
+    here.requests.clear()
     for r in data.get("relationships") or []:
         if isinstance(r, dict) and (r.get("user_id") or r.get("id")):
             uid = str(r.get("user_id") or r.get("id"))
             set_relationship(uid, r.get("type"), r.get("user") or users.get(uid))
-    guilds.clear()
-    unavailable.clear()
+    here.guilds.clear()
+    here.unavailable.clear()
     for g in data.get("guilds") or []:
         if not isinstance(g, dict) or not g.get("id"):
             continue
         gid = str(g["id"])
         if g.get("unavailable"):
-            unavailable.add(gid)
-        guilds[gid] = guild_name(g) or ((old or {}).get("guilds") or {}).get(gid) or gid
-    if any(name == gid for gid, name in guilds.items()):
-        threading.Thread(target=fill_names, daemon=True, name="oncord-relationshipnotifier").start()
-    groups.clear()
+            here.unavailable.add(gid)
+        here.guilds[gid] = guild_name(g) or ((old or {}).get("guilds") or {}).get(gid) or gid
+    if any(name == gid for gid, name in here.guilds.items()):
+        threading.Thread(target=keeping(fill_names), daemon=True, name="oncord-relationshipnotifier").start()
+    here.groups.clear()
     for c in data.get("private_channels") or []:
         if isinstance(c, dict) and c.get("type") == 3 and c.get("id"):
-            groups[str(c["id"])] = group_name(c)
+            here.groups[str(c["id"])] = group_name(c)
 
     if old and SETTINGS.store.offlineRemovals:
         for text in lost_since(old):
@@ -208,10 +235,10 @@ def on_ready(data):
 # saved list -> (its setting, what still has the entry now, the notice). A request counts as answered, not taken back,
 # once there is any relationship with that person.
 AWAY = {
-    "friends": ("friends", friends, "{} stopped being your friend."),
-    "requests": ("friendRequestCancels", rel, "{} took back their friend request."),
-    "guilds": ("servers", guilds, "you left or lost the server {}."),
-    "groups": ("groups", groups, "the group DM {} dropped you."),
+    "friends": ("friends", "friends", "{} stopped being your friend."),
+    "requests": ("friendRequestCancels", "rel", "{} took back their friend request."),
+    "guilds": ("servers", "guilds", "you left or lost the server {}."),
+    "groups": ("groups", "groups", "the group DM {} dropped you."),
 }
 
 
@@ -221,7 +248,7 @@ def lost_since(old):
         if not SETTINGS.get(setting):
             continue
         for i, name in (old.get(kind) or {}).items():
-            if i not in now:
+            if i not in getattr(lists(), now):
                 yield "While you were away, " + text.format(names.get(i) or name)
 
 
@@ -244,7 +271,7 @@ def removed_relationship(uid, rtype):
     if uid in names:
         notify(text.format(names[uid]))
     else:
-        threading.Thread(target=ask_name, daemon=True, name="oncord-relationshipnotifier").start()
+        threading.Thread(target=keeping(ask_name), daemon=True, name="oncord-relationshipnotifier").start()
 
 
 def on_dispatch(event, data):
@@ -254,33 +281,34 @@ def on_dispatch(event, data):
     if not isinstance(data, dict):
         return False
     seed()
+    here = lists()
     if event in ("RELATIONSHIP_ADD", "RELATIONSHIP_UPDATE"):
         uid = data.get("user_id") or data.get("id") or (data.get("user") or {}).get("id")
         if uid:
-            set_relationship(uid, data.get("type", rel.get(str(uid))), data.get("user"))
+            set_relationship(uid, data.get("type", here.rel.get(str(uid))), data.get("user"))
             save()
     elif event == "RELATIONSHIP_REMOVE":
         uid = str(data.get("user_id") or data.get("id") or "")
         if uid:
-            removed_relationship(uid, data.get("type", rel.get(uid)))
-            rel.pop(uid, None)
-            friends.pop(uid, None)
-            requests.pop(uid, None)
+            removed_relationship(uid, data.get("type", here.rel.get(uid)))
+            here.rel.pop(uid, None)
+            here.friends.pop(uid, None)
+            here.requests.pop(uid, None)
             save()
-    elif event == "GUILD_UPDATE" and data.get("id") and str(data["id"]) in guilds:
-        guilds[str(data["id"])] = guild_name(data) or guilds[str(data["id"])]
+    elif event == "GUILD_UPDATE" and data.get("id") and str(data["id"]) in here.guilds:
+        here.guilds[str(data["id"])] = guild_name(data) or here.guilds[str(data["id"])]
         save()
     elif event == "GUILD_CREATE" and data.get("id"):
         gid = str(data["id"])
-        unavailable.discard(gid)
-        guilds[gid] = guild_name(data) or guilds.get(gid) or gid
+        here.unavailable.discard(gid)
+        here.guilds[gid] = guild_name(data) or here.guilds.get(gid) or gid
         save()
     elif event == "GUILD_DELETE" and data.get("id"):
         gid = str(data["id"])
         if data.get("unavailable"):
-            unavailable.add(gid)  # an outage, not a removal
+            here.unavailable.add(gid)  # an outage, not a removal
             return False
-        name = guilds.pop(gid, None)
+        name = here.guilds.pop(gid, None)
         if name == gid:
             name = guild_names(ask=False).get(gid) or name
         mine_too = by_me(gid)
@@ -288,11 +316,11 @@ def on_dispatch(event, data):
         if name and not mine_too and SETTINGS.store.servers:
             notify(f"You're out of the server {name} (kicked, banned or it was deleted).")
     elif event in ("CHANNEL_CREATE", "CHANNEL_UPDATE") and data.get("type") == 3 and data.get("id"):
-        groups[str(data["id"])] = group_name(data)
+        here.groups[str(data["id"])] = group_name(data)
         save()
     elif event == "CHANNEL_DELETE" and data.get("type") == 3 and data.get("id"):
         cid = str(data["id"])
-        name = groups.pop(cid, None)
+        name = here.groups.pop(cid, None)
         mine_too = by_me(cid)
         save()
         if name is not None and not mine_too and SETTINGS.store.groups:

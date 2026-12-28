@@ -21,7 +21,7 @@ import unicodedata
 import oncord_guilds
 import plugin_loader  # still loading plugins at this point: use it only inside functions
 from logs import log, what
-from oncord_api import config, define_settings, my_id, notify, save_config, users_in, walk
+from oncord_api import config, connection_data, define_settings, my_id, notify, save_config, users_in, walk
 
 NAME = "VcNarrator"
 DESCRIPTION = "Reads out who joins, leaves or moves in your voice channel"
@@ -302,12 +302,22 @@ SETTINGS = define_settings(
     },
 )
 
-where = {}  # user id -> voice channel id, for everyone but you
 users = {}  # user id -> {"username", "global_name"}
 nicks = {}  # (guild id, user id) -> nickname
 channels = {}  # channel id -> {"name", "type"}
-# this Phoenix session; your phone is another one
-me = {"session": None, "channel": None, "mute": None, "deaf": None}
+
+
+def new_me():
+    """session: this Phoenix's, as your phone is another one. where: user id -> voice channel id, for everyone but
+    you."""
+    return {"session": None, "channel": None, "mute": None, "deaf": None, "where": {}}
+
+
+def me():
+    """Of one account: another one can be connected too."""
+    return connection_data(new_me)
+
+
 _warned = False
 
 
@@ -351,10 +361,11 @@ def ask_channel(cid, then=None):
 
 def announce(kind, cid, names):
     template = SETTINGS.get(kind + "Message")
-    mine = me["channel"]
+    here = me()
+    mine = here["channel"]
 
     def go():
-        if me["channel"] != mine or not plugin_loader.is_on(NAME):
+        if here["channel"] != mine or not plugin_loader.is_on(NAME):
             return  # you left while Discord was asked for the name
         say(fill(template, names, channel(cid)["name"]))
 
@@ -365,6 +376,7 @@ def announce(kind, cid, names):
 
 
 def learn(data):
+    here = me()
     for u in users_in(data):
         remember_user(u)
 
@@ -378,9 +390,9 @@ def learn(data):
                     remember_member(gid or x.get("guild_id"), x)
         if "session_id" in d and isinstance(d.get("user_id"), str) and "channel_id" in d:
             if d["user_id"] != my_id():
-                where[d["user_id"]] = d["channel_id"]
-            elif d["session_id"] == me["session"]:
-                me["channel"] = d["channel_id"]
+                here["where"][d["user_id"]] = d["channel_id"]
+            elif d["session_id"] == here["session"]:
+                here["channel"] = d["channel_id"]
 
     walk(data, each)
 
@@ -540,16 +552,17 @@ def names_of(uid, guild_id):
 
 def moved(before, after, names):
     """None is no channel."""
-    if before != after and channel(me["channel"])["type"] != STAGE:
+    if before != after and channel(me()["channel"])["type"] != STAGE:
         announce(MOVEMENTS[bool(before), bool(after)], after or before, names)
 
 
 def i_moved(data):
-    if me["session"] not in (None, data.get("session_id")):
+    here = me()
+    if here["session"] not in (None, data.get("session_id")):
         return
-    me["mute"], me["deaf"] = bool(data.get("self_mute")), bool(data.get("self_deaf"))
-    before, after = me["channel"], data.get("channel_id")
-    me["channel"] = after
+    here["mute"], here["deaf"] = bool(data.get("self_mute")), bool(data.get("self_deaf"))
+    before, after = here["channel"], data.get("channel_id")
+    here["channel"] = after
     if before != after:
         hush()  # that was about the channel you left
     if after and channel(after)["type"] is None:
@@ -558,11 +571,12 @@ def i_moved(data):
 
 
 def they_moved(data):
+    here = me()
     uid, after = data["user_id"], data.get("channel_id")
-    before = where.pop(uid, None)
+    before = here["where"].pop(uid, None)
     if after:
-        where[uid] = after
-    if me["channel"] and me["channel"] in (before, after):
+        here["where"][uid] = after
+    if here["channel"] and here["channel"] in (before, after):
         moved(before, after, names_of(uid, data.get("guild_id")))
 
 
@@ -594,7 +608,7 @@ def on_dispatch(event, data):
     if not isinstance(data, dict):
         return False
     if event == "READY":
-        me["session"] = data.get("session_id") or me["session"]
+        me()["session"] = data.get("session_id") or me()["session"]
     if event in ("READY", "READY_SUPPLEMENTAL", "GUILD_CREATE"):
         learn(data)
     elif event in ("CHANNEL_CREATE", "CHANNEL_UPDATE", "THREAD_CREATE", "THREAD_UPDATE"):
@@ -610,11 +624,12 @@ def on_send(op, d):
     """Phoenix's own voice state update (op 4)."""
     if op != 4 or not isinstance(d, dict) or not d.get("channel_id"):
         return False
+    here = me()
     cid = d["channel_id"]
     mute, deaf = bool(d.get("self_mute")), bool(d.get("self_deaf"))
-    old_mute, old_deaf = me["mute"], me["deaf"]
-    me["mute"], me["deaf"] = mute, deaf
-    if cid != me["channel"] or old_mute is None or channel(cid)["type"] == STAGE:
+    old_mute, old_deaf = here["mute"], here["deaf"]
+    here["mute"], here["deaf"] = mute, deaf
+    if cid != here["channel"] or old_mute is None or channel(cid)["type"] == STAGE:
         return False  # joining/moving, not a toggle
     if deaf != bool(old_deaf):
         kind = "deafen" if deaf else "undeafen"

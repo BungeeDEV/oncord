@@ -21,6 +21,7 @@ from oncord_api import (
     block,
     data_dir,
     json_body,
+    on_screen,
     send_event,
     set_json_body,
     several,
@@ -218,7 +219,7 @@ def _write_native():
 
 
 def write_native(me):
-    shown["account"] = me
+    shown["account"] = on_screen() or me
     until_written(NATIVE_FILE, _write_native)
 
 
@@ -244,6 +245,11 @@ def learn_from(settings, whole=True):
             save()  # Phoenix has the account's own scores now
     except (OSError, ValueError, TypeError) as error:
         log.warning("FavoriteEmojiFirst: these favourites couldn't be read (%s)", what(error))
+
+
+def on_account():
+    with lock:
+        write_native(this_account())
 
 
 def own_scores(top):

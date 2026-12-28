@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// oncord's dialog for the pictures, and a click on the banner of a full profile, a setting. Phoenix opens the avatar
-// there itself.
+// Pictures in oncord's dialog and, with "Click a banner" on, a click on the banner of a full
+// profile. Phoenix opens the avatar there itself.
 
 #include "../../preload/native/dialog.h"
 #include "../../preload/native/profile.h"

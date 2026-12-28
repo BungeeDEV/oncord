@@ -5,14 +5,14 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from datetime import UTC, datetime, timedelta  # noqa: E402
+from datetime import UTC, datetime, timedelta
 
-from helpers import FakeApi, temp_xdg, wait_for  # noqa: E402
+from helpers import FakeApi, temp_xdg, wait_for
 
 temp_xdg()  # before the plugins load, so their native-*.txt go here
-from parity_common import ME, P, answer, dispatch, menu, set_setting, turn_on  # noqa: E402
+from parity_common import ME, P, answer, dispatch, menu, set_setting, turn_on
 
-import discord_users  # noqa: E402
+import discord_users
 
 
 def test_parity_show_hidden_things():

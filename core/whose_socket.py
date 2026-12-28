@@ -12,7 +12,7 @@ from logs import log, what
 
 
 def owned(pid, pairs):
-    """Those of the (its port, our port) pairs that are its. Empty if the system won't say."""
+    """The (its port, our port) pairs that belong to the process. Empty if the system won't say."""
     if not pairs:
         return set()
     try:

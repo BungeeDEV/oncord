@@ -57,7 +57,7 @@ endif
 all: $(DLL) $(INJECT)
 
 NATIVE = ../preload/oncord_native.c native_libc.c
-$(DLL): oncord_win.c $(if $(TEST_HOOKS),test_hooks.h) $(NATIVE) native_libc.h native_builds.h native_prints.h native_win.h $(wildcard ../preload/core/* ../preload/ui/* ../preload/native/* ../plugins/*/native.*) $(IMPLIBS)
+$(DLL): oncord_win.c $(if $(TEST_HOOKS),test_hooks.h) $(NATIVE) native_libc.h native_builds.h native_prints.h native_prints_canary.h native_win.h $(wildcard ../preload/core/* ../preload/ui/* ../preload/native/* ../plugins/*/native.*) $(IMPLIBS)
 	$(CC) $(CFLAGS) $(TEST_DEF) $(DLLFLAGS) -o $@ oncord_win.c $(NATIVE) $(LIBS_DLL)
 
 $(INJECT): inject.c $(IMPLIBS)

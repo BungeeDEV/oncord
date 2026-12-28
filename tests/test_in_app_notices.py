@@ -4,6 +4,7 @@ notifications when none can."""
 
 import datetime
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -180,13 +181,10 @@ def test_in_app_notices():
     assert wait_for(lambda: shown, 1.0) and shown == [(want, "oncord", None)] and lines() == []
     oncord.DESKTOP_ALERTS = False
     print("loaded notification ok")
-    print("all in-app notice tests passed")
 
 
 def test_sign_in_checks():
     """Address 0 where a table lacks one, so each OS's ian_nodes must check every one it calls."""
-    import re
-
     src = (ROOT / "plugins/in_app_notices/native.c").read_text(encoding="utf-8")
     parts = src[src.index("static uint8_t *ian_nstyle(") : src.index("static void *ian_nbanners(")]
     used = set(re.findall(r"NATIVE_AT\(ian_b, (IAN_\w+)\)", parts))

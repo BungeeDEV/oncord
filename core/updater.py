@@ -127,7 +127,6 @@ OWN_PYTHON = {"linux": "oncord-update-linux-{}.tar.gz", "macos": "oncord-update-
 # older releases don't have it; there the x64 one runs emulated
 WINDOWS_ARM64_ASSET = "oncord-update-windows-arm64.exe"
 
-
 SUMS = "SHA256SUMS"  # "<sha256>  <file name>" per line
 LAST_WITHOUT_SUMS = "0.2.1"
 
@@ -731,9 +730,8 @@ def about_lines():
     if is_beta(v):
         lines.append("!beta")
     waits = s in ("ready", "restarting") and latest
-    for version, changes in (
-        coming(latest) if waits else news(v)
-    ):  # the page shows "*" as a heading and "-" as a list item
+    # the page shows "*" as a heading and "-" as a list item
+    for version, changes in coming(latest) if waits else news(v):
         lines.append(f"*What's new in v{version}")
         lines += ["-" + c for c in changes]
     return lines

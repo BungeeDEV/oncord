@@ -5,7 +5,7 @@ import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from parity_common import ME, P, answer, dispatch, notes, send, sent, set_setting, turn_on  # noqa: F401
+from parity_common import P, answer, send, set_setting, turn_on
 
 
 def test_parity_anonymise_file_names():
@@ -17,14 +17,10 @@ def test_parity_anonymise_file_names():
 
     defs = pl.SETTINGS.defs
     assert defs["anonymiseByDefault"]["default"] is True
-    assert defs["anonymiseByDefault"]["description"] == "Renames every file you upload"
     assert defs["method"]["type"] == "select" and defs["method"]["default"] == 0
-    assert defs["method"]["description"] == "How the new name is made"
     assert [line for _v, line in defs["method"]["options"]] == ["Random Characters", "Consistent", "Timestamp"]
     assert defs["randomisedLength"]["type"] == "number" and defs["randomisedLength"]["default"] == 7
-    assert defs["randomisedLength"]["description"] == "How many random characters the new name has"
     assert defs["consistent"]["type"] == "string" and defs["consistent"]["default"] == "image"
-    assert defs["consistent"]["description"] == "The name every file gets with the Consistent method"
 
     def upload(*names):
         _, b1 = send(

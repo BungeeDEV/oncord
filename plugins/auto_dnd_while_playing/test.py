@@ -3,9 +3,9 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from mitmproxy.test import tflow  # noqa: E402
+from mitmproxy.test import tflow
 
-from parity_common import ME, P, dispatch, sent, set_setting, turn_on  # noqa: E402
+from parity_common import ME, P, dispatch, sent, set_setting, turn_on
 
 import account
 import gateway

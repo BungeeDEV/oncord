@@ -215,7 +215,7 @@ static int plugin_on(const char *name) {
     return on;
 }
 
-// Or NULL. type: as in its "%" line, NULL for any. The text stays valid for good. Any thread.
+// A setting's text, valid for good, or NULL. type: as in its "%" line, NULL for any. Any thread.
 static const char *native_setting(const char *plugin, const char *key, const char *type) {
     const char *value = NULL;
     nf_enter();
@@ -250,7 +250,8 @@ __attribute__((unused)) static int native_setting_int(const char *plugin, const 
                                 : n;
 }
 
-// native-requests.txt, for one line. The proxy may serve two Discords, so the line before says which one wrote it.
+// To add one line to native-requests.txt. The "&" line before it says which Discord wrote it, as the
+// proxy may serve two.
 static FILE *requests_open(void) {
     FILE *f = fopen(requests_path, "a");
     if (f) fprintf(f, "&%d\n", (int)getpid());

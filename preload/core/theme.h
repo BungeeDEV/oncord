@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #define THEME_COLOURS 0x10   // theme (what THEME returns): the reference to its colours, a tag and a pointer
-#define THEME_BASE 0x20      // those they were worked out from, tag -1 for none
+#define THEME_BASE 0x20      // the same for the colours those were worked out from, tag -1: none
 
 // NULL for a tag we don't know. The pointer is, by tag: 0 the colours of a built-in theme, in
 // Phoenix's own data; 1 an Arc of a whole theme; 2 an Arc of colours alone, worked out by Phoenix

@@ -438,5 +438,5 @@ def on_send(op, d):
     p = presence_of(op, d)
     a = spotify_in(p.get("activities")) if p else None
     if a:
-        show(with_modes(from_activity(a)))
+        activity(a)
     return False

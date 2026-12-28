@@ -76,7 +76,7 @@ def tool():
 
 
 def _packaged_discord():
-    """Without the tool."""
+    """Is there a Discord that came without the tool?"""
     if any(discord_folder().glob("app-*")):
         return True
     command = shutil.which("discord")
@@ -104,7 +104,7 @@ def offer():
 
 
 def why_not():
-    """In words for the window; None if it can."""
+    """What the window says if Phoenix can't be downloaded, or None."""
     why = _why_not()
     return why and _about_canary(why)
 

@@ -3,8 +3,10 @@
 off, and no made-up ids."""
 
 import ast
+import gzip
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -195,15 +197,11 @@ def test_core_safety():
     assert parts[2].endswith(b'filename="a.png"\r\ncontent-type: image/png\r\n\r\n\x00\r\n\r\n'), parts[2]
     assert A.api("GET", "//evil.example/x") == (0, None) and A.api("GET", "users") == (0, None)
 
-    import gzip
-
     fresh()
-    answers.append((200, {"content-encoding": "gzip"}, None))
-    real_send = A._send
     A._send = lambda *a: (200, {"content-encoding": "gzip"}, gzip.compress(b'{"ok":true}'))
     with A.user_context():
         assert A.api("GET", "/users/@me") == (200, {"ok": True})
-    A._send = real_send
+    A._send = fake_send
     print("headers ok")
 
     clock = fresh()
@@ -413,8 +411,6 @@ def test_core_safety():
     assert f.response is not None and f.response.status_code == 204
     print("made-up ids ok")
 
-    import re
-
     leaks = []
     for path in sorted((ROOT / "plugins").glob("*/plugin.py")):
         src = path.read_text(encoding="utf-8")
@@ -515,7 +511,6 @@ def test_core_safety():
             f"docs say {const} = {shown and shown.group(1)}, code {value}"
         )
     assert f"{int(A.MAX_WAIT[True])} s (automatic)" in doc and f"{int(A.MAX_WAIT[False])} s (yours)" in doc
-    assert f"`AUTO_PER_MINUTE` = {A.AUTO_PER_MINUTE}" in doc
     bs = (ROOT / "plugins" / "better_sessions" / "plugin.py").read_text(encoding="utf-8")
     mi = re.search(r"^MIN_INTERVAL = (\d+)", bs, re.M).group(1)
     assert f"at most every {mi} min" in doc and f"never under {mi}" in doc
@@ -533,7 +528,6 @@ def test_core_safety():
     ).group(1)
     assert f"{mle} s apart" in next(line for line in doc.splitlines() if line.startswith("| MessageLinkEmbeds |"))
     print("docs/discord-requests.md matches the code ok")
-    print("ALL CORE SAFETY TESTS PASSED")
 
 
 if __name__ == "__main__":

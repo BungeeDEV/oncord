@@ -103,10 +103,9 @@ def decode(bio):
 
 
 def theme(d):
-    bio = d.get("bio")
-    if not isinstance(bio, str) or not d.keys() & {"theme_colors", "accent_color", "banner"}:
+    if not d.keys() & {"theme_colors", "accent_color", "banner"}:
         return False
-    fake = decode(bio)
+    fake = decode(d.get("bio"))
     if not fake:
         return False
     if SETTINGS.store.nitroFirst and d.get("theme_colors"):
@@ -127,6 +126,6 @@ EVENTS = ("USER_PROFILE_UPDATE", "GUILD_MEMBER_PROFILE_UPDATE")
 
 
 def on_dispatch(event, data):
-    if event in ("USER_PROFILE_UPDATE", "GUILD_MEMBER_PROFILE_UPDATE") and isinstance(data, dict):
+    if event in EVENTS and isinstance(data, dict):
         uid = (data.get("user") or {}).get("id") or data.get("user_id")
         return someone_else(uid) and walk(data, theme)

@@ -5,12 +5,12 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import temp_xdg, wait_for  # noqa: E402
+from helpers import temp_xdg, wait_for
 
 temp_xdg()  # before the plugins load, so their native-*.txt go here
-from parity_common import ME, P, answer, dispatch, menu, set_setting, turn_on  # noqa: E402
+from parity_common import ME, P, answer, dispatch, menu, set_setting, turn_on
 
-import oncord_guilds  # noqa: E402
+import oncord_guilds
 
 
 def test_parity_user_voice_show():

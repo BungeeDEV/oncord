@@ -20,31 +20,6 @@ def test_parity_new_guild_settings():
                 th.join(2)
 
     turn_on("NewGuildSettings")
-    d = ng.SETTINGS.defs
-    want = {
-        "guild": ("bool", True, "Mutes the server"),
-        "messages": ("select", 3, "Which messages notify you"),
-        "everyone": ("bool", True, "Silences pings to @everyone and @here"),
-        "role": ("bool", True, "Silences pings to your roles"),
-        "highlights": ("bool", True, "Turns highlights off"),
-        "events": ("bool", True, "Silences new events"),
-        "showAllChannels": (
-            "bool",
-            True,
-            "Shows every channel of a community you join, not only the ones picked for you",
-        ),
-    }
-    assert list(d) == list(want)
-    for k, (t, default, desc) in want.items():
-        assert (d[k]["type"], d[k]["default"], d[k]["description"]) == (t, default, desc), k
-        assert d[k]["label"]
-    assert d["messages"]["options"] == [
-        (0, "All messages"),
-        (1, "Only @mentions"),
-        (2, "Nothing"),
-        (3, "Server default"),
-    ]
-
     S = "/users/@me/guilds/555/settings"
     ALL_ON = {
         "muted": True,

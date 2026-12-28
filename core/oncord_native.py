@@ -248,22 +248,13 @@ def write_menu():
 def _write_menu():
     """Only written when changed: the native side goes by its mtime."""
     lines = []
+    defaults = ("message", "", "", "", "")
     for entry in hooks["menu_entries"]():
-        plugin, action, label, icon = entry[:4]
-        menu = entry[4] if len(entry) > 4 else "message"
-        when = entry[5] if len(entry) > 5 else ""
-        unless = entry[6] if len(entry) > 6 else ""
-        needs = entry[7] if len(entry) > 7 else ""
-        place = entry[8] if len(entry) > 8 else ""
-        fields = [plugin, action, label, icon or ""]
-        if needs or place:
-            fields += [menu, when if when in ("hide", "show") else "", unless, needs, place]
-        elif unless:
-            fields += [menu, when if when in ("hide", "show") else "", unless]
-        elif when in ("hide", "show"):
-            fields += [menu, when]
-        elif menu != "message":
-            fields.append(menu)
+        plugin, action, label, icon, menu, when, unless, needs, place = (*entry, *defaults[len(entry) - 4 :])
+        if when not in ("hide", "show"):
+            when = ""
+        used = 5 if needs or place else 3 if unless else 2 if when else 1 if menu != "message" else 0
+        fields = [plugin, action, label, icon or "", *(menu, when, unless, needs, place)[:used]]
         lines.append("\t".join(clean(x) for x in fields) + "\n")
     text = "".join(lines)
     path = menu_path()

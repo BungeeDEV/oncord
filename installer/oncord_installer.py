@@ -2,6 +2,7 @@
 """oncord's installer: a small window with Install, Repair and Uninstall. Backend has no window in it, so tests can
 drive it; ONCORD_INSTALLER_SOURCE=<folder> replaces GitHub there."""
 
+import base64
 import hashlib
 import json
 import os
@@ -64,7 +65,7 @@ def use_system_certificates():
 
 
 def use_system_libraries():
-    """The programs it starts aren't to use the libraries that are packed in this one."""
+    """Programs we start must not use the libraries packed in this one."""
     for name in ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"):
         before = os.environ.pop(name + "_ORIG", None)
         if getattr(sys, "frozen", False):
@@ -645,8 +646,6 @@ class Api:
     def _show(self):
         s = self._backend.state()
         logo = HERE / "assets" / "logo.svg"
-        import base64
-
         home = str(Path.home())
         self._js(
             "state",
@@ -762,8 +761,6 @@ def run_webview():
 def run_app():
     """The HTML window, or the plain Tk one when that can't start."""
     try:
-        import webview  # noqa: F401
-
         run_webview()
     except Exception as e:
         print(f"oncord installer: the new window can't start ({e}); using the simple one", file=sys.stderr)

@@ -42,7 +42,7 @@ asking = {}  # track id -> {"done": Event, "why": text or None} while Spotify is
 
 
 def remember_sessions(sessions):
-    """On every device, so no Spotify in them means nothing is playing."""
+    """Sessions cover every device, so no Spotify in them means nothing is playing."""
     if isinstance(sessions, list):
         state["activity"] = next(
             (a for s in sessions if isinstance(s, dict) for a in [spotify_in(s.get("activities"))] if a), None
@@ -87,7 +87,7 @@ def current():
 
 
 def controls():
-    """It has the Spotify token and the calls."""
+    """SpotifyControls, which has the Spotify token and the calls."""
     return sys.modules.get("oncord_plugin_spotify_controls")
 
 
@@ -97,8 +97,8 @@ def ask_spotify(track_id, job):
         if sc is None:
             job["why"] = "oncord's SpotifyControls file is missing, and it's what signs in to Spotify."
             return
-        for attempt in (0, 1):
-            bearer, why = sc.access_token(fresh=attempt == 1)
+        for fresh in (False, True):
+            bearer, why = sc.access_token(fresh=fresh)
             if not bearer:
                 job["why"] = why
                 return
@@ -168,7 +168,7 @@ def link(kind, a):
 
 
 def must_ask(kind, a):
-    """Is it neither in the activity nor looked up before?"""
+    """True if the id is neither in the activity nor looked up before."""
     meta = a.get("metadata") or {}
     tid = a.get("sync_id")
     if kind == "track" or known_id(kind, meta) or meta.get("type") == "episode" or not tid:

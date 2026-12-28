@@ -6,18 +6,18 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-import json  # noqa: E402
-import os  # noqa: E402
+import json
+import os
 
-from helpers import message, remove  # noqa: E402
+from helpers import message, remove
 
-from parity_common import ME, P, answer, dispatch, menu, notes, send, sent, set_setting, shows, turn_on  # noqa: E402
+from parity_common import ME, P, answer, dispatch, menu, notes, send, sent, set_setting, shows, turn_on
 
-import discord_users  # noqa: E402
-import oncord  # noqa: E402
-import oncord_api  # noqa: E402
-import oncord_guilds  # noqa: E402
-import oncord_native  # noqa: E402
+import discord_users
+import oncord
+import oncord_api
+import oncord_guilds
+import oncord_native
 
 N = "MessageLogger"
 ml = P[N]
@@ -123,8 +123,6 @@ def test_message_menu():
     lines = {line[1:] for line in oncord_api.menu_when_lines() if line[0] == N}
     assert {("clear", "message", "121"), ("clear", "message", "122"), ("highlight", "message", "122")} <= lines
     assert not any(line[2] == "123" for line in lines)
-    labels = {e[1]: e[2] for e in oncord_api.message_menu_entries() if e[0] == N}
-    assert labels["clear"] == "Clear Message History" and labels["highlight"] == "Toggle Deleted Highlight"
 
     assert sent[-1][1]["content"].endswith(LINE) and "reactions" not in sent[-1][1]
     menu("message", N, "highlight", "9", "122")

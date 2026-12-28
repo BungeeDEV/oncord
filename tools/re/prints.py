@@ -25,7 +25,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from binary import Binary, fnv1a
 from match import SMALL, Matcher
-from tables import HEX, LISTS, OTHER_FILE, TRIPLE, Porter, closing, other_version, to_bytes
+from port import known_version
+from tables import HEX, LISTS, OTHER_FILE, PAGE_FILE, TRIPLE, Porter, closing, other_version, to_bytes
 
 FILES = {
     "linux": "preload/core/prints_linux.h",
@@ -167,7 +168,7 @@ class Prints:
 
     def around(self, start):
         """[(how many functions on, its start)]: the fewest neighbours that tell this copy from the others."""
-        i, left = self.nth.get(start), None
+        i = self.nth.get(start)
         if i is None:
             return []
         left = [self.nth[c] for c in self.m.candidates(self.img, self.img.function(start)) if c in self.nth]
@@ -325,8 +326,6 @@ class Prints:
 
 
 def newest(root, os_name):
-    from tables import PAGE_FILE
-
     text = (Path(root) / PAGE_FILE[os_name]).read_text(encoding="utf-8")
     text = text[(at := text.index(" BUILDS[]")) : text.index("\n};", at)]
     return max(re.findall(r'\{"(\d+(?:\.\d+)+)"', text), key=lambda v: [int(x) for x in v.split(".")])
@@ -338,8 +337,6 @@ def main():
     p.add_argument("--check", action="store_true")
     p.add_argument("--root", default=HERE.parent.parent, type=Path)
     a = p.parse_args()
-    from port import known_version
-
     img = Binary(a.program)
     version = known_version(a.root, img)
     canary = version is not None and version == other_version(a.root, img.os)

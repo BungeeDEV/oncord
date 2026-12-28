@@ -57,8 +57,6 @@ SENSITIVE = (
     "nsfw_allowed",
     "authenticator_types",
 )
-
-
 NEVER = ("token", "fingerprint")  # whoever has them has your account
 
 

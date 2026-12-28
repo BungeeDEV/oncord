@@ -8,11 +8,11 @@ import time
 from types import SimpleNamespace
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import PATH, FakeApi  # noqa: E402
+from helpers import PATH, FakeApi
 
-from parity_common import ME, answer, dispatch, menu, sent, shows, turn_on  # noqa: E402
+from parity_common import ME, answer, dispatch, menu, sent, shows, turn_on
 
-import discord_users  # noqa: E402
+import discord_users
 import gateway
 import oncord_api
 

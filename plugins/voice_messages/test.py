@@ -302,15 +302,10 @@ def test_only_send():
             p.on_command(bad)
         assert not started
         p.on_command("send 30 77")
-    finally:
-        p.threading.Thread = before
-    assert started == [("30", "77")]
-    before, p.threading.Thread = p.threading.Thread, lambda **k: started.append(k["args"]) or _Idle()
-    try:
         p.on_command("send-file 30 77 5")
     finally:
         p.threading.Thread = before
-    assert started[1:] == [("30", "77", "5")]
+    assert started == [("30", "77"), ("30", "77", "5")]
 
 
 class _Idle:

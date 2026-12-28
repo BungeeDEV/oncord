@@ -26,7 +26,7 @@ keys = re.findall(r'"(\w+)"', src.split("keys[] = {")[1].split("};")[0])
 for k in keys:
     assert re.search(rf'"{k}": \{{\s*"type": "bool"', py), k
 
-work = pathlib.Path(os.environ.get("ONCORD_PHX_DIR", pathlib.Path.home() / "Downloads/oncord-work-unzip/oncord-work"))
+work = pathlib.Path(os.environ.get("ONCORD_PHX_DIR", "/nonexistent"))  # a folder with Phoenix's programs
 bins = {
     "linux": work / "dl-phx-linux/discord-phoenix",
     "windows": work / "dl-phx-win/Discord.exe",
@@ -90,18 +90,14 @@ HARNESS = r"""
 %(defs)s
 %(fns)s
 int main(int argc, char **argv) {
-    const char *what = argv[1];
-    if (!strcmp(what, "rw")) {
-        char out[2048], url[2048] = "";
-        FILE *f = fopen(argv[3], "rb");   /* the URL's bytes, as given: no code page in between */
-        size_t len = f ? fread(url, 1, sizeof url - 1, f) : 0;
-        if (f) fclose(f);
-        size_t n = oia_rewrite(url, len, atoi(argv[2]), out, sizeof out);
-        printf("%%s\n", n ? out : "-");
-        return 0;
-    }
     (void)argc;
-    return 1;
+    char out[2048], url[2048] = "";
+    FILE *f = fopen(argv[2], "rb");
+    size_t len = f ? fread(url, 1, sizeof url - 1, f) : 0;
+    if (f) fclose(f);
+    size_t n = oia_rewrite(url, len, atoi(argv[1]), out, sizeof out);
+    printf("%%s\n", n ? out : "-");
+    return 0;
 }
 """
 code = HARNESS % {
@@ -117,11 +113,11 @@ URL_FILE = pathlib.Path(tempfile.mkdtemp()) / "url"
 def rw(url, apps=31):
     """Through a file: a command line on Windows would turn the Cyrillic "а" below into its code page's "?"."""
     URL_FILE.write_bytes(url.encode())
-    return run(code, "rw", str(apps), URL_FILE).strip()
+    return run(code, str(apps), URL_FILE).strip()
 
 
 URL_FILE.write_bytes(b"x")
-if run(code, "rw", "31", URL_FILE) is None:
+if run(code, "31", URL_FILE) is None:
     print("OpenInApp: table ok; no C compiler, C half skipped")
     sys.exit(0)
 

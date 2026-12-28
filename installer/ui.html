@@ -123,9 +123,9 @@ function start(s) {
   if (here) where[where.length - 1].title = s.path;
   const remove = s.installed || s.injected ? [["Uninstall", askUninstall]] : [];
   if (!here && s.why_not)
-    return screen("Phoenix isn't here yet", [s.why_not],
+    return screen("Phoenix isn't installed", [s.why_not],
       [["Get Discord", () => api("open_url", "https://discord.com/download")], ["Refresh", home], ...remove]);
-  if (!here) return screen("Get Phoenix first", [s.offer, "oncord is installed right after."], [["Get Phoenix", () => getPhoenix("")], ...remove]);
+  if (!here) return screen("Get Phoenix first", [s.offer, "Then oncord gets installed."], [["Get Phoenix", () => getPhoenix("")], ...remove]);
   if (!(s.installed && s.injected))
     return screen("Install oncord", ["Adds plugins and themes to Discord Phoenix. Discord closes while it installs.", ...where],
       [["Install oncord", () => go("install")], ...remove]);
@@ -181,7 +181,7 @@ window.oncord = {
   cancelled() { home(); },
   done(ok, message) {
     if (ok && current === "uninstall") return screen("oncord is removed", [message], [["Done", home]]);
-    if (ok) return screen("You're all set", [message], [["Open Discord", openDiscord], ["Done", home]]);
+    if (ok) return screen("oncord is ready", [message], [["Open Discord", openDiscord], ["Done", home]]);
     const again = current === "get" ? () => getPhoenix("") : () => go(current);
     screen(FAILED[current], [el("p", "bad", message), el("pre", null, logText.trim())],
       [["Try again", again], ["Get help", () => api("open_url", "https://oncord.dev/discord")], ["Back", home]]);

@@ -28,7 +28,7 @@ _change = threading.Lock()  # Phoenix is told once, and not about a list it just
 
 
 def commands():
-    """{id: (plugin, Command)}. A name keeps its id, which Phoenix sorts by use with."""
+    """{id: (plugin, SlashCommand)}. A name keeps its id, which Phoenix sorts by use with."""
     found = {}
     for plugin in plugin_loader.active().with_hook("slash_commands"):
         for c in plugin_loader.call(plugin, "slash_commands") or ():

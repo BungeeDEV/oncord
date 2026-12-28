@@ -15,7 +15,7 @@ import warnings
 
 from helpers import FakeApi, message
 
-from parity_common import *  # noqa: F401,F403
+from parity_common import *  # noqa: F403
 from parity_common import ME, P, answer, dispatch, oncord, send, sent
 
 import account

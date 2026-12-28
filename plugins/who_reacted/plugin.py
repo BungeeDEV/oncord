@@ -134,9 +134,8 @@ def clean(text):
     return re.sub(r"[\t\r\n]+", " ", text or "").strip() or "?"
 
 
-def _cap(d, n=None):
-    n = KEEP if n is None else n
-    while len(d) > n:
+def _cap(d):
+    while len(d) > KEEP:
         d.popitem(last=False)
 
 
@@ -247,6 +246,16 @@ def fetch(job):
     return list(found.values())[:SHOWN], everyone and len(found) <= SHOWN
 
 
+def context_done(mid):
+    """Gives the reactions that waited for it."""
+    with lock:
+        queued.discard(("ctx", mid))
+        for c, m in list(asking.items()):
+            if m == mid:
+                del asking[c]
+        return waiting.pop(mid, set())
+
+
 def context(mid):
     """For a message Phoenix shows from its cache. Its channel: the native side's, else the open one."""
     with lock:
@@ -261,13 +270,7 @@ def context(mid):
             if isinstance(msg, dict) and msg.get("id"):
                 msg.setdefault("channel_id", c)
                 remember(msg)
-    with lock:
-        queued.discard(("ctx", mid))
-        for c, m in list(asking.items()):
-            if m == mid:
-                del asking[c]
-        keys = waiting.pop(mid, set())
-    for m, key in sorted(keys, reverse=True):  # newest first
+    for m, key in sorted(context_done(mid), reverse=True):  # newest first
         want(m, key)
 
 
@@ -402,16 +405,12 @@ def worker():
                 queued.discard((mid, key_of(emoji)))
         except Exception:
             log_failure("a lookup")
+            if job[0] == "c":
+                context_done(job[1])
+                continue
             with lock:
-                if job[0] == "c":
-                    queued.discard(("ctx", job[1]))
-                    for c, m in list(asking.items()):
-                        if m == job[1]:
-                            del asking[c]
-                    waiting.pop(job[1], None)
-                else:
-                    ask_again_after(job[2], job[3], RETRY)
-                    queued.discard((job[2], key_of(job[3])))
+                ask_again_after(job[2], job[3], RETRY)
+                queued.discard((job[2], key_of(job[3])))
 
 
 def read_requests():
@@ -564,8 +563,6 @@ EVENTS = (
     "MESSAGE_REACTION_REMOVE_ALL",
     "MESSAGE_REACTION_REMOVE_EMOJI",
 )
-
-
 READ_ONLY = "disableReadOnlyChannels"
 
 

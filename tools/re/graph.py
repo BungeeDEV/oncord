@@ -122,7 +122,7 @@ class Index:
                 ~here | (self.img.starts[i] == t),
                 np.where(op == 0xFF, ~here & (t % 8 == 0), ~here | (op == 0x8D)),
             )
-            free.append((s.va + lo + k[ok], 4, 0))
+            free.append(s.va + lo + k[ok])
             out.append((s.va + lo + k[ok], t[ok]))
         pos, target = (np.concatenate(x) for x in zip(*out, strict=True))
         order = np.argsort(pos, kind="stable")
@@ -135,12 +135,12 @@ class Index:
         imm = (w[i] & 0x3FFFFFF).astype(np.int64)
         to = s.va + 4 * i + 4 * np.where(imm >> 25, imm - (1 << 26), imm)
         far = self._owner(to) != self._owner(s.va + 4 * i)
-        pos, target, free = [s.va + 4 * i[far]], [to[far]], [(s.va + 4 * i[far], 4, 0)]
+        pos, target, free = [s.va + 4 * i[far]], [to[far]], [s.va + 4 * i[far]]
         i = np.nonzero((w & 0x9F000000) == 0x90000000)[0]
         v = w[i].astype(np.int64)
         imm = (v >> 5 & 0x7FFFF) << 2 | v >> 29 & 3
         page = (s.va + 4 * i & ~0xFFF) + (np.where(imm >> 20, imm - (1 << 21), imm) << 12)
-        free.append((s.va + 4 * i, 4, 0))
+        free.append(s.va + 4 * i)
         left = np.ones(len(i), bool)
         for near in range(1, 9):
             j = np.minimum(i + near, len(w) - 1)
@@ -152,7 +152,7 @@ class Index:
             hit = add | load
             pos.append(s.va + 4 * j[hit])
             target.append(page[hit] + ((x[hit] >> 10 & 0xFFF).astype(np.int64) << scale[hit]))
-            free.append((s.va + 4 * j[hit], 4, 0))
+            free.append(s.va + 4 * j[hit])
             left &= ~hit
         pos, target = np.concatenate(pos), np.concatenate(target)
         ok = self._known(target)
@@ -164,8 +164,8 @@ class Index:
         """One number for each function: its bytes, with addresses taken as 0."""
         s, img = self.text, self.img
         code = np.array(img.u8[s.off : s.off + s.filesz])
-        for pos, size, _ in free:
-            for k in range(size):
+        for pos in free:
+            for k in range(4):
                 at = pos - s.va + k
                 code[at[at < len(code)]] = 0
         rng = np.random.default_rng(1)
@@ -233,7 +233,6 @@ class Graph:
         self._now = {}
         self._pairs = {}
         self._tokens = {}
-        self.hide = None  # for measuring: this old function counts as unknown
 
     def _anchors(self):
         ha, hb = self.a.hash, self.b.hash
@@ -244,7 +243,6 @@ class Graph:
         ok = (ca[x] == 1) & (cb[y] == 1) & (both != 0) & big
         out = np.full(len(ha), -1, np.int64)
         out[ia[x][ok]] = ib[y][ok]
-        self.unique = out >= 0
         # copies of the same code: the ones right beside an anchor, in the same order
         for _ in range(6):
             for way in (1, -1):
@@ -260,7 +258,6 @@ class Graph:
         out[np.isin(out, used[count > 1])] = -1
         for _ in range(3):
             self._drop(out)
-        self.unique &= out >= 0
         return out
 
     def _drop(self, anchor):
@@ -297,12 +294,12 @@ class Graph:
     def token(self, side, addr):
         """What a reference leads to, in a form that can be compared between the builds."""
         key = (side, addr)
-        if key not in self._tokens or self.hide is not None:
+        if key not in self._tokens:
             img = self.old if side == 0 else self.new
             i = img.index(addr)
             if i is not None:
                 if side == 0:
-                    there = int(self.anchor[i]) if i != self.hide else -1
+                    there = int(self.anchor[i])
                     t = ("f", there) if there >= 0 else ("?", None)
                 else:
                     t = ("f", i)
@@ -311,8 +308,6 @@ class Graph:
                 s = img.section_of(addr)
                 holds = any(img.pointer(addr + k - addr % 8) is not None for k in (0, 8, 16))
                 t = ("d", raw) if raw.strip(b"\0") and not holds else ("p", s and s.name)
-            if self.hide is not None:
-                return t
             self._tokens[key] = t
         return self._tokens[key]
 
@@ -320,7 +315,7 @@ class Graph:
         """The references of old function i beside those of new function j: [(old target, new target)] where what
         comes before and after is the same."""
         key = (i, j)
-        if key in self._pairs and self.hide is None:
+        if key in self._pairs:
             return self._pairs[key]
         x, y = self.a.refs(i), self.b.refs(j)
         out = []
@@ -344,8 +339,7 @@ class Graph:
                         near = abs(x[a + k][0] - x[a][0] - y[b + k][0] + y[b][0]) < 64
                         if before and after and near:
                             out.append((x[a + k][1], y[b + k][1]))
-        if self.hide is None:
-            self._pairs[key] = out
+        self._pairs[key] = out
         return out
 
     def votes(self, addr, depth=DEEP, skip=()):
@@ -423,16 +417,13 @@ class Graph:
 
     def function(self, i, depth=DEEP, skip=()):
         """The number of the new function that old function i became, or None."""
-        if self.anchor[i] >= 0 and i != self.hide:
+        if self.anchor[i] >= 0:
             return int(self.anchor[i])
         key = (i, depth)
-        if key not in self._now or self.hide is not None:
+        if key not in self._now:
             self._now[key] = None
             got, _why = self.find(int(self.old.starts[i]), depth, skip)
-            found = None if got is None else self.new.index(got)
-            if self.hide is not None:
-                return found
-            self._now[key] = found
+            self._now[key] = None if got is None else self.new.index(got)
         return self._now[key]
 
     def holder(self, i):

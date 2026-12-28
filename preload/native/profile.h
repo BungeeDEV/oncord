@@ -330,7 +330,6 @@ static void pf_clicked(uint32_t button) {
     pf_command(i, item, NULL, NULL);
 }
 
-#define PF_ANY 0x20   // sizeof(AnyElement); its first word is 0 in a None
 typedef void *(*pf_popout_fn)(void *out, uint8_t *self, void *person, void *window, void **cx);
 typedef void *(*pf_last_fn)(void *out, void *column, void *args);
 static pf_popout_fn pf_orig_popout;

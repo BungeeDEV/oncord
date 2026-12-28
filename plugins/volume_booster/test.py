@@ -7,8 +7,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
-import check_native  # noqa: E402
-from native_c import LOCK, run  # noqa: E402
+import check_native
+from native_c import LOCK, run
 
 p = check_native.native_plugins()["volume_booster"]
 assert p["name"] == "VolumeBooster" and set(p["os"]) == {"linux", "windows", "mac"}

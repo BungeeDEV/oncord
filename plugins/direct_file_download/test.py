@@ -9,16 +9,16 @@ import threading
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
-from helpers import temp_home, temp_xdg, wait_for  # noqa: E402
+from helpers import temp_home, temp_xdg, wait_for
 
 temp_xdg()
 os.environ["USERPROFILE"] = str(temp_home())  # the saved files go there
-import check_native  # noqa: E402
-from native_c import NATIVE, function, run  # noqa: E402
+import check_native
+from native_c import NATIVE, function, run
 
-from parity_common import P, turn_on  # noqa: E402
+from parity_common import P, turn_on
 
-import downloads  # noqa: E402
+import downloads
 
 CDN = "https://cdn.discordapp.com/attachments/1/2/"
 

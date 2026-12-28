@@ -44,7 +44,7 @@ def fix(content, one_line=False, keep=()):
 def fix_message(msg, forwarded=False):
     changed = False
     if isinstance(msg, dict):
-        if isinstance(msg.get("content"), str) and "```" in msg["content"]:
+        if isinstance(msg.get("content"), str) and FENCE in msg["content"]:
             if not forwarded and not theirs(msg):
                 yours[str(msg.get("id"))] = frozenset(msg["content"].split(FENCE)[1::2])
             else:
@@ -64,7 +64,7 @@ def on_request(req):
     if req.method == "POST" and NEW_POST.match(req.oncord_path):
         body = json_body(req)
         message = body.get("message") if isinstance(body, dict) else None
-    if isinstance(message, dict) and isinstance(message.get("content"), str) and "```" in message["content"]:
+    if isinstance(message, dict) and isinstance(message.get("content"), str) and FENCE in message["content"]:
         edited = MESSAGES.match(req.oncord_path)
         new = fix(message["content"], keep=yours.get(edited[1], ()) if edited else ())
         if new != message["content"]:
@@ -84,6 +84,6 @@ EVENTS = ("MESSAGE_CREATE", "MESSAGE_UPDATE")
 
 
 def on_dispatch(event, data):
-    if event in ("MESSAGE_CREATE", "MESSAGE_UPDATE"):
+    if event in EVENTS:
         return fix_message(data)
     return False

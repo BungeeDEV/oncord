@@ -8,7 +8,7 @@ import time
 from types import SimpleNamespace
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import presence  # noqa: E402
+from helpers import presence
 
 from parity_common import P, notes, set_setting, turn_on
 

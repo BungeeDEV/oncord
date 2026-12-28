@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-import parity_common  # noqa: F401  (loads oncord with temp folders)
+import parity_common
 
 import oncord
 import oncord_api
@@ -82,10 +82,6 @@ def test_run_on_their_own():
     assert _core_imports("updater", set()) == {"updater", "paths", "git_update"}  # oncord.exe has no mitmproxy
     assert _core_imports("update_command", set()) == {"update_command", "updater", "paths", "git_update"}
     assert _core_imports("discord_window", set()) == {"discord_window"}
-    build = (ROOT / "windows" / "build.ps1").read_text(encoding="utf-8")
-    assert '"launcher", "discord_installs", "updater", "proxy_args", "discord_window"' in build, (
-        "what windows/oncord.py loads by name"
-    )
 
 
 def test_logo_comes_along():

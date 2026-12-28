@@ -7,7 +7,6 @@
 #define MQR_DEFAULT 5
 #define MQR_MOST 20
 
-// "%MoreQuickReactions<TAB>reactionCount<TAB>number<TAB>5..." in native-state.txt
 static int mqr_count(void) {
     return native_setting_int("MoreQuickReactions", "reactionCount", MQR_DEFAULT, 1, MQR_MOST);
 }

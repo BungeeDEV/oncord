@@ -92,7 +92,7 @@ static void cr_reload(struct cr_table *t) {
     nf_leave();
 }
 
-// 1 if the file isn't the one *seen says (0 at first) any more.
+// 1 if the file changed since the last call. *seen: 0 at first.
 static __attribute__((unused)) int cr_news(struct cr_table *t, uint64_t *seen) {
     if (!t) return 0;
     nf_enter();

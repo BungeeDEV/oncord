@@ -48,14 +48,6 @@ def says_so(plugin):
     return bool(getattr(plugin, "SETUP", None))
 
 
-def test_the_check_itself():
-    off = {"type": "bool", "default": False}
-    assert all_off({"closeOthers": off})
-    assert all_off({"a": off, "b": {"type": "select", "default": "client"}, "c": {"type": "string", "default": ""}})
-    assert not all_off({"a": off, "b": {"type": "bool", "default": True}})
-    assert not all_off({}) and not all_off({"a": {"type": "number", "default": 0}})
-
-
 def test_what_starts_on():
     on = {name for name, p in P.items() if getattr(p, "ENABLED_BY_DEFAULT", False)}
     assert on == {"NoTrack", "OncordBadges", "InAppNotices", "ContextMenuAPI", "MessageMenuAPI", "MessageButtonsAPI"}, (

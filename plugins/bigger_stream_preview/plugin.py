@@ -46,15 +46,11 @@ def on_dispatch(event, data):
         gid = data.get("id") if event == "GUILD_CREATE" else None
         for vs in data.get("voice_states") or []:
             note(vs, gid)
-    elif event == "READY":
+    elif event in ("READY", "READY_SUPPLEMENTAL"):  # Phoenix gets a server's voice states in the second
         for g in data.get("guilds") or []:
             if isinstance(g, dict):
                 for vs in g.get("voice_states") or []:
                     note(vs, g.get("id"))
-    elif event == "READY_SUPPLEMENTAL":  # where Phoenix gets a server's voice states
-        for g in data.get("guilds") or []:
-            for vs in (g.get("voice_states") or []) if isinstance(g, dict) else []:
-                note(vs, g.get("id"))
     return False
 
 

@@ -6,7 +6,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
-from native_c import function, run  # noqa: E402
+from native_c import function, run
 
 src = (ROOT / "plugins" / "no_f1" / "native.c").read_text(encoding="utf-8")
 code = (

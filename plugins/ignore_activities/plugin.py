@@ -13,8 +13,6 @@ CATEGORY = "Privacy"
 
 WHITELIST, BLACKLIST = 0, 1
 CUSTOM_STATUS = 4  # activity type
-
-
 SEEN_MOST = 15
 lock = threading.Lock()
 
@@ -28,7 +26,7 @@ def tidy(name):
 
 
 def by_name():
-    """As older versions saved them too."""
+    """Hidden by name, as switches() and older versions save them."""
     return [tidy(e["name"]) for e in ignored() if not e.get("id")]
 
 

@@ -138,7 +138,7 @@ EVENTS = ("MESSAGE_CREATE", "MESSAGE_UPDATE")
 
 
 def on_dispatch(event, data):
-    if event in ("MESSAGE_CREATE", "MESSAGE_UPDATE") and is_message(data):
+    if event in EVENTS and is_message(data):
         return handle(data)
     return False
 

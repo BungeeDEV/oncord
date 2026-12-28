@@ -5,11 +5,11 @@
 // goes into Home's tile, the first, below the button, and Home's height grows by it.
 
 // RAIL_RENDER  GuildRailView::render(out, &self, window, cx): the one function loading "rail-list".
-//              When Home grows (Phoenix has a reason of its own, a tile dragged over it) it does this:
-// RAIL_HEIGHT    height(index, &item, &folders, n, &open, _, u8, f32 more) -> f32, px at 100 %
-// RAIL_SET       set(&self.sizes, index, &{u64 0, u32 height * 4, u16 0, u8 0})
-// RAIL_STALE     stale(&self, &key): the tile called {2, SharedString} is drawn again
-//              so the hook does the same before the render.
+//              When a tile is dragged over Home, Phoenix makes Home grow with RAIL_HEIGHT, RAIL_SET
+//              and RAIL_STALE. The hook does the same before the render.
+// RAIL_HEIGHT  height(index, &item, &folders, n, &open, _, u8, f32 more) -> f32, px at 100 %
+// RAIL_SET     set(&self.sizes, index, &{u64 0, u32 height * 4, u16 0, u8 0})
+// RAIL_STALE   stale(&self, &key): the tile called {2, SharedString} is drawn again
 // RAIL_ITEM    item(out AnyElement, &self, index, _, _, _, window, cx): draws one tile; the one
 //              function loading "rail-home"
 

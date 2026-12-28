@@ -34,6 +34,12 @@ def uleb(b, p):
             return r, p
 
 
+def rel32(code, at):
+    """The signed 32-bit numbers at these places in the code."""
+    n = sum(code[at + k].astype(np.int64) << (8 * k) for k in range(4))
+    return np.where(n >= 1 << 31, n - (1 << 32), n)
+
+
 class MachO:
     def __init__(self, path=EXE):
         self.path = path
@@ -83,9 +89,6 @@ class MachO:
     def read(self, va, n):
         o = self.off(va)
         return None if o is None else self.m[o : o + n]
-
-    def u64(self, va):
-        return struct.unpack("<Q", self.read(va, 8))[0]
 
     def cstr(self, va, n=80):
         return (self.read(va, n) or b"").split(b"\0")[0]
@@ -156,27 +159,13 @@ class MachO:
             t = np.frombuffer(self.m, dtype=np.uint8, count=size, offset=off)
             if kind == "call":
                 i = np.nonzero(t[:-5] == 0xE8)[0]
-                d = (
-                    t[i + 1].astype(np.int64)
-                    | (t[i + 2].astype(np.int64) << 8)
-                    | (t[i + 3].astype(np.int64) << 16)
-                    | (t[i + 4].astype(np.int64) << 24)
-                )
-                d = np.where(d >= 1 << 31, d - (1 << 32), d)
                 at = i.astype(np.int64) + va
-                to = at + 5 + d
+                to = at + 5 + rel32(t, i + 1)
             else:
                 rex = (t[:-7] == 0x48) | (t[:-7] == 0x4C)
                 i = np.nonzero(rex & ((t[1:-6] == 0x8D) | (t[1:-6] == 0x8B)) & ((t[2:-5] & 0xC7) == 0x05))[0]
-                d = (
-                    t[i + 3].astype(np.int64)
-                    | (t[i + 4].astype(np.int64) << 8)
-                    | (t[i + 5].astype(np.int64) << 16)
-                    | (t[i + 6].astype(np.int64) << 24)
-                )
-                d = np.where(d >= 1 << 31, d - (1 << 32), d)
                 at = i.astype(np.int64) + va
-                to = at + 7 + d
+                to = at + 7 + rel32(t, i + 3)
         keep = to >= self.base
         at, to = at[keep], to[keep]
         o = np.argsort(to, kind="stable")
@@ -193,15 +182,6 @@ class MachO:
         a = np.searchsorted(to, target)
         b = np.searchsorted(to, target, side="right")
         return sorted(int(x) for x in at[a:b])
-
-    def refs_range(self, lo, hi, kind="ref"):
-        attr = "_ix_" + kind
-        if getattr(self, attr, None) is None:
-            setattr(self, attr, self._index(kind))
-        at, to = getattr(self, attr)
-        a = np.searchsorted(to, lo)
-        b = np.searchsorted(to, hi)
-        return [(int(x), int(y)) for x, y in zip(at[a:b], to[a:b], strict=False)]
 
     # disassembly
     def md(self):
@@ -239,16 +219,10 @@ class MachO:
 
     def calls_in(self, start, end=None):
         end = end or self.func_end(start)
-        out = []
-        if self.arm:
-            for a, t in self.dis(start, end):
-                if t.startswith("bl #"):
-                    out.append((a, int(t[4:].split()[0], 16)))
-        else:
-            for a, t in self.dis(start, end):
-                if t.startswith("call 0x"):
-                    out.append((a, int(t[5:].split()[0], 16)))
-        return out
+        call = "bl #" if self.arm else "call "
+        return [
+            (a, int(t.removeprefix(call).split()[0], 16)) for a, t in self.dis(start, end) if t.startswith(call + "0x")
+        ]
 
 
 def main(argv):

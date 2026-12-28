@@ -12,8 +12,7 @@ static void uvs_install(const struct native_build *b) {
         fprintf(stderr, "[oncord] UserVoiceShow: couldn't get into the profile\n");
 }
 
-// Registered twice, as the two parts have a table each: one still works where the other doesn't
-// fit.
+// Two plugins with a table each: one still works where the other doesn't fit.
 NATIVE_PLUGIN(user_voice_show, "UserVoiceShow", UVS_BUILDS, UVS_NFN, UVS_NDATA, uvl_install);
 #undef NATIVE_PLUGINS
 #define NATIVE_PLUGINS (&user_voice_show)

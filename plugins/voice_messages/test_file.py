@@ -324,8 +324,10 @@ def test_choosing():
         time.sleep(0.05)
         return said[count - 1 :]
 
+    def left():
+        return sorted(x.name for x in chat_rows.DIR.glob("voice-file-*"))
+
     p.file_picker, p.open_file, p.say = picker, open_file, lambda *words: said.append(words)
-    left = lambda: sorted(x.name for x in chat_rows.DIR.glob("voice-file-*"))  # noqa: E731
     try:
         p.on_command("pick 1")
         p.on_command("pick 2")

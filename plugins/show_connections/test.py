@@ -5,7 +5,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import METHOD_PATH, FakeApi  # noqa: E402
+from helpers import METHOD_PATH, FakeApi
 
 from parity_common import P, answer, menu, turn_on
 

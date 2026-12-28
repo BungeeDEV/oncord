@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Every text can be read on a theme, by numbers: on its own background, in all of Discord's looks."""
 

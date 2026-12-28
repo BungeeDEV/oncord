@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Starts a run's Mac jobs again that never got a machine (.github/workflows/mac-again.yml): python
-tools/ci/mac_again.py RUN_ID
+"""Starts a run's Mac jobs again that never got a machine (.github/workflows/mac-again.yml).
+
+    python tools/ci/mac_again.py RUN_ID
 
 GitHub gives up on such a job after about 15 minutes, and the whole run then counts as failed.
 """

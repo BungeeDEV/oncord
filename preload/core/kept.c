@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// native-found.bin: where find.c found everything, so only this Phoenix's first start reads some
-// 300 MB. Every function is still compared with its print. In it: which program, the sets (a bit
-// each), each set's addresses, a hash of all that
+// native-found.bin: what find.c found, so only the first start of a new Phoenix reads all its code
+// (some 300 MB). Every function is still compared with its print. The file: the program's id, a bit
+// for each set that was searched, the sets' addresses, a hash of it all.
 
 #define KEPT_WORDS (3 + COUNT(FIND_PRINTS) + COUNT(FIND_THINGS) + COUNT(OTHER_PRINTS) + COUNT(OTHER_THINGS))
 static uint64_t places[KEPT_WORDS];

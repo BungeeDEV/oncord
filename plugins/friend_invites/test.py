@@ -83,7 +83,7 @@ def test_parity_friend_invites():
     assert menu("user", N, "cancel", ME) == "Every friend invite link is cancelled now."
     assert calls[-1] == ("DELETE", "/users/@me/invites", None)
     replies["DELETE"] = (0, None)
-    assert menu("user", N, "cancel", ME) == "Couldn't revoke them (0)."
+    assert menu("user", N, "cancel", ME) == "Couldn't cancel them (0)."
     turn_on()
     print("FriendInvites parity ok")
 

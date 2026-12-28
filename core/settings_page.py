@@ -234,7 +234,7 @@ def plugins_list():
             unfit.append(name)
         if plugin_loader.had_errors(p.NAME):
             failed.append(name)
-    mine = [name + " (error)" * wrong for name, wrong in own_plugins.switched_on()]
+    mine = [f"{name} (error)" if wrong else name for name, wrong in own_plugins.switched_on()]
     text = f"oncord v{updater.shown_version()}, Discord Phoenix {fit.version if fit else 'unknown'}, {_system()}"
     for title, names in (
         ("Off with this Phoenix", unfit),

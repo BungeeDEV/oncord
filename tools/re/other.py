@@ -522,7 +522,7 @@ class Other:
         for fn, usual, call in self.hooked():
             if fn not in self.now or fn not in self.wanted():
                 continue
-            raw, why = self.porter.first(self.was[fn], self.now[fn], usual, call)
+            raw, why = self.porter.first(self.now[fn], usual, call)
             if raw is None or len(raw) > 24:
                 self.unproven[fn] = why or "its first instructions are too long for struct layout"
                 del self.now[fn]

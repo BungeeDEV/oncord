@@ -112,7 +112,7 @@ class Struct:
             self.takes[fn].add(arg)
             self.takes_now[there].add(arg)
 
-    def follow(self, fn, args=None):
+    def follow(self, fn):
         """Looks at one old function and its new self."""
         there = self.now(fn)
         if there is None:
@@ -148,7 +148,7 @@ class Struct:
                 continue
             for arg in [*range(len(a.order)), "out"] if self.old.arm else range(len(a.order)):
                 r = a.reg(arg)
-                if a.whole(state.get(r), k) and b.whole(now[j][1].get(r), j) and self.became(to) == now[j][0]:
+                if a.whole(state.get(r)) and b.whole(now[j][1].get(r)) and self.became(to) == now[j][0]:
                     self.take(to, arg)
 
     def out(self):
@@ -243,7 +243,7 @@ class Struct:
         return (there, said) if len(places) >= PROOFS + (functions == 1) else (None, f"only {said}")
 
 
-def handed_on(matcher, offset, fns, width="dword"):
+def handed_on(matcher, offset, fns):
     """The new offset of a value that is read from a struct just to hand it, as the second argument, to one of these
     functions: {new offset: functions that say so}. The struct is told by what its value is for."""
     g, old, new = matcher.graph, matcher.old, matcher.new
@@ -254,24 +254,24 @@ def handed_on(matcher, offset, fns, width="dword"):
         if old.ends[u] - a > LARGEST or (j := g.function(u)) is None:
             continue
         x, y = Track(old, old.function(a)), Track(new, new.function(int(new.starts[j])))
-        reads = [k for k, i in enumerate(x.fn.ins) if reads_second(x, k, width) == offset and called_next(x, k) in fns]
+        reads = [k for k, i in enumerate(x.fn.ins) if reads_second(x, k) == offset and called_next(x, k) in fns]
         if reads:
             pairs = lined_up(x, y)
             for k in reads:
                 j = pairs.get(k)
-                if j is not None and called_next(y, j) in now and (there := reads_second(y, j, width)) is not None:
+                if j is not None and called_next(y, j) in now and (there := reads_second(y, j)) is not None:
                     out[there].add(a)
     return out
 
 
-def reads_second(t, k, width="dword"):
-    """The offset that instruction k reads the second argument from, if it does that."""
+def reads_second(t, k):
+    """The offset that instruction k reads the second argument from, if it does that and reads 4 bytes."""
     i, r = t.fn.ins[k], t.reg(1)
     m = PLACE.search(i.ops)
     first = i.ops.split(",")[0]
     if i.name not in ("mov", "ldr") or not m or "[" in first or full(first) != r or full(m[1]) == t.sp:
         return None
-    if (width == "dword") != (first != full(first)):
+    if first == full(first):
         return None
     return number(m[3]) if m[3] else 0
 

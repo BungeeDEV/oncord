@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
 import check_native
-from helpers import remove  # noqa: E402
+from helpers import remove
 from native_c import KEEP, LOCK, run
 
 from parity_common import P, dispatch, menu, notes, send, turn_on

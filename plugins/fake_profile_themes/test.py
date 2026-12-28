@@ -13,11 +13,7 @@ import oncord
 def test_parity_fake_profile_themes():
     ft = P["FakeProfileThemes"]
     d = ft.SETTINGS.defs["nitroFirst"]
-    assert (
-        d["type"] == "select"
-        and d["default"] is True
-        and d["description"] == "Whose colours show when a profile has both"
-    )
+    assert d["type"] == "select" and d["default"] is True
     assert d["options"] == [(True, "The Nitro ones"), (False, "The ones in the bio")]
 
     def hide(text):

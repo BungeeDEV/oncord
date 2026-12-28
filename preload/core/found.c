@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A Phoenix without tables, right after a Discord update: takes FIND_BASE's with the addresses that
-// find.c finds. Every byte that is written, the hooks' START and the struct offsets stay those of
-// the tables.
+// A Phoenix without tables, right after a Discord update: takes FIND_BASE's tables with the
+// addresses that find.c finds. Every byte that is written, the hooks' START and the struct offsets
+// stay those of the tables.
 
 static struct build found_build;
 static int found_in_use;
@@ -58,7 +58,7 @@ static void read_ahead(const void *p, size_t n) {
 #define FIND_MS 8000      // the longest the search may hold up Discord's start; find_later() goes on
 #define MOST 80            // %: with fewer places Phoenix's structs can't be trusted to be the same
 #define SOME 25            // with fewer it's another program altogether
-#define TRIES 3           // starts in a row that ended early, until the found places aren't used any more
+#define TRIES 3           // starts in a row that ended early before the found places are given up
 #define SURVIVED_S 15
 
 static const char *table_version(void) { return found_in_use ? set->base : B->version; }
@@ -166,7 +166,7 @@ static int may_miss(int i) {
     return 0;
 }
 
-// Their list may have become shorter, so each is read with care.
+// The list of token names may be shorter in this Phoenix, so mem_read() reads each.
 static int tokens_fit(const struct build *b) {
     uint64_t h = 0xcbf29ce484222325ull;
     for (uint32_t i = 0; i < b->ntokens; i++) {

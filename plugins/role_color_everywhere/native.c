@@ -86,8 +86,8 @@ static int rce_style(uint64_t user, uint8_t *style) {
 
 typedef uint8_t *(*rce_session_fn)(uint32_t low, uint32_t high, void *app);
 
-// Or NULL. It belongs to a view: one of those being drawn, else the last that had it. (Phoenix
-// looks a view up by its id, so one that is gone has none.)
+// The session, or NULL. Phoenix finds it by a view's id: the last view that had it is tried first, then those being
+// drawn. A view that is gone has none.
 #define RCE_VIEWS_AT 0x2e30   // in the window: the views being drawn, a Vec (capacity, pointer, length)
 static struct {
     void *app;
@@ -157,7 +157,7 @@ static void *rce_heading(MN_PARAMS) {
     return r;
 }
 
-// The row says whose name it draws, and the next name text takes the colour.
+// Who reacted and who voted: the row says whose name it draws, and the next name text takes the colour.
 
 THREAD_VAR(uint32_t, rce_name_rgba)
 typedef void *(*rce_row_fn)(void *out, const uint64_t *state, size_t index);
@@ -232,7 +232,7 @@ void oncord_rce_reactor_stub(void);
 #define RCE_REACTOR_DETOUR ((void *)rce_reactor)
 #endif
 
-// Its bold pieces are names, and Python says whose.
+// The typing line: its bold pieces are names, and plugin.py says whose.
 
 typedef void *(*rce_line_fn)(void *pieces, size_t count, void *theme, uintptr_t d);
 typedef void *(*rce_piece_fn)(void *out, void *text, const void *style);

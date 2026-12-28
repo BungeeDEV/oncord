@@ -2,38 +2,21 @@
 """NoServerEmojis: nse_filter from native.c, compiled and run on fake matches."""
 
 import pathlib
-import re
-import shutil
-import subprocess
 import sys
-import tempfile
 
-NATIVE = pathlib.Path(__file__).resolve().parents[2] / "preload" / "native"
-src = (NATIVE.parent.parent / "plugins" / "no_server_emojis" / "native.c").read_text(encoding="utf-8")
-addr = (NATIVE.parent.parent / "plugins" / "no_server_emojis" / "native.addr.h").read_text(encoding="utf-8")
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests"))
+from native_c import defines, function, run, struct
 
+from parity_common import P, dispatch, send, set_setting, turn_on
 
-def function(text, name):
-    m = re.search(r"^static [^\n;]*\b" + re.escape(name) + r"\(", text, re.M)
-    assert m, name
-    i = text.index("{", m.end())
-    depth = 0
-    for j in range(i, len(text)):
-        depth += {"{": 1, "}": -1}.get(text[j], 0)
-        if depth == 0:
-            return text[m.start() : j + 1]
-    raise AssertionError(name)
-
-
-stride = re.search(r"#define NSE_STRIDE (0x[0-9a-f]+)", addr).group(1)
-server = re.search(r"#define NSE_SERVER (0x[0-9a-f]+)", addr).group(1)
-struct = re.search(r"^struct nse_iter \{[^}]*\};", src, re.M).group(0)
+src = (ROOT / "plugins" / "no_server_emojis" / "native.c").read_text(encoding="utf-8")
+addr = (ROOT / "plugins" / "no_server_emojis" / "native.addr.h").read_text(encoding="utf-8")
 HARNESS = r"""
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#define NSE_STRIDE %(stride)s
-#define NSE_SERVER %(server)s
+%(defines)s
 %(struct)s
 %(filter)s
 static uint8_t buf[8 * NSE_STRIDE];
@@ -79,9 +62,6 @@ bad: gone 0 end 5
 null: gone 0
 """
 
-sys.path.insert(0, str(NATIVE.parent.parent / "tests"))
-from parity_common import P, dispatch, send, set_setting, turn_on
-
 plugin = P["NoServerEmojis"]
 turn_on("NoServerEmojis")
 dispatch("GUILD_CREATE", {"id": "5", "name": "Home", "channels": [{"id": "51", "type": 0, "name": "a"}], "roles": []})
@@ -92,23 +72,14 @@ assert plugin.FILE.options == {"server": "Home"} and "@server\tHome\n" in plugin
 send("POST", "/api/v9/channels/77/typing")
 assert plugin.FILE.options == {"server": ""}
 
-cc = next((c for c in ("cc", "gcc", "clang") if shutil.which(c)), None)
-if not cc:
-    print("NoServerEmojis filter: no C compiler here, skipped")
-    sys.exit(0)
-with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
-    c, exe = pathlib.Path(d) / "nse.c", pathlib.Path(d) / "nse"
-    c.write_text(
-        HARNESS
-        % {
-            "stride": stride,
-            "server": server,
-            "struct": struct,
-            "filter": function(src, "nse_is_from") + function(src, "nse_filter"),
-        }
-    )
-    r = subprocess.run([cc, "-std=gnu11", "-Wall", "-Werror", "-o", str(exe), str(c)], capture_output=True, text=True)
-    assert r.returncode == 0, r.stderr
-    got = subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout
-assert got == EXPECTED, "\n" + got
-print("NoServerEmojis filter ok")
+out = run(
+    HARNESS
+    % {
+        "defines": defines(addr, "NSE_STRIDE", "NSE_SERVER"),
+        "struct": struct(src, "nse_iter"),
+        "filter": function(src, "nse_is_from") + function(src, "nse_filter"),
+    }
+)
+if out is not None:
+    assert out == EXPECTED, "\n" + out
+    print("NoServerEmojis filter ok")

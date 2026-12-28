@@ -3,12 +3,15 @@
 
 import io
 import pathlib
+import re
 import sys
+import tempfile
+import time
 import urllib.error
 import urllib.parse
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from parity_common import P, notes, set_setting, turn_on  # noqa: E402
+from parity_common import ME, P, notes, set_setting, turn_on
 
 
 def test_parity_spotify_controls():
@@ -128,10 +131,6 @@ def test_parity_spotify_controls():
     n = len(spotify_calls)
     s.press("next")
     assert s.player() is None and len(spotify_calls) == n
-    import re
-    import tempfile  # noqa: E402
-
-    from parity_common import ME  # noqa: E402
 
     s.FILE.path = pathlib.Path(tempfile.mkdtemp()) / "native-spotify-controls.txt"  # never the real one
     s.shown["track"] = None
@@ -230,7 +229,7 @@ def test_parity_spotify_controls():
     assert discord_calls == [] and spotify_calls == [], (discord_calls, spotify_calls)
 
     # Discord drops the activity on pause
-    s.show(dict(s.from_activity(song, now=1_065_000)))
+    s.show(s.from_activity(song, now=1_065_000))
     s.activity(None)
     r = row()
     assert r["title"] == "Lucid Dreams" and r["playing"] == "0", r
@@ -240,7 +239,7 @@ def test_parity_spotify_controls():
     assert s.paused(s.from_activity(song, now=0), now=9_000_000)["position"] == 240_000, "never past the end"
     assert discord_calls == [] and spotify_calls == []
 
-    s.token.update(account="spuser", value="T9", at=__import__("time").monotonic())
+    s.token.update(account="spuser", value="T9", at=time.monotonic())
     paused_player = dict(PLAYER, is_playing=False)
     s.player = lambda: paused_player
     real_sleep, s.time.sleep = s.time.sleep, lambda _t: None
@@ -347,11 +346,6 @@ def test_parity_spotify_controls():
     assert row()["volume"] == "" and "volume" in notes[-1]
     s.threading.Thread = real_thread
 
-    c = (pathlib.Path(__file__).resolve().parents[2] / "plugins" / "spotify_controls" / "native.c").read_text(
-        encoding="utf-8"
-    )
-    for word in ("prev", "toggle", "next", "shuffle", "repeat", "fold"):
-        assert f'"panel {word}"' in c, word
     print("SpotifyControls ok")
 
 

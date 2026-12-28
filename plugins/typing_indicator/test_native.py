@@ -10,10 +10,10 @@ import time
 
 os.environ["XDG_CONFIG_HOME"] = tempfile.mkdtemp()
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-import check_native  # noqa: E402
-from native_c import NATIVE, defines, function, run  # noqa: E402
+import check_native
+from native_c import NATIVE, defines, function, run
 
-from parity_common import ME, P, dispatch, set_setting, turn_on  # noqa: E402
+from parity_common import ME, P, dispatch, set_setting, turn_on
 
 p = check_native.native_plugins()["typing_indicator"]
 assert p["name"] == "TypingIndicator" and set(p["os"]) == {"linux", "windows", "mac"}, p["os"]

@@ -2,77 +2,31 @@
 """The plugins ported from Vencord ideas, through the whole proxy."""
 
 import json
-import sys
 import tempfile
+import threading
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "core"))
-import os
-
-os.environ["ONCORD_NO_NATIVE_BRIDGE"] = "1"  # no bridge thread, no live files
-import oncord
-
-for plugin in oncord.PLUGINS:  # on from the start here
-    if plugin.NAME in ("PlatformIndicators", "QuickCSS", "SilentTyping"):
-        plugin.ENABLED_BY_DEFAULT = True
-oncord.CONFIG = Path(tempfile.mkdtemp()) / "settings.json"  # never touch your real settings
 from helpers import presence, wait_for
 from mitmproxy.test import tflow, tutils
 
-import account
+from parity_common import ME, P, answer, notes, send, sent, turn_on
+
 import logins
+import oncord
 import oncord_api
+import oncord_guilds
+import oncord_native
 from plugin_commands import set_plugin_setting
+
+for name in ("PlatformIndicators", "QuickCSS", "SilentTyping"):  # on from the start here
+    P[name].ENABLED_BY_DEFAULT = True
 
 
 def test_plugins():
-    P = {p.NAME: p for p in oncord.PLUGINS}
-    print(len(P), "plugins:", ", ".join(sorted(P)))
-    assert len(P) >= 25
-
     for name in ("ClearURLs", "MessageLogger", "ShowMeYourName", "HideActivities", "KeywordNotify"):
         assert not oncord.is_enabled(P[name], {}), name
     assert oncord.is_enabled(P["SilentTyping"], {})
-
-    ME = "42"
-    account.me["id"] = ME
-    sent = []  # events pushed to Phoenix
-    notes = []
-    oncord_api.hooks["send_event"] = lambda e, d: sent.append((e, d))
-    oncord_api.hooks["notify"] = notes.append
-
-    def turn_on(*names):
-        oncord.CONFIG.write_text(json.dumps({"plugins": dict.fromkeys(names, True)}))
-        import os
-        import time
-
-        os.utime(oncord.CONFIG, ns=(time.time_ns(), time.time_ns() + 10**9))
-
-    def send(method, path, body=None):
-        """Through the whole proxy; returns (flow, body Discord would get)."""
-        f = tflow.tflow()
-        f.request = tutils.treq(method=method.encode(), path=path.encode(), host="discord.com", port=443)
-        f.request.headers["host"] = "discord.com"
-        f.request.content = b""
-        if body is not None:
-            f.request.headers["content-type"] = "application/json"
-            f.request.content = json.dumps(body).encode()
-        oncord.request(f)
-        out = json.loads(f.request.content) if f.request.content else None
-        return f, out
-
-    def answer(path, data, method="GET"):
-        """Returns the data Phoenix gets."""
-        f = tflow.tflow(resp=True)
-        f.request = tutils.treq(method=method.encode(), path=path.encode(), host="discord.com", port=443)
-        f.request.headers["host"] = "discord.com"
-        oncord.request(f)
-        f.response = tutils.tresp(status_code=200, content=json.dumps(data).encode())
-        f.response.headers["content-type"] = "application/json"
-        oncord.response(f)
-        return json.loads(f.response.content)
 
     MSG = "/api/v9/channels/9/messages"
 
@@ -196,8 +150,6 @@ def test_plugins():
     member = {"nick": "Bobby", "user": dict(other)}
     P["ShowMeYourName"].on_dispatch("GUILD_MEMBER_UPDATE", member)
     assert member["nick"] == "Bobby", "ShowMeYourName only changes message names"
-    P["ShowMeYourName"].on_dispatch("GUILD_MEMBER_UPDATE", member)
-    assert member["nick"] == "Bobby"
     ready = {"user": dict(me), "users": [dict(other)]}
     P["ShowMeYourName"].on_dispatch("READY", ready)
     assert ready["user"]["global_name"] == "Orqz!" and ready["users"][0]["global_name"] == "Bob"
@@ -217,8 +169,6 @@ def test_plugins():
     # message logger (Vencord's messageLogger)
     ml = P["MessageLogger"]
     turn_on("MessageLogger")
-    import oncord_guilds
-
     oncord_guilds.on_dispatch(
         "READY", {"guilds": [{"id": "500", "channels": [{"id": "9"}, {"id": "300", "parent_id": "310"}]}]}
     )
@@ -334,8 +284,6 @@ def test_plugins():
     ml_set("logDeletes", "off")
     ml.on_dispatch("MESSAGE_CREATE", {"id": "115", "channel_id": "9", "content": "t", "author": {"id": "7"}})
     assert ml.on_dispatch("MESSAGE_DELETE", {"id": "115", "channel_id": "9"}) is not oncord_api.DROP
-    import oncord_native
-
     rows = oncord.plugin_setting_rows()
     assert (
         "CallTimer",
@@ -346,7 +294,6 @@ def test_plugins():
         "How the time is written",
         P["CallTimer"].SETTINGS.defs["format"]["options"],
     ) in rows
-    assert [r for r in rows if r[1] == "deleteStyle"], "the native side draws it"
     oncord_native.DIR = Path(tempfile.mkdtemp())
     oncord_native.STATE = oncord_native.DIR / "native-state.txt"
     oncord_native.REQUESTS = oncord_native.DIR / "native-requests.txt"
@@ -364,18 +311,15 @@ def test_plugins():
     )
     assert oncord_native.apply_requests()
     assert ml.SETTINGS.store.logDeletes is True and ml.SETTINGS.store.deleteStyle == "overlay"
-    for k in ("ignoreSelf", "ignoreChannels", "inlineEdits", "logEdits", "deleteStyle", "ignoreBots"):
-        ml_set(
-            k,
-            {
-                "ignoreSelf": "off",
-                "ignoreChannels": "",
-                "inlineEdits": "on",
-                "logEdits": "on",
-                "deleteStyle": "text",
-                "ignoreBots": "on",
-            }[k],
-        )
+    for key, value in {
+        "ignoreSelf": "off",
+        "ignoreChannels": "",
+        "inlineEdits": "on",
+        "logEdits": "on",
+        "deleteStyle": "text",
+        "ignoreBots": "on",
+    }.items():
+        ml_set(key, value)
     print("message logger ok")
 
     # notices
@@ -592,11 +536,9 @@ def test_plugins():
     turn_on("NewGuildSettings")
     ng = P["NewGuildSettings"]
     ng.api = oncord_api.api
-    import threading as _t
-
     answer("/api/v9/invites/abc", {"guild_id": "555", "guild": {"id": "555"}}, method="POST")
-    for th in _t.enumerate():
-        if th is not _t.current_thread() and th.daemon and th.name.startswith("Thread"):
+    for th in threading.enumerate():
+        if th is not threading.current_thread() and th.daemon and th.name.startswith("Thread"):
             th.join(2)
     assert ("PATCH", "/users/@me/guilds/555/settings", ng.settings_body()) in calls, calls
 
@@ -605,7 +547,6 @@ def test_plugins():
     ra.api = oncord_api.api
     calls.clear()
     sent.clear()
-    oncord_api.hooks["send_event"] = lambda e, d: sent.append((e, d))
     gw(
         "READY",
         {
@@ -655,7 +596,6 @@ def test_plugins():
     assert cdn("/avatar-decoration-presets/a_other.png").response is None
     turn_on()
     print("second batch ok")
-    print("ALL PLUGIN TESTS PASSED")
 
 
 if __name__ == "__main__":

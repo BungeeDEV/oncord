@@ -8,9 +8,9 @@ import tempfile
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import remove  # noqa: E402
+from helpers import remove
 
-from parity_common import P, turn_on  # noqa: E402
+from parity_common import P, turn_on
 
 
 def test_parity_quick_css():

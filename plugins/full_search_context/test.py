@@ -4,14 +4,12 @@ result menu."""
 
 import os
 import pathlib
-import re
 import struct
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
 import check_native
-from native_c import NATIVE
 
 p = check_native.native_plugins()["full_search_context"]
 mm = check_native.native_plugins()["message_menu_api"]
@@ -25,10 +23,7 @@ for osname, tables in p["os"].items():
         assert t["fn"]["FSC_" + k] == m["MM_" + k], (osname, k)
     assert t["fn"]["FSC_BUILD"][0] != m["MM_BUILD"][0]
 
-src = (NATIVE.parent.parent / "plugins" / "full_search_context" / "native.c").read_text(encoding="utf-8")
-off = {k: int(v, 16) for k, v in re.findall(r"#define FSC_IN_(CHANNEL|MESSAGE) (0x[0-9a-f]+)", src)}
-
-work = pathlib.Path(os.environ.get("ONCORD_PHX_DIR", pathlib.Path.home() / "Downloads/oncord-work-unzip/oncord-work"))
+work = pathlib.Path(os.environ.get("ONCORD_PHX_DIR", "/nonexistent"))  # a folder with Phoenix's programs
 bins = {
     "linux": work / "dl-phx-linux/discord-phoenix",
     "windows": work / "dl-phx-win/Discord.exe",

@@ -51,7 +51,7 @@ from discord_data import (  # noqa: F401
     top_messages,
 )
 from discord_users import fetch_profile, find_member, find_user, known_user, without_style  # noqa: F401
-from host import api_hooks as hooks  # noqa: F401
+from host import api_hooks as hooks
 from logins import (  # noqa: F401
     connected_accounts,
     connection_data,

@@ -23,7 +23,6 @@ only_ours()  # it starts a program called like Phoenix
 PRE = ROOT / "preload"
 FIT = (PRE / "core" / "fit.c").read_text(encoding="utf-8")
 STATE = (PRE / "core" / "state.c").read_text(encoding="utf-8")
-IMAGE = (PRE / "core" / "image.c").read_text(encoding="utf-8")
 PAGE = (PRE / "ui" / "page.c").read_text(encoding="utf-8")
 SIDEBAR = (PRE / "ui" / "sidebar.c").read_text(encoding="utf-8")
 SVG = (PRE / "ui" / "svg.c").read_text(encoding="utf-8")

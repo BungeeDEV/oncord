@@ -67,9 +67,9 @@ class Track:
     a number, ("load", number of the instruction, offset from the stack) what a stack slot held."""
 
     def __init__(self, img, fn, args=(), calls=None, size=0x1000, names=False):
-        """args: the arguments (0 first, "out" for where the result goes, "back": the result is one) that point to the struct. calls: {function:
-        such arguments of it}. size: the struct's, or more. names: give a value from elsewhere a name ("from", which),
-        so a call that takes the struct tells what it was before too."""
+        """args: the arguments (0 first, "out" for where the result goes, "back": the result is one) that point to the
+        struct. calls: {function: such arguments of it}. size: the struct's, or more. names: give a value from elsewhere
+        a name ("from", which), so a call that takes the struct tells what it was before too."""
         self.img, self.fn, self.size, self.calls = img, fn, size, calls or {}
         self.order = ARM_ARGS if img.arm else X86_ARGS[img.os]
         self.kept = ARM_KEPT if img.arm else X86_KEPT | ({"rsi", "rdi"} if img.os == "windows" else set())
@@ -305,9 +305,9 @@ class Track:
                 if not n or n[0] != "num" or not 0x20 <= n[1] <= self.size:
                     continue
                 # a copy from or to it: of the whole struct, or of its first part
-                if a and b and a[0] == "stack" and (b == ("struct", 0) or self.here(b, k)):
+                if a and b and a[0] == "stack" and (b == ("struct", 0) or self.here(b)):
                     self.add(k, a[1])
-                if a and b and b[0] == "stack" and (a == ("struct", 0) or self.here(a, k)):
+                if a and b and b[0] == "stack" and (a == ("struct", 0) or self.here(a)):
                     self.add(k, b[1])
             if len(self.slots) == known:
                 break
@@ -322,11 +322,11 @@ class Track:
             if near:
                 self.uses[k] = a[1] - min(near, key=lambda x: (a[1] - x[1], x[0]))[1]
 
-    def whole(self, value, k):
+    def whole(self, value):
         """Is this the address of the struct?"""
-        return value == ("struct", 0) or value in self.known or bool(value) and self.here(value, k)
+        return value == ("struct", 0) or value in self.known or bool(value) and self.here(value)
 
-    def here(self, value, k):
+    def here(self, value):
         return value[0] == "stack" and any(s == value[1] for _, s in self.slots)
 
     def add(self, k, slot):

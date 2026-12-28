@@ -276,6 +276,7 @@ if __name__ == "__main__":
     test_discord_canary()
     test_not_shown_is_not_told()
     test_unknown_phoenix()
+    test_again()
     test_rows_missing()
     test_themes()
     test_switches_on_connections()

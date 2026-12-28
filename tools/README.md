@@ -8,7 +8,9 @@ Scripts for working on oncord. Releases don't have them. Run the Python ones wit
   plugin texts on the website. `--check` only looks
 - `originality.py`: looks for near-copies of other clients ([originality.md](../docs/originality.md))
 - `re/`: finding functions in Phoenix. `phx.py` (Linux), `macho.py` (macOS), `native_fn.py` (rows for a plugin's
-  `native.addr.h`), `port.py` (moves all tables to a new build), `debug_fields.py` (struct offsets). They need capstone and numpy
+  `native.addr.h`), `port.py` (moves all tables to a new build), `prints.py` (run it after every change to the tables),
+  `other.py` and `plugins.py` (builds with other structs, like Canary), `debug_fields.py` (struct offsets). They need
+  capstone and numpy
 - `phoenix-test/`: a second, hidden Phoenix with oncord, on copies of your data
 - `dev/same_code.sh`: is the compiled native code still the same as before? For changes that should only touch comments or names
 - `make-images.py`: draws the icons and badges from `assets/logo.svg`

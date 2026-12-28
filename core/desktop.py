@@ -15,7 +15,7 @@ from host import log_line
 def open_path(target):
     target = str(target)
     if os.name == "nt":
-        os.startfile(target)  # noqa: S606
+        os.startfile(target)
     else:
         subprocess.Popen(
             ["open" if sys.platform == "darwin" else "xdg-open", target],
@@ -25,6 +25,11 @@ def open_path(target):
         )
 
 
+def _start_quietly(cmd, **more):
+    quiet = subprocess.DEVNULL
+    subprocess.Popen(cmd, stdin=quiet, stdout=quiet, stderr=quiet, **more)
+
+
 def edit_text(path):
     path = str(path)
     if os.name != "nt":
@@ -32,7 +37,7 @@ def edit_text(path):
         subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         return
     try:
-        os.startfile(path, "edit")  # noqa: S606  (plain opening may show a .css in a browser)
+        os.startfile(path, "edit")
     except OSError:
         subprocess.Popen(["notepad.exe", path])
 
@@ -89,7 +94,7 @@ def desktop_notify(text, title="oncord", action=None):
                 os.environ.get("SystemRoot", r"C:\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe"
             )
             env = dict(os.environ, ONCORD_TOAST_TITLE=title, ONCORD_TOAST_TEXT=plain)
-            subprocess.Popen(
+            _start_quietly(
                 [
                     ps,
                     "-NoProfile",
@@ -102,21 +107,13 @@ def desktop_notify(text, title="oncord", action=None):
                     _TOAST_PS,
                 ],
                 env=env,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
                 creationflags=subprocess.CREATE_NO_WINDOW,
             )
         elif shutil.which("notify-send"):
-            subprocess.Popen(
-                ["notify-send", "-a", "oncord", title, plain],
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
+            _start_quietly(["notify-send", "-a", "oncord", title, plain])
         elif shutil.which("osascript"):
             # passed as arguments, never put into the script
-            subprocess.Popen(
+            _start_quietly(
                 [
                     "osascript",
                     "-e",
@@ -127,10 +124,7 @@ def desktop_notify(text, title="oncord", action=None):
                     "end run",
                     plain,
                     title,
-                ],
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+                ]
             )
         else:
             return False
@@ -173,12 +167,7 @@ def _notify_send_action(title, plain, action):
             return
     except OSError:
         pass
-    subprocess.Popen(
-        ["notify-send", "-a", "oncord", title, plain],
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    _start_quietly(["notify-send", "-a", "oncord", title, plain])
 
 
 def copy_text(text):

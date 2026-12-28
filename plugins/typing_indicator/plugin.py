@@ -76,11 +76,11 @@ _rows_lock = threading.Lock()
 
 
 def marked(now):
-    """{channel id: how many are typing}, the filters applied."""
+    """{channel id: who is typing}, the filters applied."""
     out = {}
     for (cid, uid), (until, gid) in list(typing.items()):
         if until > now and shown(cid, uid, gid):
-            out[cid] = out.get(cid, 0) + 1
+            out.setdefault(cid, []).append(uid)
     return out
 
 
@@ -88,10 +88,9 @@ def rows_of(now):
     """{channel id: how many (0: no dots) and the addresses}."""
     mode = SETTINGS.store.indicatorMode
     out = {}
-    for cid, n in marked(now).items():
-        who = [u for (c, u), (until, gid) in list(typing.items()) if c == cid and until > now and shown(cid, u, gid)]
+    for cid, who in marked(now).items():
         urls = [pictures[u] for u in who if u in pictures] if mode != "dots" else []
-        out[cid] = " ".join([str(0 if mode == "avatars" and urls else n), *urls[:FACES]])
+        out[cid] = " ".join([str(0 if mode == "avatars" and urls else len(who)), *urls[:FACES]])
     return out
 
 

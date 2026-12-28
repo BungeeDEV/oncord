@@ -27,7 +27,7 @@ from other import Other, fit
 from proofs import COLOUR, ICON_SIZES, TOKEN, At, Beside, Proofs, Room
 from reach import Code, value
 from structs import Struct
-from tables import ROW, Porter, Table, closing
+from tables import ROW, Edit, Porter, Table, closing
 
 # struct: (its size or more, [(function that takes one, its argument)]), the arguments as in structs.py
 STRUCTS = {
@@ -215,9 +215,8 @@ class Plugins(Proofs):
         lines = self.p.text[t.path][t.start : t.end]
         for name in lost & optional:
             for m in reversed(list(re.finditer(rf"\n[ \t]*\[{name}\][^\n]*", lines))):
-                a = t.start + m.start() - t.start
-                t.edits = [e for e in t.edits if not a <= e.start < m.end()]
-                t.edits.append(type(t.edits[0])(a, m.end(), ""))
+                t.edits = [e for e in t.edits if not m.start() <= e.start < m.end()]
+                t.edits.append(Edit(m.start(), m.end(), ""))
         self.left_out = sorted(lost & optional)
         t.items = [i for i in t.items if i.name.removeprefix("START of ") not in lost & optional]
         why = {i.name: i.place.why for i in t.items}

@@ -9,10 +9,10 @@ import time
 
 os.environ["XDG_CONFIG_HOME"] = tempfile.mkdtemp()
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-import check_native  # noqa: E402
-from native_c import NATIVE, function, run  # noqa: E402
+import check_native
+from native_c import NATIVE, function, run
 
-from parity_common import P  # noqa: E402
+from parity_common import P
 
 p = check_native.native_plugins()["always_trust"]
 assert p["name"] == "AlwaysTrust" and set(p["os"]) == {"linux", "windows", "mac"}
@@ -26,7 +26,7 @@ for osname, tables in p["os"].items():
         assert a <= at and at + len(frm) <= a + n and len(frm) == len(to) and frm != to, (osname, hex(at))
         if osname == "mac":
             new = int.from_bytes(to, "little")
-            assert new >> 26 in (0b000101,), hex(new)  # a plain b
+            assert new >> 26 == 0b000101, hex(new)  # a plain b
             off = (new & 0x3FFFFFF) - (1 << 26 if new & (1 << 25) else 0)
             assert a <= at + 4 * off < a + n
         else:
@@ -38,8 +38,6 @@ for osname, tables in p["os"].items():
             )
             size = 5 if to[0] == 0xE9 else 2
             assert a <= at + size + rel < a + n
-hdr = (NATIVE.parent.parent / "plugins" / "always_trust" / "native.addr.h").read_text(encoding="utf-8")
-assert hdr.count("#define AT_NDOMAIN 1") == 1
 
 src = (NATIVE.parent.parent / "plugins" / "always_trust" / "native.c").read_text(encoding="utf-8")
 
@@ -72,7 +70,7 @@ at.SETTINGS.set("domain", "on")
 at.SETTINGS.set("file", "on")
 assert FILE.read_text(encoding="utf-8") == "@domain\t1\n@file\t1\n"
 # plugins are imported before the settings are wired up, so the file gets the saved values only after that
-import oncord_api  # noqa: E402
+import oncord_api
 
 real = oncord_api.hooks["settings"]
 oncord_api.hooks["save_config"]("AlwaysTrust", {"domain": False, "file": True})

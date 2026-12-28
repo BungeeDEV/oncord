@@ -5,7 +5,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from parity_common import ME, P, answer, turn_on  # noqa: E402
+from parity_common import ME, P, answer, turn_on
 
 N = "NoProfileThemes"
 

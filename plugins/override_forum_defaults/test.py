@@ -8,12 +8,12 @@ import threading
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import FakeApi  # noqa: E402
+from helpers import FakeApi
 
-from parity_common import P, answer, dispatch, notes, send, sent, set_setting, turn_on  # noqa: E402
+from parity_common import P, answer, dispatch, notes, send, sent, set_setting, turn_on
 
-import oncord_guilds  # noqa: E402
-import plugin_switch  # noqa: E402
+import oncord_guilds
+import plugin_switch
 
 
 def test_parity_override_forum_defaults():

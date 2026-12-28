@@ -7,7 +7,7 @@ import random
 import socket
 import types
 
-from parity_common import *  # noqa: F401,F403
+from parity_common import *  # noqa: F403
 
 import data_shapes
 import oncord

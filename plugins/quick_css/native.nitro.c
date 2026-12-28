@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// One of Discord's own Nitro themes on, and oncord's colours too. Phoenix paints such a theme over
-// each part's background: a box in the theme's first colour, then for every other colour one of the
-// same size, from see-through to that colour. The first becomes a box in oncord's colour for that
-// part, the others aren't painted. The theme itself stays as it is.
+// For when one of Discord's own Nitro themes is on, and oncord's colours too. Phoenix paints such
+// a theme over each part's background: a box in the theme's first colour, then for every other
+// colour one of the same size, from see-through to that colour. The first becomes a box in
+// oncord's colour for that part, the others aren't painted. The theme itself stays as it is.
 
 #define NITRO_BOX (offsetof(struct quad, widths) - offsetof(struct quad, x))   // a box's place, size and corners
-#define NITRO_WIDE 150                                                         // px: a part's box is at least this wide, but the server list
+#define NITRO_WIDE 150                                                         // px: a part's box is at least this wide, except the server list's
 
 static int nitro_on;
 static struct {   // the last box, if it was painted in oncord's colour

@@ -2,7 +2,6 @@
 """MoreQuickReactions: the patch's bytes on every OS, and the C that writes the count into the instruction."""
 
 import pathlib
-import shutil
 import struct
 import subprocess
 import sys
@@ -11,9 +10,8 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
 import check_native
-import native_c
-from helpers import remove  # noqa: E402
-from native_c import function
+from helpers import remove
+from native_c import CC, COMPAT, FILES, function
 
 p = check_native.native_plugins()["more_quick_reactions"]
 assert p["name"] == "MoreQuickReactions"
@@ -30,8 +28,7 @@ for osname, tables in p["os"].items():
 
 src = (ROOT / "plugins" / "more_quick_reactions" / "native.c").read_text(encoding="utf-8")
 
-cc = next((c for c in ("cc", "gcc", "clang") if shutil.which(c)), None)
-if not cc:
+if not CC:
     print("MoreQuickReactions: table ok; no C compiler, C half skipped")
     sys.exit(0)
 
@@ -65,18 +62,18 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
     for mac in (0, 1):
         c = d / f"t{mac}.c"
         c.write_text(
-            native_c.COMPAT
+            COMPAT
             + HARNESS
             % {
                 "mac": mac,
-                "state": native_c.FILES + (ROOT / "preload" / "core" / "state.c").read_text(encoding="utf-8"),
+                "state": FILES + (ROOT / "preload" / "core" / "state.c").read_text(encoding="utf-8"),
                 "count": function(src, "mqr_count"),
                 "encode": function(src, "mqr_encode"),
             }
         )
         exe = d / f"t{mac}"
         subprocess.run(
-            [cc, "-std=gnu11", "-Wall", "-Wno-unused-function", "-Wno-unused-variable", "-o", str(exe), str(c)],
+            [CC, "-std=gnu11", "-Wall", "-Wno-unused-function", "-Wno-unused-variable", "-o", str(exe), str(c)],
             check=True,
         )
 

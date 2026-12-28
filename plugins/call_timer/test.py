@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""CallTimer: when you joined, the file for native.c, and the two time formats in C."""
+"""CallTimer: when you joined and the file for native.c."""
 
 import pathlib
 import re
@@ -8,7 +8,7 @@ import tempfile
 from types import SimpleNamespace
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from parity_common import ME, P, set_setting, turn_on  # noqa: E402
+from parity_common import ME, P, set_setting, turn_on
 
 
 def test_parity_call_timer():

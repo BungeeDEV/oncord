@@ -316,8 +316,7 @@ def offer_servers():
     offered[:] = names
     remove_entries("emoji", NAME)
     remove_entries("message", NAME)
-    offer_message()
-    ask_menu("emoji", NAME, "here", "Into This Server", ask_here, icon="ReactionPlus", when=in_server, submenu=SUBMENU)
+    offer_here()
     for gid, name in names:
         ask_menu("emoji", NAME, gid, f"Into {name}", asker(gid), icon="ReactionPlus", submenu=SUBMENU)
         offer_sticker(f"sticker-{gid}", f"Into {name}", sticker_into(gid), has_sticker)
@@ -325,7 +324,8 @@ def offer_servers():
     menu_update("message", *list(message_emojis))
 
 
-def offer_message():
+def offer_here():
+    ask_menu("emoji", NAME, "here", "Into This Server", ask_here, icon="ReactionPlus", when=in_server, submenu=SUBMENU)
     ask_menu("message", NAME, "clone", "Clone Emojis Into This Server", ask_clone, icon="ReactionPlus", when=can_clone)
     offer_sticker("sticker-here", "Into This Server", sticker_here, sticker_in_server)
 
@@ -334,5 +334,4 @@ def asker(gid):
     return lambda cid, mid, emoji: ask_into(gid, cid, mid, emoji)
 
 
-ask_menu("emoji", NAME, "here", "Into This Server", ask_here, icon="ReactionPlus", when=in_server, submenu=SUBMENU)
-offer_message()
+offer_here()

@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -23,6 +24,7 @@ import account
 import menus
 import oncord_api
 import oncord_guilds
+import oncord_native
 import open_channel
 import plugin_loader
 
@@ -42,6 +44,17 @@ def menu(kind, plugin, action, *ids, target=""):
     a, b = (*ids, "0")[:2]
     assert menus.menu_click(kind, plugin, action, a, b, wait=True, target=target), (kind, plugin, action)
     return notes[n] if len(notes) > n else None
+
+
+def native_click(lines):
+    """Lines as Phoenix's menus write them to native-requests.txt. Returns what you were told once they are done."""
+    oncord_native.REQUESTS.write_text(lines)
+    notes.clear()
+    oncord_native.apply_requests()
+    for t in threading.enumerate():
+        if t.name.startswith("oncord-menu-"):
+            t.join(10)
+    return list(notes)
 
 
 def shows(kind, plugin, action, item):

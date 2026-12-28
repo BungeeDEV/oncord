@@ -65,7 +65,7 @@ def engine_address():
 
 
 def engine_name():
-    """ "" for Google: Discord's own entry does that."""
+    """Empty for Google: Discord's own entry does that."""
     s = SETTINGS.store
     if s.replacementEngine == "custom":
         return s.customEngineName.strip() if s.customEngineURL.strip() else ""

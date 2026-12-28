@@ -25,7 +25,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FINGERPRINTS = ROOT / "tests" / "data" / "originality-refs.json"
 SHINGLES = ROOT / "tests" / "data" / "originality-shingles.bin"
-DEFAULT_REFS = Path.home() / "Downloads" / "oncord-work-unzip" / "oncord-work" / "src"
 PROJECTS = ("vencord", "phoecord", "sunbird")
 SALT = b"oncord-originality-1"
 SRC_EXT = {".ts", ".tsx", ".js", ".jsx", ".rs", ".mjs"}
@@ -216,9 +215,9 @@ def unpack(packed):
 
 
 def load_refs(refs_dir=None):
-    refs_dir = Path(refs_dir or os.environ.get("ONCORD_REF_SRC") or DEFAULT_REFS)
-    if all((refs_dir / p).is_dir() for p in PROJECTS):
-        return build(refs_dir), f"sources in {refs_dir}"
+    refs_dir = refs_dir or os.environ.get("ONCORD_REF_SRC")
+    if refs_dir and all((Path(refs_dir) / p).is_dir() for p in PROJECTS):
+        return build(Path(refs_dir)), f"sources in {refs_dir}"
     return unpack(
         json.loads(FINGERPRINTS.read_text(encoding="utf-8"))
     ), f"fingerprints in {FINGERPRINTS.relative_to(ROOT)}"
@@ -333,9 +332,7 @@ def extract(path):
             pat = _strings(node.args[0])
             if pat is not None:
                 out.append(("regex", node.lineno, pat))
-                regex_nodes.add(id(node.args[0]))
-                for sub in ast.walk(node.args[0]):
-                    regex_nodes.add(id(sub))
+                regex_nodes |= {id(sub) for sub in ast.walk(node.args[0])}
         if isinstance(node, (ast.List, ast.Tuple, ast.Set, ast.Dict)):
             elts = node.values if isinstance(node, ast.Dict) else node.elts
             nums = [_number(e) for e in elts]
@@ -357,7 +354,7 @@ def extract(path):
 
 
 def module_name(path):
-    """ "show_connections.py", "menus.py"."""
+    """The name a finding shows: "show_connections.py", "menus.py"."""
     return path.parent.name + ".py" if path.name == "plugin.py" else path.name
 
 
@@ -525,9 +522,7 @@ def comment_files(root=None):
     for name in REPO_FILES:
         p = root / name
         if p.is_file():
-            out.append(
-                (p, name not in ("README.md", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md", "CHANGELOG.md"))
-            )
+            out.append((p, p.suffix != ".md"))
     gh = root / ".github"
     if gh.is_dir():
         out += [(p, False) for p in sorted(gh.rglob("*")) if p.is_file() and p.suffix in (".md", ".yml", ".yaml")]
@@ -578,11 +573,14 @@ def main(argv):
     refs = argv[argv.index("--refs") + 1] if "--refs" in argv else None
     root = Path(argv[argv.index("--root") + 1]).resolve() if "--root" in argv else ROOT
     if argv[:1] == ["build"]:
-        fp = build(refs or DEFAULT_REFS, compact=True)
+        refs = refs or os.environ.get("ONCORD_REF_SRC")
+        if not refs:
+            sys.exit("build needs --refs DIR or ONCORD_REF_SRC")
+        fp = build(refs, compact=True)
         FINGERPRINTS.parent.mkdir(parents=True, exist_ok=True)
         FINGERPRINTS.write_text(json.dumps(pack(fp), separators=(",", ":")) + "\n")
         print("wrote", FINGERPRINTS, {k: len(v) for k, v in fp.items()})
-        bloom, n = build_shingles(refs or DEFAULT_REFS)
+        bloom, n = build_shingles(refs)
         SHINGLES.write_bytes(bloom.dump())
         print("wrote", SHINGLES, n, "shingles,", len(bloom.bits), "bytes")
         return 0

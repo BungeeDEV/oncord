@@ -28,7 +28,7 @@ run_python() {
     else python3 "$@"; fi
 }
 
-# Its place differs, and only the system's own Python knows it.
+# The system's certificates: their place differs, and only its own Python knows it.
 certificates() {
     local file
     for file in "${SSL_CERT_FILE:-}" /etc/ssl/certs/ca-certificates.crt /etc/pki/tls/certs/ca-bundle.crt \
@@ -80,7 +80,7 @@ move_shortcuts() {
     run_python "$ONCORD_DIR/core/launcher.py" follow >/dev/null 2>&1 || true
 }
 
-# an oncord that used Canary was here, so its shortcuts are its own again
+# an older oncord used Canary: its shortcuts open plain Canary again
 leave_canary() { if [ "$(recorded_discord)" = canary ] && ! canary_works; then move_shortcuts ""; fi; }
 
 phoenix_running() { [ -n "$(phoenix_pids)" ]; }

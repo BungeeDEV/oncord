@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Marks who is in voice in the member list, and shows the channel in their full profile and menu. READY is partial,
-so for some servers nobody is seen in voice until someone joins or leaves: that's why the answer says "that oncord has
-seen"."""
+"""Marks who is in voice in the member list, and shows the channel in their full profile and menu. READY is partial:
+in some servers nobody is seen in voice until someone joins or leaves, so the answer says "that oncord has seen"."""
 
 import threading
 import time
@@ -26,10 +25,6 @@ MARKS = chat_rows.ChatFile("voice-marks")
 EVERY = 0.25  # seconds between two writes: a big server has many voice events
 
 
-def _marks(_value):
-    write_marks()
-
-
 SETTINGS = define_settings(
     NAME,
     {
@@ -38,7 +33,7 @@ SETTINGS = define_settings(
             "label": "Member list",
             "description": "Marks people who are in voice",
             "default": True,
-            "on_change": _marks,
+            "on_change": lambda _value: write_marks(),
         },
         "profile": {
             "type": "bool",

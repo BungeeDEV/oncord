@@ -6,7 +6,7 @@ import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from parity_common import ME, P, dispatch, send, set_setting, turn_on  # noqa: E402
+from parity_common import ME, P, dispatch, send, set_setting, turn_on
 
 
 def test_parity_typing_indicator():
@@ -41,7 +41,7 @@ def test_parity_typing_indicator():
     ts("40", "4", gid="9", name="MutedServer")
 
     def marked():
-        return pl.marked(time.time())
+        return {cid: len(who) for cid, who in pl.marked(time.time()).items()}
 
     assert marked() == {"10": 2}
     set_setting(N, "includeBlockedUsers", True)

@@ -136,7 +136,7 @@ def on_request(req):
         else:
             data["settings"] = new
             req.content = json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode()
-        log.info("a volume above 200%% stays on this PC, Discord gets 200%%")
+        log.info("a volume above 200% stays on this PC, Discord gets 200%")
     except Exception as e:
         log.warning("could not read the volumes in %s: %s", path, what(e))
 

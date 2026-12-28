@@ -98,10 +98,10 @@ def _merge(acc, v):
     return ((acc ^ _round(0, v)) * P1 + P4) & M64
 
 
-def xxh64(data, seed=0):
+def xxh64(data):
     n, i = len(data), 0
     if n >= 32:
-        v = [(seed + P1 + P2) & M64, (seed + P2) & M64, seed & M64, (seed - P1) & M64]
+        v = [(P1 + P2) & M64, P2, 0, -P1 & M64]
         while i + 32 <= n:
             for k in range(4):
                 v[k] = _round(v[k], int.from_bytes(data[i + 8 * k : i + 8 * k + 8], "little"))
@@ -110,7 +110,7 @@ def xxh64(data, seed=0):
         for k in range(4):
             h = _merge(h, v[k])
     else:
-        h = (seed + P5) & M64
+        h = P5
     h = (h + n) & M64
     while i + 8 <= n:
         h = ((_rotl(h ^ _round(0, int.from_bytes(data[i : i + 8], "little")), 27) * P1) + P4) & M64
@@ -127,7 +127,7 @@ def xxh64(data, seed=0):
 
 
 def color(user_id):
-    """ "RRGGBB"."""
+    """As rrggbb."""
     s = SETTINGS.store
     hue = xxh64(f"{user_id}{s.seed}".encode()) % 360
 
@@ -139,7 +139,7 @@ def color(user_id):
 
 
 def color_of(m):
-    """None to leave it."""
+    """None: leave the name as it is."""
     if not m.author:
         return None
     if SETTINGS.store.applyColorOnlyInDms and m.guild:

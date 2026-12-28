@@ -4,13 +4,15 @@
     python -I tools/re/phx.py str  "Log Out"            # where a string is, and code that loads it
     python -I tools/re/phx.py dis  0x10b73292 [count]    # disassemble from an address
     python -I tools/re/phx.py fn   0x10b73292            # disassemble the whole function around it
-    python -I tools/re/phx.py callers 0x10b6be00         # direct calls to a function
+    python -I tools/re/phx.py calls 0x10b73292           # what the function around it calls
+    python -I tools/re/phx.py callers 0x10b6be00         # calls to a function, also through the GOT
 
 Needs capstone and numpy (any venv). Addresses are virtual addresses as in
 Phoenix's own image (where it is loaded, minus the load base).
 The cross-reference index is cached in ~/.cache/oncord/.
 """
 
+import glob
 import mmap
 import os
 import struct
@@ -20,8 +22,14 @@ import numpy as np
 
 EXE = (
     os.environ.get("PHX")
-    or sorted(__import__("glob").glob(os.path.expanduser("~/.config/discord/phoenix-*/bin/discord-phoenix")))[-1]
+    or sorted(glob.glob(os.path.expanduser("~/.config/discord/phoenix-*/bin/discord-phoenix")))[-1]
 )
+
+
+def rel32(code, at):
+    """The signed 32-bit numbers at these places in the code."""
+    n = sum(code[at + k].astype(np.int64) << (8 * k) for k in range(4))
+    return np.where(n >= 1 << 31, n - (1 << 32), n)
 
 
 class Image:
@@ -37,8 +45,7 @@ class Image:
             if t == 1:
                 self.loads.append((va, off, fsz, fl))
         self.text = next(s for s in self.loads if s[3] & 1)
-        self._lea = None
-        self._calls = None
+        self._refs = {}
 
     # address <-> file offset
     def off(self, va):
@@ -84,26 +91,12 @@ class Image:
             # rex.w (48/4c) 8d modrm(rip) disp32
             rex = (t[:-7] == 0x48) | (t[:-7] == 0x4C)
             i = np.nonzero(rex & (t[1:-6] == 0x8D) & ((t[2:-5] & 0xC7) == 0x05))[0]
-            disp = (
-                t[i + 3].astype(np.int64)
-                | (t[i + 4].astype(np.int64) << 8)
-                | (t[i + 5].astype(np.int64) << 16)
-                | (t[i + 6].astype(np.int64) << 24)
-            )
-            disp = np.where(disp >= 1 << 31, disp - (1 << 32), disp)
             at = i.astype(np.int64) + v
-            to = at + 7 + disp
+            to = at + 7 + rel32(t, i + 3)
         elif kind == "gotcall":  # call/jmp qword ptr [rip+disp] through a GOT slot -> the function in it
             i = np.nonzero((t[:-6] == 0xFF) & ((t[1:-5] == 0x15) | (t[1:-5] == 0x25)))[0]
-            disp = (
-                t[i + 2].astype(np.int64)
-                | (t[i + 3].astype(np.int64) << 8)
-                | (t[i + 4].astype(np.int64) << 16)
-                | (t[i + 5].astype(np.int64) << 24)
-            )
-            disp = np.where(disp >= 1 << 31, disp - (1 << 32), disp)
             at = i.astype(np.int64) + v
-            slot = at + 6 + disp
+            slot = at + 6 + rel32(t, i + 2)
             got = self.got()
             keys = np.array(sorted(got), dtype=np.int64)
             vals = np.array([got[k] for k in keys.tolist()], dtype=np.int64)
@@ -113,15 +106,8 @@ class Image:
             at, to = at[ok], vals[j[ok]]
         else:  # direct calls e8 rel32 landing inside the code
             i = np.nonzero(t[:-5] == 0xE8)[0]
-            disp = (
-                t[i + 1].astype(np.int64)
-                | (t[i + 2].astype(np.int64) << 8)
-                | (t[i + 3].astype(np.int64) << 16)
-                | (t[i + 4].astype(np.int64) << 24)
-            )
-            disp = np.where(disp >= 1 << 31, disp - (1 << 32), disp)
             at = i.astype(np.int64) + v
-            to = at + 5 + disp
+            to = at + 5 + rel32(t, i + 1)
             keep = (to >= v) & (to < v + n)
             at, to = at[keep], to[keep]
         order = np.argsort(to, kind="stable")
@@ -134,28 +120,18 @@ class Image:
         """Code addresses that lea (or call) exactly target."""
         if kind == "any":
             return sorted(set(self.refs(target, "call")) | set(self.refs(target, "gotcall")))
-        if kind == "gotcall":
-            if getattr(self, "_gotcalls", None) is None:
-                self._gotcalls = self._index("gotcall")
-            at, to = self._gotcalls
-        elif kind == "lea":
-            if self._lea is None:
-                self._lea = self._index("lea")
-            at, to = self._lea
-        else:
-            if self._calls is None:
-                self._calls = self._index("call")
-            at, to = self._calls
+        if kind not in self._refs:
+            self._refs[kind] = self._index(kind)
+        at, to = self._refs[kind]
         a = np.searchsorted(to, target)
         b = np.searchsorted(to, target, side="right")
         return sorted(int(x) for x in at[a:b])
 
     # disassembly
-    def dis(self, va, count=40, stop_at_ret=False):
+    def dis(self, va, count=40):
         import capstone
 
         md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)
-        md.detail = False
         code = self.read(va, count * 15)
         out = []
         for ins in md.disasm(code, va):
@@ -173,7 +149,7 @@ class Image:
                 if fn:
                     note = f"  ; -> {fn:#x}"
             out.append((ins.address, ins.size, f"{ins.mnemonic} {ins.op_str}{note}", ins.bytes))
-            if len(out) >= count or (stop_at_ret and ins.mnemonic in ("ret", "ud2")):
+            if len(out) >= count:
                 break
         return out
 

@@ -467,6 +467,7 @@ def test_proxy_ends():
 
 if __name__ == "__main__":
     test_box()
+    test_typing()
     test_window()
     test_repair()
     test_uninstall()

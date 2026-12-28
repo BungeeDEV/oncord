@@ -16,7 +16,7 @@ from logs import log, what, where
 from paths import ROOT
 
 _READS_DATA = ("on_dispatch", "on_response", "on_resend")  # their last argument is Discord's data
-_ours = set()  # lower case, also those not for this system
+_ours = set()  # names of oncord's plugins in lower case, also those not for this system
 
 
 def load_plugins():

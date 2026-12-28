@@ -6,12 +6,12 @@ import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import message, temp_xdg  # noqa: E402
+from helpers import message, temp_xdg
 
 XDG = temp_xdg()  # before the plugins load: their native-*.txt go here
-from parity_common import P, answer, dispatch, notes, sent, turn_on  # noqa: E402
+from parity_common import P, answer, dispatch, notes, sent, turn_on
 
-import oncord_api  # noqa: E402
+import oncord_api
 
 
 def test_parity_quick_mention():

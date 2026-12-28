@@ -68,12 +68,8 @@ list_lock = threading.Lock()  # a second lookup waits for the first one's answer
 OFFLINE = (None, "offline", "invisible")
 
 
-def num(n):
-    return f"{n:,}" if isinstance(n, int) else "?"
-
-
-def text(n):
-    return f"{n:,}" if isinstance(n, int) else "-"
+def text(n, unknown="-"):
+    return f"{n:,}" if isinstance(n, int) else unknown
 
 
 def write():
@@ -171,19 +167,7 @@ EVENTS = (
 
 
 def on_dispatch(event, data):
-    if event not in (
-        "READY",
-        "GUILD_CREATE",
-        "GUILD_DELETE",
-        "GUILD_MEMBER_LIST_UPDATE",
-        "THREAD_MEMBER_LIST_UPDATE",
-        "THREAD_MEMBERS_UPDATE",
-        "PRESENCE_UPDATE",
-        "READY_SUPPLEMENTAL",
-        "VOICE_STATE_UPDATE",
-        "PASSIVE_UPDATE_V1",
-        "PASSIVE_UPDATE_V2",
-    ) or not isinstance(data, dict):
+    if event not in EVENTS or not isinstance(data, dict):
         return False
     with lock:
         if event == "READY":
@@ -266,8 +250,8 @@ def count(gid):
         return "Couldn't read the server ({}).".format(status or "no answer")
     return "{}: {} online, {} members".format(
         g.get("name"),
-        num(g.get("approximate_presence_count")),
-        num(g.get("approximate_member_count")),
+        text(g.get("approximate_presence_count"), "?"),
+        text(g.get("approximate_member_count"), "?"),
     )
 
 

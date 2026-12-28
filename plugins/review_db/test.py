@@ -10,7 +10,7 @@ import types
 import urllib.error
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from parity_common import P, dispatch, menu, set_setting, turn_on  # noqa: E402
+from parity_common import P, dispatch, menu, set_setting, turn_on
 
 N = "ReviewDB"
 
@@ -57,7 +57,7 @@ def test_parity_review_db():
         assert asked == [f"{rd.API}/50/reviews?limit=25&offset=0&flags=0"]
         d = shown[-1]
         assert d["text"] == "60 reviews · page 1 of 3" and [r[1] for r in d["rows"]] == ["p0", "p1", "p2"]
-        assert d["rows"][0][2] == "System" and d["rows"][1][2] == "14 Nov 2023" or d["rows"][1][2] == "15 Nov 2023"
+        assert d["rows"][0][2] == "System" and d["rows"][1][2] in ("14 Nov 2023", "15 Nov 2023")
         assert len(d["rows"][1]) == 4, "a short one has no button"
         assert len(d["rows"][2][3]) <= rd.SHORT and d["rows"][2][4:] == ["open 50 user 0 2", "Read More"]
         assert [b[0] for b in d["buttons"]] == ["Write a Review", "Next"]

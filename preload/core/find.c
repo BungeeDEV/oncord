@@ -362,7 +362,7 @@ static void find_used(void) {
             uint64_t a = wrong[i] ? 0 : uses_say(set->prints[i].uses, set->prints[i].nuses);
             if (!a && set->print_at[i] && print_hits[i] != 1) a = 1;
             if (!a || a == set->print_at[i]) continue;
-            // two or more places fit: that's what the uses are for
+            // where two or more places fit, the uses say which
             if (set->print_at[i] || !same_code(i, a)) {
                 wrong[i] = 1;
                 set->print_at[i] = 0;

@@ -55,31 +55,20 @@ def test_log_isolation():
         ), path
 
     code = "import sys; sys.argv[0] = 'proxy'; sys.path.insert(0, sys.argv[1]); import oncord; print(oncord.LOG_FILE)"
-    home = Path(tempfile.mkdtemp())
+    home, mine = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
     env = dict(os.environ, HOME=str(home), USERPROFILE=str(home), ONCORD_NO_NATIVE_BRIDGE="1")
     env.pop("ONCORD_DATA_DIR", None)
-    out = subprocess.run(
-        [sys.executable, "-c", code, str(ROOT / "core")],
-        env=env,
-        cwd=str(home),
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
-    assert out.returncode == 0, out.stderr
-    assert Path(out.stdout.strip().splitlines()[-1]) == home / ".local/share/oncord/oncord.log", out.stdout
-    mine = Path(tempfile.mkdtemp())
-    env["ONCORD_DATA_DIR"] = str(mine)
-    out = subprocess.run(
-        [sys.executable, "-c", code, str(ROOT / "core")],
-        env=env,
-        cwd=str(home),
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
-    assert out.returncode == 0, out.stderr
-    assert Path(out.stdout.strip().splitlines()[-1]) == mine / "oncord.log", out.stdout
+    for extra, folder in (({}, home / ".local/share/oncord"), ({"ONCORD_DATA_DIR": str(mine)}, mine)):
+        out = subprocess.run(
+            [sys.executable, "-c", code, str(ROOT / "core")],
+            env=env | extra,
+            cwd=str(home),
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        assert out.returncode == 0, out.stderr
+        assert Path(out.stdout.strip().splitlines()[-1]) == folder / "oncord.log", out.stdout
     print("log isolation ok")
 
 

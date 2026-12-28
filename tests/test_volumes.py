@@ -5,9 +5,12 @@ import base64
 import json
 import struct
 
+from mitmproxy.test import tflow, tutils
+
 from parity_common import answer, send, turn_on
 
 import gateway
+import oncord
 import settings_proto
 import volumes
 
@@ -80,10 +83,6 @@ def test_out():
 
 
 def _raw(body):
-    from mitmproxy.test import tflow, tutils
-
-    import oncord
-
     f = tflow.tflow()
     f.request = tutils.treq(method=b"PATCH", path=PATH.encode(), host="discord.com", port=443)
     f.request.headers["host"] = "discord.com"

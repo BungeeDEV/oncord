@@ -50,8 +50,8 @@ def for_system(text, os_name):
 
 def pieces(text):
     """The file's definitions: [({its names}, its text)]."""
-    out, depth, start, k = [], 0, 0, 0
-    rest = []
+    out, rest = [], []
+    depth = start = k = 0
     for line in text.split("\n"):
         m = re.match(r"\s*#\s*define\s+(\w+)(.*)", line)
         if m:
@@ -71,14 +71,14 @@ def pieces(text):
 
 def names(piece):
     """What a definition defines."""
-    if "__asm__(" in piece[:12] or "__asm__(" in piece.lstrip()[:12]:
+    if "__asm__(" in piece.lstrip()[:12]:
         return {n.lstrip("_") for n in re.findall(r'"(\w+):\\n"', piece)}
     if m := re.match(r"\s*THREAD_VAR\(.*, (\w+)\)", piece):
         return {m[1]}
     top, depth = "", 0
     for c in piece:
         depth -= c in "})]"
-        top += c if depth == 0 or (c in "({[" and depth == 0) else ""
+        top += c if depth == 0 else ""
         depth += c in "({["
     found = set(re.findall(r"(\w+)\s*(?=[(\[=;,])", top))
     found |= set(re.findall(r"\(\s*(?:CP_ABI\s*)?\*\s*(?:const\s+)?(\w+)", piece[:200]))

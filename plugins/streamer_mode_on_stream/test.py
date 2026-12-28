@@ -7,10 +7,10 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
-from helpers import wait_for  # noqa: E402
-from native_c import function, run  # noqa: E402
+from helpers import wait_for
+from native_c import function, run
 
-from parity_common import ME, P, dispatch, turn_on  # noqa: E402
+from parity_common import ME, P, dispatch, turn_on
 
 N = "StreamerModeOnStream"
 sm = P[N]

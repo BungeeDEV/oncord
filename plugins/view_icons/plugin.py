@@ -83,6 +83,10 @@ def url(path, hash_):
     return f"{CDN}/{path}/{hash_}.{SETTINGS.store.format}?size={size}"
 
 
+def avatar_url(uid, rec):
+    return url(f"avatars/{uid}", rec.get("avatar")) or default_avatar(uid, rec.get("discriminator"))
+
+
 def note_user(u):
     uid = str(u["id"])
     rec = users.setdefault(uid, {})
@@ -203,7 +207,7 @@ def profile(data):
         return None
     note_user(u)
     up = data.get("user_profile") or {}
-    if "banner" in up and up.get("banner"):
+    if up.get("banner"):
         users[str(u["id"])]["banner"] = up["banner"]
     gm = data.get("guild_member") or {}
     gp = data.get("guild_member_profile") or {}
@@ -221,7 +225,7 @@ def user_icons(uid):
         return f"Don't know user {uid}."
     lines = [
         f"**{rec.get('name') or uid}**",
-        "Avatar: " + (url(f"avatars/{uid}", rec.get("avatar")) or default_avatar(uid, rec.get("discriminator"))),
+        "Avatar: " + avatar_url(uid, rec),
     ]
     names = guild_names(ask=False)
     for gid, m in member_avatars.get(uid, {}).items():
@@ -248,8 +252,7 @@ def menu_avatar(cid, mid):
     note_user(author)
     uid = str(author["id"])
     rec = users.get(uid, {})
-    avatar = url(f"avatars/{uid}", rec.get("avatar")) or default_avatar(uid, rec.get("discriminator"))
-    if opened(avatar, f"Avatar of {rec.get('name') or uid}") is None:
+    if opened(avatar_url(uid, rec), f"Avatar of {rec.get('name') or uid}") is None:
         return None
     return user_icons(uid)
 
@@ -290,8 +293,7 @@ def menu_user_avatar(uid, _gid):
     rec = know_user(uid)
     if not rec:
         return f"Couldn't read user {uid}."
-    link = url(f"avatars/{uid}", rec.get("avatar")) or default_avatar(uid, rec.get("discriminator"))
-    return opened(link, f"Avatar of {rec.get('name') or uid}")
+    return opened(avatar_url(uid, rec), f"Avatar of {rec.get('name') or uid}")
 
 
 def menu_server_avatar(uid, gid):

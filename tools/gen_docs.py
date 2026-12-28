@@ -201,9 +201,7 @@ def outputs():
         CHANGELOG_MD: changelog_md(CHANGELOG_TXT.read_text(encoding="utf-8")),
         README: fill_readme(README.read_text(encoding="utf-8"), counts()),
         PLUGINS_MD: fill_readme(PLUGINS_MD.read_text(encoding="utf-8"), tables()),
-        SITE: fill_site(
-            SITE.read_text(encoding="utf-8"), counts()["plugins"], {p["NAME"]: p["DESCRIPTION"] for p in plugins()}
-        ),
+        SITE: fill_site(SITE.read_text(encoding="utf-8"), count, {p["NAME"]: p["DESCRIPTION"] for p in plugins()}),
     }
 
 

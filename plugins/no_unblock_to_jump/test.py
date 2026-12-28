@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""NoUnblockToJump: the address table on every OS (two patches), and the switch."""
+"""NoUnblockToJump: the address table and its two patches on every OS."""
 
 import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-import check_native  # noqa: E402
+import check_native
 
 
 def test_tables():

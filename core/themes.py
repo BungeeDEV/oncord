@@ -51,10 +51,14 @@ def files():
     return sorted(found, key=lambda name: (name.casefold(), name))
 
 
+def _switched_on(settings):
+    names = settings.get("themes")
+    return [n for n in names if isinstance(n, str)] if isinstance(names, list) else []
+
+
 def enabled():
     """Oldest first."""
-    names = settings_store.settings().get("themes")
-    return [n for n in names if isinstance(n, str)] if isinstance(names, list) else []
+    return _switched_on(settings_store.settings())
 
 
 MAX_VARIABLES, MAX_VALUE, MAX_ROUNDS = 5000, 2000, 10
@@ -185,8 +189,7 @@ def set_on(filename, on):
         return False
 
     def change(data):
-        names = data.get("themes")
-        names = [n for n in names if isinstance(n, str)] if isinstance(names, list) else []
+        names = _switched_on(data)
         if on and name not in names:
             names.append(name)
         elif not on:

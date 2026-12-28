@@ -33,7 +33,7 @@ def voice_files(msg):
     ]
 
 
-def menu_download(cid, mid):
+def download(cid, mid):
     msg, problem = fetch_message(cid, mid)
     if problem:
         return problem
@@ -53,9 +53,5 @@ def note(msg):
 EVENTS, on_dispatch, on_response = watch_messages(note)
 
 
-message_button(
-    NAME, "download", "Get Voice Message File", menu_download, icon="Download", when=lambda mid: is_voice.get(mid)
-)
-message_menu(
-    NAME, "download", "Get Voice Message File", menu_download, icon="Download", when=lambda mid: is_voice.get(mid)
-)
+for add in (message_button, message_menu):
+    add(NAME, "download", "Get Voice Message File", download, icon="Download", when=is_voice.get)

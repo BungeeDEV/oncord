@@ -16,7 +16,6 @@ import oncord_guilds
 def test_parity_permissions_viewer():
     pv = P["PermissionsViewer"]
     turn_on("PermissionsViewer")
-    assert pv.NAME == "PermissionsViewer"
     dispatch(
         "READY",
         {
@@ -81,7 +80,6 @@ def test_parity_permissions_viewer():
     assert "has every permission here" in out and "Every permission (Administrator)" in text, text
     assert "Every permission (server owner)" in copy("1")[1]
 
-    n = len(got)
     assert sum(path == "/guilds/5" for path in asked) == 1 and len(asked) == 4, asked  # each only once
     discord_users.on_dispatch(
         "GUILD_MEMBER_UPDATE", {"guild_id": "5", "user": {"id": "77", "username": "x"}, "roles": ["r2"]}

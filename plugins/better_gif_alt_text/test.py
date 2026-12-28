@@ -5,7 +5,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from parity_common import ME, P, answer, dispatch, turn_on  # noqa: E402
+from parity_common import ME, P, answer, dispatch, turn_on
 
 
 def test_parity_better_gif_alt_text():

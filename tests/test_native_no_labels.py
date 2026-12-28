@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Native code never looks for a text that Discord translates ("Copy ID", "us-Connected Apps"): it would work in
 English only."""

@@ -24,10 +24,14 @@ WINDOWS = sys.platform == "win32"
 MAC = sys.platform == "darwin"
 
 
+def _xdg_data():
+    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+
+
 def data_dir():
     if WINDOWS:
         return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "oncord"
-    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "oncord"
+    return _xdg_data() / "oncord"
 
 
 def manifest_path():
@@ -74,10 +78,6 @@ def _new_backup(path):
     while backup.exists() or backup.is_symlink():
         backup, n = backup_dir() / f"{n}-{name}", n + 1
     return backup
-
-
-def _xdg_data():
-    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
 
 
 def _bin_dir():
@@ -170,7 +170,7 @@ def _inject_linux(discord=STABLE):
         tmp.replace(path)
         done.append(entry)
     save_manifest(done, discord=discord)
-    return [f"{e['path']}" + (" (the old one is kept in launcher-backup)" if e["backup"] else "") for e in done]
+    return [e["path"] + (" (the old one is kept in launcher-backup)" if e["backup"] else "") for e in done]
 
 
 def _uninject_linux():

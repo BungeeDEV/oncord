@@ -5,13 +5,13 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import FakeApi  # noqa: E402
+from helpers import FakeApi
 
-from parity_common import P, answer, dispatch, menu, set_setting, turn_on  # noqa: E402
+from parity_common import P, answer, dispatch, menu, set_setting, turn_on
 
-import discord_users  # noqa: E402
-import menus  # noqa: E402
-import oncord_api  # noqa: E402
+import discord_users
+import menus
+import oncord_api
 
 
 def test_parity_view_icons():

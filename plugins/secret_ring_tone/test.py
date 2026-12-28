@@ -9,10 +9,10 @@ import tempfile
 
 os.environ["XDG_CONFIG_HOME"] = tempfile.mkdtemp()
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-import check_native  # noqa: E402
-from native_c import NATIVE  # noqa: E402
+import check_native
+from native_c import NATIVE
 
-from parity_common import P  # noqa: E402
+from parity_common import P
 
 p = check_native.native_plugins()["secret_ring_tone"]
 assert p["name"] == "SecretRingToneEnabler" and set(p["os"]) == {"linux", "windows", "mac"}
@@ -49,7 +49,7 @@ for osname, patches in snow.items():
         assert a <= at and at + len(frm) <= a + n and len(frm) == len(to) and frm != to, (osname, hex(at))
 
 # only on a machine that has the Phoenix binaries: the bytes each patch expects
-BIN = pathlib.Path.home() / "Downloads/oncord-work-unzip/oncord-work"
+BIN = pathlib.Path(os.environ.get("ONCORD_PHX_DIR", "/nonexistent"))  # a folder with Phoenix's programs
 for osname, rel in (
     ("linux", "dl-phx-linux/discord-phoenix"),
     ("windows", "dl-phx-win/Discord.exe"),
@@ -86,7 +86,7 @@ assert FILE.read_text(encoding="utf-8") == "@onlySnow\t0\n"
 # plugins are imported before the settings are wired up: the file gets the saved value after that
 import time
 
-import oncord_api  # noqa: E402
+import oncord_api
 
 real = oncord_api.hooks["settings"]
 oncord_api.hooks["save_config"]("SecretRingToneEnabler", {"onlySnow": True})

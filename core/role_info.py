@@ -50,8 +50,8 @@ def spell(value, fmt="hex"):
     if fmt == "rgb":
         return f"rgb({r}, {g}, {b})"
     if fmt == "hsl":
-        h, line, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
-        return f"hsl({round(h * 360)}, {round(s * 100)}%, {round(line * 100)}%)"
+        h, light, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+        return f"hsl({round(h * 360)}, {round(s * 100)}%, {round(light * 100)}%)"
     return f"#{value:06x}"
 
 
@@ -105,11 +105,7 @@ def on_response(req, data):
     """The member's roles in a profile answer belong to its server."""
     if not isinstance(data, dict) or not PROFILE.match(req.oncord_path):
         return
-    gm = data.get("guild_member") if isinstance(data.get("guild_member"), dict) else {}
-    gid = (
-        (data.get("guild_member_profile") or {}).get("guild_id")
-        if isinstance(data.get("guild_member_profile"), dict)
-        else None
-    )
-    if gid and isinstance(gm.get("roles"), list):
-        oncord_guilds.note_roles(str(gid), gm["roles"])
+    member, there = data.get("guild_member"), data.get("guild_member_profile")
+    gid = there.get("guild_id") if isinstance(there, dict) else None
+    if gid and isinstance(member, dict) and isinstance(member.get("roles"), list):
+        oncord_guilds.note_roles(str(gid), member["roles"])

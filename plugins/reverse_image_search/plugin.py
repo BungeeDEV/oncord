@@ -72,11 +72,12 @@ def first_picture(msg):
 has_picture = Recent(5000)  # message id -> bool
 
 
-def search_with(engine):
-    def look_up(_cid, _mid, picture):
-        return None if open_link(ENGINES[engine] + encode(picture)) else "Couldn't open your browser."
+def search(engine, picture):
+    return None if open_link(ENGINES[engine] + encode(picture)) else "Couldn't open your browser."
 
-    return look_up
+
+def search_with(engine):
+    return lambda _cid, _mid, picture: search(engine, picture)
 
 
 def menu_search(cid, mid):
@@ -86,9 +87,7 @@ def menu_search(cid, mid):
     picture = first_picture(msg)
     if not picture:
         return "That message has no pictures."
-    if not open_link(ENGINES[SETTINGS.store.engine] + encode(picture)):
-        return "Couldn't open your browser."
-    return None
+    return search(SETTINGS.store.engine, picture)
 
 
 def note(msg):

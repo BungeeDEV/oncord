@@ -6,9 +6,9 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-import check_native  # noqa: E402
+import check_native
 
-from parity_common import dispatch, turn_on  # noqa: E402
+from parity_common import dispatch, turn_on
 
 URL = "https://i.imgur.com/cat.png"
 

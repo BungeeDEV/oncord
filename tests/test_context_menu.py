@@ -8,8 +8,9 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import native_c
+from helpers import FakeApi
 
-from parity_common import ROOT, P, notes, turn_on
+from parity_common import ROOT, P, native_click, turn_on
 
 import discord_users
 import oncord_api
@@ -24,29 +25,11 @@ calls = []  # (method, path, yours?)
 
 
 def fake(routes):
-    def api(method, path, body=None, timeout=10):
-        calls.append((method, path, oncord_api.user_triggered()))
-        for (m, p), res in routes.items():
-            if m == method and (p == path or (p.endswith("*") and path.startswith(p[:-1]))):
-                return res
-        return 404, None
-
-    return api
-
-
-def threads():
-    import threading
-
-    return [t for t in threading.enumerate() if t.name.startswith("oncord-menu-")]
+    return FakeApi(routes, calls, record=lambda method, path, body: (method, path, oncord_api.user_triggered()))
 
 
 def click(plugin, action, a, b, menu):
-    oncord_native.REQUESTS.write_text(f"?{plugin}\t{action}\t{a}\t{b}\t{menu}\n")
-    del notes[:]
-    oncord_native.apply_requests()
-    for t in threads():
-        t.join(10)
-    return list(notes)
+    return native_click(f"?{plugin}\t{action}\t{a}\t{b}\t{menu}\n")
 
 
 entries = {(p, a, m): label for p, a, label, _icon, m, _when, _unless, *_ in oncord_api.menu_entries()}
@@ -107,8 +90,7 @@ assert oncord_api.menu_click("message", "TestPlugin", "u", "9", "1") is None
 calls.clear()
 turn_on("ContextMenuAPI")
 assert click("ViewIcons", "icon", "5", "0", "server") == [] and not calls
-oncord_native.REQUESTS.write_text("?ViewIcons\ticon\t5\t0\tchannel\n")
-oncord_native.apply_requests()
+native_click("?ViewIcons\ticon\t5\t0\tchannel\n")
 assert not calls
 
 GET_ONLY = {"ViewIcons", "BiggerStreamPreview", "CopyUserURLs", "ShowHiddenThings"}
@@ -207,24 +189,11 @@ oncord_api.api = em.api = fake(
     }
 )
 calls.clear()
-oncord_native.REQUESTS.write_text("?ExpressionManager\tclone\t11\t20\n")
-del notes[:]
-oncord_native.apply_requests()
-for t in threads():
-    t.join(10)
-assert notes == ["That message isn't in a server."], notes
+assert native_click("?ExpressionManager\tclone\t11\t20\n") == ["That message isn't in a server."]
 assert not any(m == "POST" for m, _p, _y in calls)
-oncord_native.REQUESTS.write_text("?ExpressionManager\tclone\t10\t20\n")
-oncord_native.apply_requests()
-for t in threads():
-    t.join(10)
+native_click("?ExpressionManager\tclone\t10\t20\n")
 assert not any(m == "POST" for m, _p, _y in calls), "it asks first"
-oncord_native.REQUESTS.write_text("?ExpressionManager\tclone-yes\t10\t20\n")
-del notes[:]
-oncord_native.apply_requests()
-for t in threads():
-    t.join(10)
-assert notes == ["Cloned new as <a:new:3>"], notes
+assert native_click("?ExpressionManager\tclone-yes\t10\t20\n") == ["Cloned new as <a:new:3>"]
 posts = [c for c in calls if c[0] == "POST"]
 assert posts == [("POST", "/guilds/5/emojis", True)], calls
 

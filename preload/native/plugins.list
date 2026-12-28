@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// preload/native/plugins.list: every native plugin, one #include line each,
-// sorted by file name (two plugins added at once then rarely touch the same
-// line; on a merge conflict here keep both lines). See docs/native-plugins.md.
+// Every native plugin, sorted by file name. On a merge conflict here keep both lines.
+// How to add one: docs/native-plugins.md.
 #include "../../plugins/account_panel_server_profile/native.c"
 #include "../../plugins/add_attachments/native.c"
 #include "../../plugins/always_animate/native.c"

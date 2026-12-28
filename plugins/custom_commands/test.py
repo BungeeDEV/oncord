@@ -5,9 +5,9 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from parity_common import P, notes, send, sent, set_setting, turn_on  # noqa: E402
+from parity_common import P, notes, send, sent, set_setting, turn_on
 
-import oncord_api  # noqa: E402
+import oncord_api
 import plugin_commands
 
 

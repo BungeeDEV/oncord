@@ -172,10 +172,7 @@ def test_core_prompts():
     oncord._loaded["done"] = False
     assert oncord.loaded_notification() == want
     oncord.DESKTOP_ALERTS = False
-    assert any(
-        line.startswith("@load_notification\t")
-        for line in [f"@{k}\t{1 if v else 0}" for k, _l, _d, v in oncord_native.hooks["options"]()]
-    )
+    assert "load_notification" in {k for k, *_ in oncord_native.hooks["options"]()}
     print("loaded notification ok")
 
     popen, which, real_name = desktop.subprocess.Popen, desktop.shutil.which, desktop.os.name
@@ -235,7 +232,6 @@ def test_core_prompts():
         if fake_flag:
             del desktop.subprocess.CREATE_NO_WINDOW
     print("desktop notifications ok")
-    print("ALL CORE PROMPT TESTS PASSED")
 
 
 if __name__ == "__main__":

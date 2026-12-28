@@ -97,7 +97,7 @@ static struct qr_list *qr_list_at(float x) {
 }
 
 // Lists place from the top or from the bottom, so only the frame says which rows belong together.
-// `alone`: not the list did it.
+// `alone`: placed by itself, not by its list.
 static void qr_place(struct qr_row *r, float x, int alone) {
     if (!alone) {
         struct qr_list *l = qr_list_at(x);

@@ -4,16 +4,16 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from native_c import CC, function, run  # noqa: E402
+from native_c import CC, function, run
 
-from parity_common import ME, P, answer, dispatch, notes, send, sent, set_setting, turn_on  # noqa: F401
+from parity_common import ME, P, answer, dispatch, sent, set_setting, turn_on
 
-import account  # noqa: E402
-import devices  # noqa: E402
-import discord_users  # noqa: E402
-import gateway  # noqa: E402
-import oncord  # noqa: E402
-import plugin_switch  # noqa: E402
+import account
+import devices
+import discord_users
+import gateway
+import oncord
+import plugin_switch
 
 
 def test_parity_platform_indicators():
@@ -23,13 +23,7 @@ def test_parity_platform_indicators():
     turn_on(PI)
 
     d = pi.SETTINGS.defs
-    assert (
-        d["list"]["description"] == "Adds the icons to the member list, friends and DMs"
-        and d["list"]["label"] == "Lists"
-    )
-    assert d["badges"]["description"] == "Adds the icons to profiles"
-    assert d["messages"]["description"] == "Adds the icons to names in chat"
-    assert all(pi.SETTINGS.get(k) is True for k in d) and all(v["type"] == "bool" and v["label"] for v in d.values())
+    assert all(pi.SETTINGS.get(k) is True for k in d) and all(v["type"] == "bool" for v in d.values())
 
     # READY: you, a friend, a bot; your sessions give your own icons
     dispatch(

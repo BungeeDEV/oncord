@@ -302,8 +302,7 @@ __attribute__((used, visibility("hidden"))) void *oncord_bar_note(void *out, uin
 #define BAR_NOTE ((void *)bar_note)
 #endif
 
-// No tile leaves the bar: a drag starts with a move while the button is down, which gets no
-// further.
+// Tiles can't be dragged out of the bar: a move with the button down gets no further.
 static void bar_hear(int which, const struct ms_event *e) {
     (void)which;
     if (e->kind != MS_MOVE) return;

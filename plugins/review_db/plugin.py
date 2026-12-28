@@ -53,7 +53,7 @@ blocked = set()
 sections = profile_lines.Sections("reviews")
 
 
-def _forget(_value=None):
+def _forget(_value):
     with lock:
         answers.clear()
 

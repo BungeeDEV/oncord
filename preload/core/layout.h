@@ -37,8 +37,8 @@ static const struct layout USUAL = {
 };
 static const struct layout *layout = &USUAL;
 
-// For numbers only plugins need: what it is in the build of builds_canary.h. tools/re/plugins.py
-// checks both.
+// A number that only plugins need: the usual one, and the one in builds_canary.h.
+// tools/re/plugins.py checks both.
 #define NUMBER(usual, other) (layout == &USUAL ? (usual) : (other))
 
 struct start {

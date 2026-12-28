@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.request import url2pathname
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "core"))
-from helpers import remove  # noqa: E402
+from helpers import remove
 
 import updater
 

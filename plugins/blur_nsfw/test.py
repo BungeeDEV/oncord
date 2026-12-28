@@ -7,9 +7,9 @@ import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import PATH, FakeApi, message, wait_until  # noqa: E402
+from helpers import PATH, FakeApi, message, wait_until
 
-from parity_common import ME, P, answer, dispatch, go_to, send, sent, set_setting, turn_on  # noqa: E402
+from parity_common import ME, P, answer, dispatch, go_to, send, sent, set_setting, turn_on
 
 import oncord_guilds
 

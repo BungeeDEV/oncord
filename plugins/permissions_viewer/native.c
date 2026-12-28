@@ -15,8 +15,7 @@ static void pv_install_profile(const struct native_build *b) {
         fprintf(stderr, "[oncord] PermissionsViewer: couldn't get into the profile\n");
 }
 
-// Registered twice, as the two parts have a table each: one still works where the other doesn't
-// fit.
+// Two plugins with a table each: one still works where the other doesn't fit.
 NATIVE_PLUGIN(permissions_viewer, "PermissionsViewer", DL_BUILDS, DL_NFN, CP_NDATA, pv_install);
 #undef NATIVE_PLUGINS
 #define NATIVE_PLUGINS (&permissions_viewer)

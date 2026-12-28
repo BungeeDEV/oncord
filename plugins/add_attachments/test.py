@@ -6,12 +6,12 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import FakeApi, message, wait_until  # noqa: E402
+from helpers import FakeApi, message, wait_until
 
-from parity_common import ME, P, dispatch, menu, notes, shows, turn_on  # noqa: E402
+from parity_common import ME, P, dispatch, menu, notes, shows, turn_on
 
-import oncord  # noqa: E402
-import plugin_tools  # noqa: E402
+import oncord
+import plugin_tools
 
 N = "AddAttachments"
 aa = P[N]

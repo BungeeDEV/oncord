@@ -2,7 +2,7 @@
 """Puts oncord's licence and those of everything built into a Windows program into FOLDER/LICENSE.txt and
 THIRD-PARTY.txt.
 
-python tools/ci/licences.py FOLDER, with the Python that builds the program
+    python tools/ci/licences.py FOLDER       with the Python that builds the program
 """
 
 import re

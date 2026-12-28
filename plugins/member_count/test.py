@@ -5,9 +5,9 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import METHOD_PATH, PATH, FakeApi, wait_for  # noqa: E402
+from helpers import METHOD_PATH, PATH, FakeApi, wait_for
 
-from parity_common import P, menu, turn_on  # noqa: E402
+from parity_common import P, menu, turn_on
 
 mc = P["MemberCount"]
 

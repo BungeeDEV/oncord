@@ -131,7 +131,7 @@ if SETTINGS.store.logEdits: ...
 ```
 
 The types are `bool`, `select`, `string`, `number` and `color` (six hex digits, `"2a1f3d"`; Settings shows a colour picker).
-`button` (its `options` are buttons, `on_click` gets the clicked one's value) `info` (only a text) and `add` (a field for something new, which `set` gets) save nothing. For a list
+`button` (its `options` are buttons, `on_click` gets the clicked one's value), `info` (only a text) and `add` (a field for something new, which `set` gets) save nothing. For a list
 that changes, such as saved commands, `define_settings(NAME, defs, more=fn)`: see `core/plugin_settings.py`.
 They show up in Settings by themselves. In a port, use Vencord's setting names and defaults, and your own words.
 
@@ -178,7 +178,7 @@ All from `oncord_api`. Look here first:
 |---|---|
 | `outgoing_message(req)`, `set_json_body(req, body)` | change a message you send |
 | `outside_code(text, change)` | change a text, but not the code in it |
-| `theirs(message)`, `someone_else(id)` | is it someone else's? Leave the user's own messages and profile as they are: an edit would post what you showed |
+| `theirs(message)` | is it someone else's? Leave the user's own messages and profile as they are: an edit would post what you showed |
 | `messages_in(event, data)`, `top_messages(data)` | the messages in an event or an answer |
 | `watch_messages(note)`, `hide_fields(*keys)` | ready-made hooks: show every message to a function, empty some fields everywhere |
 | `walk(data, fn)`, `users_in(data)` | every dict or user inside something |

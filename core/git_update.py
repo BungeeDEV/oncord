@@ -20,7 +20,6 @@ OURS = re.compile(
 NOTE = "git-update.json"
 # the commit the last update installed, and the one from before it
 INSTALLED, BEFORE = "refs/oncord/installed", "refs/oncord/before"
-MOVED = "The branch moved meanwhile, so nothing was changed"
 
 
 class Refused(Exception):
@@ -60,9 +59,8 @@ def _git(root, *args, timeout=120, lock=None):
     """Its output, as bytes."""
     config = dict(_CONFIG)
     if args[0] in ("fetch", "read-tree", "update-ref"):  # hooks can be in the configuration too
-        for line in _run(
-            root, ["config", "--name-only", "--get-regexp", r"^hook\..*\.event$"], {}, 10, None
-        ).stdout.split(b"\n"):
+        found = _run(root, ["config", "--name-only", "--get-regexp", r"^hook\..*\.event$"], {}, 10, None)
+        for line in found.stdout.split(b"\n"):
             if line:
                 config[os.fsdecode(line)] = ""
     r = _run(root, args, config, timeout, lock)

@@ -7,13 +7,13 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import PATH, FakeApi, message, remove  # noqa: E402
+from helpers import PATH, FakeApi, message, remove
 
-from parity_common import ME, P, answer, dispatch, menu, notes, send, sent, shows, turn_on  # noqa: E402
+from parity_common import ME, P, answer, dispatch, menu, notes, send, sent, shows, turn_on
 
-import oncord  # noqa: E402
-import oncord_api  # noqa: E402
-import oncord_native  # noqa: E402
+import oncord
+import oncord_api
+import oncord_native
 
 
 def test_parity_hide_media():

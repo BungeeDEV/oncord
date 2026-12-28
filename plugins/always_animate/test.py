@@ -8,7 +8,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
-import native_c  # noqa: E402
+import native_c
 
 CODE = r"""
 #include <assert.h>
@@ -85,7 +85,7 @@ int main(void) {
 
 def test_native():
     src = (ROOT / "plugins/always_animate/native.c").read_text(encoding="utf-8")
-    src = re.sub(r"^#(include|undef|define NATIVE_PLUGINS) .*\n|^#undef .*\n", "", src, flags=re.M)
+    src = re.sub(r"^#(include|undef|define NATIVE_PLUGINS) .*\n", "", src, flags=re.M)
     assert native_c.run(CODE % src, sanitizer=None) in (None, "ok\n")
 
 

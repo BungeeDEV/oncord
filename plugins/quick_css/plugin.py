@@ -95,10 +95,8 @@ ALIASES = {
 
 # token -> the variables that set it if nothing else in the file does, the first one there wins
 FALLBACKS = {
-    "background-base-lowest": (
-        "background-tertiary",
-        "bg-base-tertiary",
-    ),  # the lists have one colour: the channel list's
+    # the lists have one colour: the channel list's
+    "background-base-lowest": ("background-tertiary", "bg-base-tertiary"),
     "background-base-low": ("background-secondary", "bg-base-secondary"),
 }
 

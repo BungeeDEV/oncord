@@ -30,7 +30,7 @@ def test_native_better_upload_button():
         assert {"BUB_BUILD_A", "BUB_BUILD_B"} <= set(t["start"]), osname
     src = (NATIVE.parent.parent / "plugins" / "better_upload_button" / "native.c").read_text(encoding="utf-8")
 
-    HARNESS = r"""
+    harness = r"""
     #include <stdio.h>
     #include <stdint.h>
     #include <string.h>
@@ -72,6 +72,8 @@ def test_native_better_upload_button():
     static const uint8_t *bub_elem = ELEM;
     %(event)s
     %(build)s
+    static void *bub_build_a(void *o, uint8_t *c, void *w, void *x);
+    static void *bub_build_b(void *o, uint8_t *c, void *w, void *x);
     /* stand-ins */
     static uint8_t closure[0x48]; static char log_[256]; static int fail_open;
     static void *WINDOW = (void *)0x777, *APP = (void *)0xa99;
@@ -140,68 +142,30 @@ def test_native_better_upload_button():
     }
     """
     code = (
-        HARNESS
+        harness
         % {
             "defs": defines(src, "BUB_RECENT", "BUB_GONE", "BUB_CLOSING"),
             "decide": function(src, "bub_decide"),
             "event": function(src, "bub_event"),
             "build": function(src, "bub_build"),
         }
+        + function(src, "bub_build_a")
         + "\n"
+        + function(src, "bub_build_b")
     )
-    code = code.replace("%(build)s", "")
-    code = code.replace(
-        "    /* stand-ins */",
-        "    static void *bub_build_a(void *o, uint8_t *c, void *w, void *x);\n"
-        "    static void *bub_build_b(void *o, uint8_t *c, void *w, void *x);\n    /* stand-ins */",
-    )
-    code += function(src, "bub_build_a") + "\n" + function(src, "bub_build_b") + "\n"
     out = run(code)
     if out is None:
         print("BetterUploadButton: table ok; no C compiler, C half skipped")
         return
     lines = out.splitlines()
-    assert lines[0].split() == [
-        "[menu",
-        "MENU]",
-        "0",
-        "[open",
-        "empty",
-        "empty!!]",
-        "[empty",
-        "empty!!]",
-        "0",
-        "[open",
-        "empty",
-        "free",
-        "empty!!]",
-        "0",
-        "[menu",
-        "MENU]",
-        "0",
-        "[menu",
-        "MENU]",
-        "0",
-        "[menu",
-        "MENU]",
-    ], lines
-    assert lines[1].split() == ["0[open", "drop-err", "empty", "free", "empty!!]", "0[menu", "MENU]"], lines
-    assert lines[2].split()[:-2] == [
-        "0[open",
-        "empty",
-        "empty!!]",
-        "[empty",
-        "empty!!]",
-        "[menu",
-        "MENU]",
-        "[menu",
-        "MENU]",
-        "[menu",
-        "MENU]",
-    ], lines
-    assert lines[2].split()[-2:] == ["0[menu", "MENU]"], lines  # only one builder hooked: Phoenix's menu
+    menu, picker, empty = "[menu MENU]", "[open empty empty!!]", "[empty empty!!]"
+    assert (
+        lines[0].split() == f"{menu} 0 {picker} {empty} 0 [open empty free empty!!] 0 {menu} 0 {menu} 0 {menu}".split()
+    ), lines
+    assert lines[1].split() == f"0[open drop-err empty free empty!!] 0{menu}".split(), lines
+    # the last one: only one builder hooked
+    assert lines[2].split() == f"0{picker} {empty} {menu} {menu} {menu} 0{menu}".split(), lines
     assert lines[3] == "3 1", lines
-    menu, picker = "[menu MENU]", "[open empty empty!!]"
     assert lines[4].split() == f"0{menu} 0{menu} {menu} 0{menu} 0{picker}".split(), lines
     assert lines[5].split() == f"0{menu} 0{menu} 0{picker}".split(), lines
     print("BetterUploadButton: table ok; picker once per plain press, menu otherwise; B's closure dropped")

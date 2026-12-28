@@ -30,7 +30,7 @@ class Silent:
 
 
 sys.path.insert(0, str(ROOT / "tools/ci"))
-import licences  # noqa: E402
+import licences
 
 for name in ("mitmproxy_rs", "mitmproxy_linux"):
     Silent.name = name

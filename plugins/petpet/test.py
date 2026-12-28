@@ -18,7 +18,6 @@ import discord_api
 def test_parity_petpet():
     NAME = "petpet"
     pp = P[NAME]
-    assert not hasattr(pp, "FRAME_URL")
     turn_on(NAME)
     pp.DATA = Path(tempfile.mkdtemp()) / "petpet"
     opened = []

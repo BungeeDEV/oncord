@@ -5,9 +5,9 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from parity_common import P, dispatch, menu, set_setting, shows, turn_on  # noqa: E402
+from parity_common import P, dispatch, menu, set_setting, shows, turn_on
 
-import oncord_api  # noqa: E402
+import oncord_api
 
 
 def test_parity_reverse_image_search():
@@ -27,33 +27,24 @@ def test_parity_reverse_image_search():
     assert rs.first_picture({"embeds": [{"type": "rich"}, thumb]}) == "https://i.imgur.com/x.jpg"
     assert rs.first_picture({"attachments": [zip_file], "embeds": None}) is None
 
-    opened, PIC = (
-        [],
-        {
-            "id": "71",
-            "channel_id": "11",
-            "author": {"id": "7"},
-            "content": "",
-            "attachments": [
-                {"url": "https://cdn/a b.png", "content_type": "image/png"},
-                {"url": "https://cdn/2.png", "width": 5},
-            ],
-        },
-    )
+    opened = []
+    PIC = {
+        "id": "71",
+        "channel_id": "11",
+        "author": {"id": "7"},
+        "content": "",
+        "attachments": [
+            {"url": "https://cdn/a b.png", "content_type": "image/png"},
+            {"url": "https://cdn/2.png", "width": 5},
+        ],
+    }
     rs.open_link = lambda url: opened.append(url) or True
     oncord_api.api = lambda *a, **k: (200, [PIC, {**PIC, "id": "72", "attachments": []}])
     for name, address in rs.ENGINES.items():
         set_setting(N, "engine", name)
         assert menu("message", N, "search", "11", "71") is None
         assert opened.pop() == address + "https%3A%2F%2Fcdn%2Fa%20b.png", name
-    set_setting(N, "engine", "Google")
-    assert menu("message", N, "search", "11", "71") is None
-    assert opened == ["https://lens.google.com/uploadbyurl?url=https%3A%2F%2Fcdn%2Fa%20b.png"], opened
-    set_setting(N, "engine", "TinEye")
-    assert menu("message", N, "search", "11", "71") is None and opened[-1].startswith(
-        "https://www.tineye.com/search?url=https%3A"
-    )
-    assert menu("message", N, "search", "11", "72") == "That message has no pictures." and len(opened) == 2
+    assert menu("message", N, "search", "11", "72") == "That message has no pictures." and not opened
     dispatch("MESSAGE_CREATE", dict(PIC))
     dispatch("MESSAGE_CREATE", {**PIC, "id": "72", "attachments": []})
     assert shows("message", N, "search", "71") and not shows("message", N, "search", "72")

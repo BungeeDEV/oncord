@@ -230,9 +230,8 @@ class Matcher:
                 return None, ""
         if len(good) != 1:
             return None, ""
-        return good[
-            0
-        ], f"the only one of {max(len(there), len(twins) + 1)} copies that uses the same functions and data"
+        copies = max(len(there), len(twins) + 1)
+        return good[0], f"the only one of {copies} copies that uses the same functions and data"
 
     def need_sites(self, addrs):
         """Looks up where the old code uses these addresses, from the graph's index."""
@@ -487,7 +486,7 @@ class Matcher:
         fn = self.old.function(start)
         copies = self.candidates(self.new, fn)
         user, how_user, users = self.by_users(start)
-        voters = range(int(how_user.split()[6]) if how_user else 0)
+        voters = int(how_user.split()[6]) if how_user else 0
         named = [(user, how_user), self.by_neighbours(start, copies), self.by_pointers(start)]
         if copies:
             named.append(self.by_targets(fn, copies))
@@ -516,7 +515,7 @@ class Matcher:
             return Place(NOT_FOUND, None, why, near=near)
         goal, how = goals.pop(), "; ".join(h for _, h in named)
         if goal in copies:
-            if not self.fits_best(fn, copies, goal, sure=len(named) > 1 or len(voters) > 1):
+            if not self.fits_best(fn, copies, goal, sure=len(named) > 1 or voters > 1):
                 return Place(
                     NOT_FOUND,
                     None,

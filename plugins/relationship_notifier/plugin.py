@@ -123,11 +123,11 @@ def guild_name(g):
 
 
 def fill_names():
-    here, names = lists(), guild_names()
+    here, known = lists(), guild_names()
     found = False
     for gid, name in list(here.guilds.items()):
-        if name == gid and names.get(gid) and names[gid] != gid:
-            here.guilds[gid] = names[gid]
+        if name == gid and known.get(gid) and known[gid] != gid:
+            here.guilds[gid] = known[gid]
             found = True
     if found:
         save()

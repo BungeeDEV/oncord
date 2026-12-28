@@ -7,11 +7,11 @@ import time
 from types import SimpleNamespace
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import PATH, FakeApi  # noqa: E402
+from helpers import PATH, FakeApi
 
-from parity_common import P, answer, dispatch, go_to, sent, turn_on  # noqa: E402
+from parity_common import P, answer, dispatch, go_to, sent, turn_on
 
-from oncord_api import Later  # noqa: E402
+from oncord_api import Later
 
 
 def test_parity_valid_reply():

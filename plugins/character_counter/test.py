@@ -22,8 +22,7 @@ for osname, tables in p["os"].items():
 
 src = (NATIVE.parent.parent / "plugins" / "character_counter" / "native.c").read_text(encoding="utf-8")
 
-# right after a call to the hooked function
-work = pathlib.Path(os.environ.get("ONCORD_PHX_DIR", pathlib.Path.home() / "Downloads/oncord-work-unzip/oncord-work"))
+work = pathlib.Path(os.environ.get("ONCORD_PHX_DIR", "/nonexistent"))  # a folder with Phoenix's programs
 bins = {
     "linux": work / "dl-phx-linux/discord-phoenix",
     "windows": work / "dl-phx-win/Discord.exe",
@@ -49,7 +48,7 @@ for osname in ("linux", "windows", "mac"):
     t, data = (p["os"][osname]["2.0.101989"][k] for k in ("fn", "data"))
     render = t["CC_RENDER"]
     for key, fn in (("CC_ITOA_CALL", "CC_ITOA"), ("CC_COLOR_CALL", "CC_COLOR")):
-        ret = data[key][0] + data[key][1]
+        ret = data[key][0] + data[key][1]  # right after the call
         assert render[0] < ret < render[0] + render[1], (osname, key)
         target = t[fn][0]
         if osname == "mac":

@@ -6,12 +6,12 @@ import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from native_c import run  # noqa: E402
+from native_c import run
 
-from parity_common import P, set_setting, turn_on  # noqa: E402
+from parity_common import P, set_setting, turn_on
 
-import oncord  # noqa: E402
-import oncord_api  # noqa: E402
+import oncord
+import oncord_api
 
 HERE = pathlib.Path(__file__).resolve().parent
 
@@ -33,7 +33,7 @@ def test_parity_game_activity_toggle():
         return d
 
     turn_on("GameActivityToggle")
-    assert sends(3, pres()) == pres(), "on by default, like showCurrentGame"
+    assert sends(3, pres()) == pres(), "on by default"
     set_setting("GameActivityToggle", "showCurrentGame", False)
     assert resends
     assert sends(3, pres())["activities"] == [SONG, CUSTOM]

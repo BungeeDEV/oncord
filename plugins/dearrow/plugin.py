@@ -77,6 +77,13 @@ def tidy(title):
     return re.sub(r"(^|\s)>(\S)", r"\1\2", title)
 
 
+def best(entries):
+    """The first entry, or {} if it was voted down or is YouTube's own."""
+    first = (entries or [None])[0]
+    good = isinstance(first, dict) and (first.get("votes") or 0) >= 0 and not first.get("original")
+    return first if good else {}
+
+
 def lookup(vid):
     try:
         data = json.loads(download(API.format(vid), timeout=6).decode())
@@ -84,19 +91,9 @@ def lookup(vid):
         if error.code != 404:
             raise
         data = {}  # nobody sent anything for this video
-    title = thumb = None
-    t = (data.get("titles") or [None])[0]
-    if isinstance(t, dict) and (t.get("votes") or 0) >= 0 and not t.get("original") and t.get("title"):
-        title = tidy(t["title"])
-    th = (data.get("thumbnails") or [None])[0]
-    if (
-        isinstance(th, dict)
-        and (th.get("votes") or 0) >= 0
-        and not th.get("original")
-        and th.get("timestamp") is not None
-    ):
-        thumb = THUMB.format(vid, th["timestamp"])
-    return title, thumb
+    title = best(data.get("titles")).get("title")
+    timestamp = best(data.get("thumbnails")).get("timestamp")
+    return tidy(title) if title else None, None if timestamp is None else THUMB.format(vid, timestamp)
 
 
 def apply(msg):
@@ -210,9 +207,7 @@ EVENTS = ("MESSAGE_CREATE", "MESSAGE_UPDATE")
 
 
 def on_dispatch(event, data):
-    if event in ("MESSAGE_CREATE", "MESSAGE_UPDATE"):
-        return see(data)
-    return False
+    return event in EVENTS and see(data)
 
 
 def on_response(req, data):

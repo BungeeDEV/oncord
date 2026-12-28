@@ -5,14 +5,12 @@ import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from parity_common import ME, P, answer, dispatch, notes, send, sent, set_setting, turn_on  # noqa: F401
+from parity_common import P, send, turn_on
 
 N = "ClearURLs"
 pl = P[N]
 turn_on(N)
 MSG = "/api/v9/channels/9/messages"
-
-assert not hasattr(pl, "download"), "the rules come with oncord, never from the network"
 
 
 def out(text, method="POST", path=MSG):

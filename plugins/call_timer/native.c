@@ -9,7 +9,6 @@
 
 static struct cr_table *ct_file;
 
-// Keep in step with format_duration in plugin.py.
 static void ct_format(char *out, size_t n, long long ms, int human) {
     long long days = ms / 86400000, hours = ms % 86400000 / 3600000;
     long long minutes = ms % 3600000 / 60000, seconds = ms % 60000 / 1000;

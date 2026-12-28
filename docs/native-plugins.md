@@ -157,7 +157,7 @@ needs from the example's `native.addr.h`. `profile.h` and `dialog.h` have a tabl
 | `profile.h` | sections in a person's profile | ShowConnections, MutualGroupDMs |
 | `dialog.h` | a dialog in the middle of the window. `dl_show()` puts a box you draw yourself there; call `dl_own_window()` when it opens and closes | ServerInfo, VoiceMessages |
 | `person_card.h` | opening someone's small profile at a point. AccountPanelServerProfile has its addresses | WhoReacted |
-| `node_host.h` | Phoenix's nodes, with buttons, where it builds elements | used by those two |
+| `node_host.h` | Phoenix's nodes, with buttons, where it builds elements | `dialog.h` and `profile.h` |
 | `regions.h` | which part of the window a view is: the channel list, the chat, the member list and so on | PinDMs, QuickCSS |
 | `text_colour.h` | the colour of a text | PinDMs |
 | `boxes.h` | building rows of boxes, texts and icons in Discord's colours | MemberCount |

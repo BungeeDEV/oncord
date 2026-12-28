@@ -5,7 +5,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from parity_common import P, menu, turn_on  # noqa: E402
+from parity_common import P, menu, turn_on
 
 
 def test_parity_copy_user_urls():

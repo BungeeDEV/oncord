@@ -19,7 +19,6 @@ static struct reactors *rx_table;
 static size_t rx_mask;
 static struct timespec rx_mtime;
 
-
 static uint64_t rx_hash(uint64_t mid, const char *key, size_t n) {
     return NF_HASH(mid) ^ fnv1a((const uint8_t *)key, n);
 }
@@ -331,7 +330,6 @@ static void *more_node(const char *s) {
     n = ADD_FIXED(n, DO(FLEX_NONE, view_styled(s, MORE_STYLE, rgb | 0xe0)));
     return F(NODE_MARGIN_LEFT, DO(FLEX_NONE, F(MIN_W, n, ZOOMED(MORE_WIDTH))), AVATAR_GAP);
 }
-
 
 // A clear box over each avatar hears the mouse (mouse.h). Phoenix tells the boxes about a move of the mouse from the
 // bottom to the top, so where two avatars overlap the last one told is the one you see. Rows move under a mouse that

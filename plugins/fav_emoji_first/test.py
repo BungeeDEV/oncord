@@ -6,12 +6,12 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import FakeApi, remove, wait_until  # noqa: E402
+from helpers import FakeApi, remove, wait_until
 
-from parity_common import ME, P, answer, dispatch, send, sent, turn_on  # noqa: E402
+from parity_common import ME, P, answer, dispatch, send, sent, turn_on
 
-import account  # noqa: E402
-import plugin_switch  # noqa: E402
+import account
+import plugin_switch
 
 fe = P["FavoriteEmojiFirst"]
 enc, fields = fe.encode, fe.fields

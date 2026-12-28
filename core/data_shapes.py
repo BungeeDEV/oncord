@@ -83,7 +83,7 @@ _ITEMS_ARE_IDS = {"ids", "recipient_ids", "ringing", "roles", "users"}
 
 def misfit(data):
     """What is wrong with it, in a few words, or None."""
-    if data is None or not isinstance(data, (dict, list)):
+    if not isinstance(data, (dict, list)):
         return "the data is " + _kind(data)
     todo = [("the list", data)]
     while todo:

@@ -24,7 +24,7 @@ def expires(inv):
 
 
 def runs_out(inv):
-    """ " It runs out on 25 Dec at 02:00, or after 5 uses.", with what Discord said."""
+    """ " It runs out on 25 Dec at 02:00, or after 5 uses.", or nothing if it never does."""
     parts = [expires(inv)] if expires(inv) else []
     uses = inv.get("max_uses")
     if uses:
@@ -72,7 +72,7 @@ def menu_cancel(_uid, _gid):
     status, _ = api("DELETE", "/users/@me/invites")
     if 200 <= status < 300:
         return "Every friend invite link is cancelled now."
-    return f"Couldn't revoke them ({status})."
+    return f"Couldn't cancel them ({status})."
 
 
 def slash_commands():

@@ -138,14 +138,16 @@ def role_name(g, r):
     return "@everyone" if r.get("id") == g.get("id") else (r.get("name") or r.get("id"))
 
 
-def permission_rows(g, roles, perms):
+def everyone_bits(g, roles):
+    return next((bits(r.get("permissions")) for r in roles if r.get("id") == g.get("id")), 0)
+
+
+def givers(roles, perms):
+    """(bit, its name, the role to name for it) of every permission in perms."""
     order = roles if SETTINGS.store.permissionsSortOrder == 0 else roles[::-1]
-    rows = []
     for b, label in PERMISSIONS.items():
         if perms & (1 << b):
-            giver = next(r for r in order if bits(r.get("permissions")) & (1 << b))
-            rows.append(f"- {label} ({role_name(g, giver)})")
-    return rows
+            yield b, label, next(r for r in order if bits(r.get("permissions")) & (1 << b))
 
 
 FIRST = 6  # before "+12 more"
@@ -159,14 +161,9 @@ def labels(g, member_roles, uid):
     if why:
         return [profile_lines.item("Everything ({})".format("owner" if uid == g.get("owner_id") else why))]
     roles = sorted_roles(g, member_roles)
-    order = roles if SETTINGS.store.permissionsSortOrder == 0 else roles[::-1]
-    everyone = next((bits(r.get("permissions")) for r in roles if r.get("id") == g.get("id")), 0)
-    found = []
-    for b, label in sorted(PERMISSIONS.items(), key=lambda p: bool(everyone & (1 << p[0]))):
-        if perms & (1 << b):
-            giver = next(r for r in order if bits(r.get("permissions")) & (1 << b))
-            found.append(profile_lines.item(label, colour=giver.get("color") or 0x99AAB5))
-    return found
+    everyone = everyone_bits(g, roles)
+    found = sorted(givers(roles, perms), key=lambda p: bool(everyone & (1 << p[0])))
+    return [profile_lines.item(label, colour=giver.get("color") or 0x99AAB5) for _b, label, giver in found]
 
 
 def show(uid, gid, g=None):
@@ -200,6 +197,12 @@ def server(gid):
 
 
 NO_SERVER = "Couldn't read the server. Try again in a minute."
+NO_WINDOW = "oncord can't draw a window in this Discord."
+
+
+def name_of(uid):
+    user = known_user(uid)
+    return who(user) if user else uid
 
 
 def person(uid, gid):
@@ -239,8 +242,7 @@ def menu_copy(uid, gid):
     g, member_roles, problem = person(uid, gid)
     if problem:
         return problem
-    user = known_user(uid)
-    name = who(user) if user else uid
+    name = name_of(uid)
     roles = sorted_roles(g, member_roles)
     perms, why = compute(g, member_roles, uid)
     lines = [
@@ -253,7 +255,7 @@ def menu_copy(uid, gid):
     elif not perms:
         lines.append("No permissions here.")
     else:
-        rows = permission_rows(g, roles, perms)
+        rows = [f"- {label} ({role_name(g, giver)})" for _b, label, giver in givers(roles, perms)]
         lines += [f"Permissions ({len(rows)}):", *rows]
     if not copy_text("\n".join(lines)):
         return "Couldn't reach the clipboard."
@@ -282,7 +284,7 @@ def role_row(g, r, everyone):
 
 
 def role_rows(g, roles):
-    everyone = next((bits(r.get("permissions")) for r in g.get("roles") or [] if r.get("id") == g.get("id")), 0)
+    everyone = everyone_bits(g, g.get("roles") or [])
     return [role_row(g, r, everyone) for r in roles]
 
 
@@ -302,17 +304,13 @@ def page_of(gid, page=0):
     return NO_WINDOW
 
 
-NO_WINDOW = "oncord can't draw a window in this Discord."
-
-
 def menu_view(uid, gid):
     g, member_roles, problem = person(uid, gid)
     if problem:
         return problem
-    user = known_user(uid)
     rows = role_rows(g, sorted_roles(g, member_roles))[:ROWS]
     text = "Owns this server, so has every permission" if uid == g.get("owner_id") else ""
-    if dialogs.show(NAME, f"Permissions of {who(user) if user else uid}", text, rows=rows, place=f"{gid} {uid}"):
+    if dialogs.show(NAME, f"Permissions of {name_of(uid)}", text, rows=rows, place=f"{gid} {uid}"):
         return None
     return NO_WINDOW
 
@@ -321,8 +319,7 @@ def overwrite_row(roles, gid, o):
     """A row, and where it goes: roles first, the highest on top."""
     oid = str(o.get("id"))
     if o.get("type") in (1, "1", "member"):
-        user = known_user(oid)
-        kind, name, place = "Person", who(user) if user else oid, 1
+        kind, name, place = "Person", name_of(oid), 1
     else:
         role = roles.get(oid) or {}
         kind, name = "", "@everyone" if oid == gid else role.get("name") or oid

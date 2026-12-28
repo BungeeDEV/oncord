@@ -209,9 +209,9 @@ def literal_pattern(find):
     """A space at either end also stands for the message's edge."""
     if find.isspace():
         return re.compile(re.escape(find))
-    before = "(?:^| )" if find[0] == " " else ""
-    after = r"(?: |\Z)" if find[-1] == " " else ""
-    return re.compile(before + re.escape(find[len(before and " ") : len(find) - len(after and " ")]) + after)
+    before = "(?:^| )" if find.startswith(" ") else ""
+    after = r"(?: |\Z)" if find.endswith(" ") else ""
+    return re.compile(before + re.escape(find.removeprefix(" ").removesuffix(" ")) + after)
 
 
 def usable_rules():

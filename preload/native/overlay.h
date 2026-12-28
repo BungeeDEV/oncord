@@ -9,7 +9,7 @@
 #ifndef ONCORD_OVERLAY_H
 #define ONCORD_OVERLAY_H
 
-#define OV_MAIN_SCOPE 0xff   // the main window's overlays (other scopes: popout windows)
+#define OV_MAIN_SCOPE 0xff   // the others are popout windows
 #define OV_MAX_CBS 8
 
 // Phoenix's Vec<AnyElement> {cap, ptr, len}; an AnyElement is 32 bytes.

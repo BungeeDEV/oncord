@@ -9,11 +9,11 @@ import tempfile
 
 os.environ["XDG_CONFIG_HOME"] = tempfile.mkdtemp()
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-import check_native  # noqa: E402
-from helpers import message  # noqa: E402
-from native_c import NATIVE, run  # noqa: E402
+import check_native
+from helpers import message
+from native_c import NATIVE, run
 
-from parity_common import P, dispatch, menu, turn_on  # noqa: E402
+from parity_common import P, dispatch, menu, turn_on
 
 p = check_native.native_plugins()["hide_media"]
 ml = check_native.native_plugins()["message_latency"]

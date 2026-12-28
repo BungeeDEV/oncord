@@ -7,9 +7,10 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import check_native
 from helpers import FakeApi
 
-from parity_common import ROOT, P, notes, sent, set_setting, turn_on
+from parity_common import ROOT, P, native_click, notes, sent, set_setting, turn_on
 
 import oncord
 import oncord_api
@@ -28,18 +29,7 @@ def fake(routes):
 
 
 def click(plugin, action, cid="10", mid="20"):
-    oncord_native.REQUESTS.write_text(f"?{plugin}\t{action}\t{cid}\t{mid}\n")
-    del notes[:]
-    oncord_native.apply_requests()
-    for t in list(threading_threads()):
-        t.join(10)
-    return list(notes)
-
-
-def threading_threads():
-    import threading
-
-    return [t for t in threading.enumerate() if t.name.startswith("oncord-menu-")]
+    return native_click(f"?{plugin}\t{action}\t{cid}\t{mid}\n")
 
 
 entries = oncord_api.message_menu_entries()
@@ -99,10 +89,7 @@ pl.copy_text = lambda text: copied.append(text) or True
 turn_on()
 assert click("CopyEmojiMarkdown", "copy") == [] and not calls and not copied
 turn_on("CopyEmojiMarkdown")
-oncord_native.REQUESTS.write_text("?CopyEmojiMarkdown\tcopy\t10\n?CopyEmojiMarkdown\tcopy\tx\t20\n")
-oncord_native.apply_requests()
-for th in threading_threads():
-    th.join(10)
+native_click("?CopyEmojiMarkdown\tcopy\t10\n?CopyEmojiMarkdown\tcopy\tx\t20\n")
 assert not calls, calls
 out = click("CopyEmojiMarkdown", "copy")
 assert copied == ["<:blob:111> <a:dance:222>"], copied
@@ -211,15 +198,10 @@ pl.copy_text = lambda text: copied.append(text) or True
 assert click("JumpToTop", "top") == ["Copied the link to this channel's first message."]
 assert copied == ["https://discord.com/channels/5/10/11"], copied
 
-c = (ROOT / "plugins" / "message_menu_api" / "native.c").read_text(encoding="utf-8")
 h = (ROOT / "preload" / "native" / "menu_entries.h").read_text(encoding="utf-8")
 kinds = re.search(r"ME_KIND\[ME_KINDS\] = \{(.*?)\}", h, re.S).group(1)
 assert tuple(re.findall(r'"(\w+)"', kinds)) == oncord_api.MENUS
-addr = (ROOT / "plugins" / "message_menu_api" / "native.addr.h").read_text(encoding="utf-8")
 # macOS arm64: the sret calls and stubs (out in x8)
-sys.path.insert(0, str(ROOT / "tests"))
-import check_native
-
 mm = check_native.native_plugins()["message_menu_api"]
 assert set(mm["os"]) == {"linux", "windows", "mac"}, mm["os"].keys()
 mac = mm["os"]["mac"]["2.0.101989"]

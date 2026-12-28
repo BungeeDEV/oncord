@@ -4,6 +4,7 @@ at most half full (64 at least)."""
 
 import pathlib
 import sys
+import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
@@ -42,8 +43,6 @@ int main(int argc, char **argv) {
 }
 """
     )
-    import tempfile
-
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         out = run(code, pathlib.Path(d) / "native-x.txt")
     if out is None:
@@ -80,8 +79,6 @@ int main(int argc, char **argv) {
 }
 """
     )
-    import tempfile
-
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         out = run(code, pathlib.Path(d) / "native-x.txt")
     if out is None:

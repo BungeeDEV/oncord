@@ -39,12 +39,5 @@ EVENTS = (
 
 
 def on_dispatch(event, data):
-    if "PRESENCE" in event or event in (
-        "READY",
-        "READY_SUPPLEMENTAL",
-        "GUILD_CREATE",
-        "GUILD_MEMBERS_CHUNK",
-        "GUILD_MEMBER_LIST_UPDATE",
-        "PASSIVE_UPDATE_V2",
-    ):
+    if event in EVENTS:
         return walk(data, trim)

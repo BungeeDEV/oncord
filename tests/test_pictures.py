@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 from parity_common import P, oncord, oncord_api, tflow, turn_on, tutils
 
+import http_traffic
 import pictures
 import plugin_loader
 
@@ -129,8 +130,6 @@ def test_only_web_addresses():
 
 
 def test_the_next_plugin_still_runs():
-    import http_traffic
-
     answer = SimpleNamespace(status_code=200)
     first = SimpleNamespace(NAME="A", on_cdn=lambda req: oncord_api.later(lambda: None))
     second = SimpleNamespace(NAME="B", on_cdn=lambda req: oncord_api.later(lambda: answer))

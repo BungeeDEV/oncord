@@ -98,7 +98,7 @@ plain = [dict(c) for c in REAL]
 assert connections_page.on_connections_response(plain) is False and plain == REAL
 connections_page.hooks["native_page"] = saved
 st = next(c for c in conns if c["id"] == "silenttyping.oncord")
-assert st["visibility"] == 1 and st["id"] == "silenttyping.oncord"
+assert st["visibility"] == 1
 r = req("PATCH", "/api/v9/users/@me/connections/domain/silenttyping.oncord", {"visibility": 0})
 assert r.status_code == 200 and json.loads(r.content)["visibility"] == 0
 assert json.loads(oncord.CONFIG.read_text(encoding="utf-8"))["plugins"]["SilentTyping"] is False
@@ -113,4 +113,3 @@ assert req("PATCH", "/api/v9/users/@me/connections/github/1", {"visibility": 0})
 assert req("PATCH", "/api/v9/users/@me/connections/domain/example.com", {"visibility": 1}) is None
 assert req("DELETE", "/api/v9/users/@me/connections/spotify/s") is None
 print("connections ok")
-print("ALL CONNECTIONS TESTS PASSED")

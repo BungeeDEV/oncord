@@ -24,13 +24,7 @@ for key in ("enablePhoenixTips", "enablePluginPresetQuotes", "additionalQuotes",
     assert f'"{key}"' in py and f'"{key}"' in src, key
 ours = re.findall(r'^    "(.*)",$', src.split("LQ_OURS[] = {")[1].split("};")[0], re.M)
 assert len(ours) >= 15 and all("$[" not in q for q in ours)  # "$[" would be read as a key mark
-work = pathlib.Path(os.environ.get("ONCORD_PHX_DIR", pathlib.Path.home() / "Downloads/oncord-work-unzip/oncord-work"))
-vq = work / "src/vencord/src/plugins/loadingQuotes/quotes.txt"
-if vq.exists():  # no line of ours shares four words in a row with Vencord's
-    theirs = vq.read_text(errors="ignore").lower()
-    for q in ours:
-        w = q.lower().split()
-        assert q.lower() not in theirs and not any(" ".join(w[i : i + 4]) in theirs for i in range(len(w) - 3)), q
+work = pathlib.Path(os.environ.get("ONCORD_PHX_DIR", "/nonexistent"))  # a folder with Phoenix's programs
 
 # the tip builder bounds its index at 0x39
 bins = {

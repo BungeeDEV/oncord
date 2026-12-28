@@ -73,7 +73,6 @@ VERSION=$(app_version "$PHX")
 NAME=$(basename "$PHX" .app)   # Discord, or a test version: Discord PTB, Discord Canary
 case $NAME in *PTB) KEY=ptb ;; *Canary) KEY=canary ;; *) KEY=stable ;; esac
 
-
 PLACE=$COPIES/$VERSION
 [ $KEY = stable ] || PLACE=$PLACE-$KEY
 COPY=$PLACE/$NAME.app
@@ -104,7 +103,7 @@ without_oncord() {
 DYLIB=$ONCORD_DIR/macos/oncord_mac.dylib
 stale() {
     local d=$ONCORD_DIR f
-    for f in "$d"/macos/oncord_mac.c "$d"/macos/native_mac.c "$d"/macos/native_builds.h "$d"/preload/oncord_native.c \
+    for f in "$d"/macos/oncord_mac.c "$d"/macos/native_mac.c "$d"/macos/native_*.h "$d"/preload/oncord_native.c \
              "$d"/preload/core/* "$d"/preload/ui/* "$d"/preload/native/* "$d"/plugins/*/native.*; do
         [ "$f" -nt "$DYLIB" ] && return 0
     done

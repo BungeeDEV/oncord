@@ -266,21 +266,17 @@ def change(key, value):
         return
     if key.startswith(GRADIENT):
         _change_gradient(key, value)
-        if value and not on:
-            _switch(True)
-        _apply()
-        return
-    if key == "set" and (value in SETS or not value):
-        colours = set_colours(value) if value else {}
+    elif key == "set" and (value in SETS or not value):
         _save(None, GRADIENT)
+        _save(set_colours(value) if value else {})
     elif key in PARTS or key in REGIONS:
         colours = picked()
         colours.pop(key, None)
         if value:
             colours[key] = read_colour(value)
+        _save(colours)
     else:
         raise ValueError("no such colour")
-    _save(colours)
     if value and not on:
         _switch(True)
     _apply()

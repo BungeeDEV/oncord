@@ -14,14 +14,11 @@ import sys
 import threading
 import time
 
+from mitmproxy.net import encoding
+
 import local_only
 import logins
 from host import api_hooks, log_line, notify
-
-try:
-    from mitmproxy.net import encoding as _encoding
-except Exception:  # pragma: no cover
-    _encoding = None
 
 API_HEADERS = {}
 API_BASE = {"host": "discord.com", "path": "/api/v9"}  # as Phoenix last called it
@@ -96,11 +93,7 @@ def remember_headers(req):
     if not req.headers.get("authorization"):
         return
     fresh = {}
-    try:
-        pairs = list(req.headers.items(multi=True))  # keeps repeated headers
-    except TypeError:
-        pairs = list(req.headers.items())
-    for k, v in pairs:
+    for k, v in req.headers.items(multi=True):  # multi: a header can be there more than once
         name = k.lower()
         if name.startswith(":") or name in _PER_REQUEST:
             continue
@@ -348,8 +341,8 @@ def _send(method, url_path, data, headers, timeout, host=None):
 
 def _decode(hdrs, raw):
     enc = (hdrs.get("content-encoding") or "").strip().lower()
-    if enc and enc != "identity" and _encoding is not None:
-        raw = _encoding.decode(raw, enc)
+    if enc and enc != "identity":
+        raw = encoding.decode(raw, enc)
     return json.loads(raw) if raw else None
 
 

@@ -6,9 +6,9 @@ import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from parity_common import ME, P, dispatch, notes, send, turn_on  # noqa: E402
+from parity_common import ME, P, dispatch, notes, send, turn_on
 
-import oncord  # noqa: E402
+import oncord
 
 
 def test_parity_spotify_share_commands():

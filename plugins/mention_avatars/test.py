@@ -11,10 +11,10 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
 import check_native
-from helpers import remove  # noqa: E402
+from helpers import remove
 from native_c import KEEP, NATIVE, function, run
 
-from parity_common import P  # noqa: E402
+from parity_common import P
 
 p = check_native.native_plugins()["mention_avatars"]
 assert p["name"] == "MentionAvatars" and set(p["os"]) == {"linux", "windows", "mac"}, p["os"].keys()

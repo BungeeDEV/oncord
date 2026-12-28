@@ -36,12 +36,9 @@ def view_icon(guild_id, role_id):
     return f"{role.get('name') or 'That role'} has no icon."
 
 
-def _has(test):
-    def when(role_id):
-        role = role_info.known(role_id)
-        return None if role is None else test(role)
-
-    return when
+def has_colour(role_id):
+    role = role_info.known(role_id)
+    return None if role is None else bool(role_info.colours(role))
 
 
 def has_icon(role_id):
@@ -63,7 +60,7 @@ role_menu(
     "Copy Role Colour",
     role_info.copy_colour,
     icon="Copy",
-    when=_has(lambda r: bool(role_info.colours(r))),
+    when=has_colour,
     shown_unknown=True,
     unless="BetterRoleDot",
     top=True,

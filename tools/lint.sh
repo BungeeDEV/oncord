@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# CI's lint job (.github/workflows/checks.yml). --fix formats the C files in place first (not the
-# Python).
+# CI's lint job (.github/workflows/checks.yml). --fix formats the C files first, not the Python.
 # A tool on PATH is used if it is the pinned version, else uvx fetches that version; LINT_NO_FETCH=1
 # skips the tool instead.
 set -u

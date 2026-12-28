@@ -7,11 +7,11 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from mitmproxy.test import tflow, tutils  # noqa: E402
+from mitmproxy.test import tflow, tutils
 
-from parity_common import P, answer, dispatch, send, set_setting, turn_on  # noqa: E402
+from parity_common import P, answer, dispatch, send, set_setting, turn_on
 
-import oncord  # noqa: E402
+import oncord
 
 
 def test_parity_usrbg():

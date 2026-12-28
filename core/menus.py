@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Plugin entries in Phoenix's right-click menus: message_menu(NAME, "ids", "Copy IDs", lambda channel_id, message_id:
-...).
+"""Plugin entries in Phoenix's right-click menus:
+message_menu(NAME, "ids", "Copy IDs", lambda channel_id, message_id: ...).
 
 The handler runs in a thread as a user action (message_hover's doesn't count as one), and text it returns is shown.
 when(id) says whether an entry shows; None: not known yet. It isn't asked when the menu opens, so call menu_update()
@@ -20,7 +20,7 @@ from logs import what
 TARGETS = ("picture", "emoji", "text")  # the thing in a message that was right-clicked
 ON_BAR = ("button", "hover")  # on a message too, but not menus
 MENUS = ("message", *TARGETS, "user", "server", "role", "group", "channel", *ON_BAR)
-_menu = {}  # (menu, plugin, action) ->
+_menu = {}  # (menu, plugin, action) -> what _add_entry() was given
 _answers = {}  # (menu, plugin, action) -> {id: True/False}
 MENU_KEEP = 5000  # per entry
 ASK_FOR = 30.0  # seconds
@@ -161,7 +161,7 @@ def viewer_picture(plugin, action, picture):
     _pictures[str(plugin), str(action)] = picture
 
 
-_pictures = {}  # (plugin, action)
+_pictures = {}  # (plugin, action) -> what loads it
 _PICTURE_PATH = re.compile(r"/oncord/user/([\w.-]+)/([\w.-]+)/(\d+)/(\d+)/\d+\.png")
 
 

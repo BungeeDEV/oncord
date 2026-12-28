@@ -2,28 +2,27 @@
 """Plugins and the gateway codec, no network."""
 
 import json
+import os
 import sys
+import tempfile
+import time
 import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "core"))
-import os
-
 os.environ["ONCORD_NO_NATIVE_BRIDGE"] = "1"  # no bridge thread, no live files
+from compression import zstd
+from mitmproxy.test import tflow, tutils
+
+import connections_page
 import oncord
 
 for plugin in oncord.PLUGINS:  # on from the start here
     if plugin.NAME in ("PlatformIndicators", "QuickCSS", "SilentTyping"):
         plugin.ENABLED_BY_DEFAULT = True
-import connections_page
-
 connections_page.hooks["native_page"] = lambda: False  # tests use the fallback page
-import tempfile
-
 oncord.CONFIG = Path(tempfile.mkdtemp()) / "settings.json"  # never read your real settings
-from compression import zstd
-from mitmproxy.test import tflow, tutils
 
 
 def test_offline():
@@ -119,26 +118,17 @@ def test_offline():
         json.dumps({"op": 11}).encode(),
     ]
     for kind in ("zstd-stream", "zlib-stream", None):
-        # fake Discord compressor
+        # wire: what Discord sends; client: how Phoenix reads it
         if kind == "zlib-stream":
             c = zlib.compressobj()
             wire = [c.compress(m) + c.flush(zlib.Z_SYNC_FLUSH) for m in msgs]
-            d = zlib.decompressobj()
-
-            def client(b):
-                return d.decompress(b)
+            client = zlib.decompressobj().decompress
         elif kind == "zstd-stream":
             c = zstd.ZstdCompressor()
             wire = [c.compress(m, mode=c.FLUSH_BLOCK) for m in msgs]
-            d = zstd.ZstdDecompressor()
-
-            def client(b):
-                return d.decompress(b)
+            client = zstd.ZstdDecompressor().decompress
         else:
-            wire = list(msgs)
-
-            def client(b):
-                return b
+            wire, client = msgs, bytes
 
         gw = oncord.GatewayStream(kind)
         got = []
@@ -146,18 +136,15 @@ def test_offline():
             text = gw.decode(w)
             p = json.loads(text)
             if p.get("op") == 0:
-                for pl in oncord.PLUGINS:
-                    pl_fn = getattr(pl, "on_dispatch", None)
-                    if pl_fn:
-                        pl_fn(p["t"], p["d"])
+                for plugin in oncord.PLUGINS:
+                    if hasattr(plugin, "on_dispatch"):
+                        plugin.on_dispatch(p["t"], p["d"])
                 p["d"]["oncord"] = "📱"
                 text = json.dumps(p).encode()
             got.append(json.loads(client(gw.encode(text))))
         assert got[0]["op"] == 10 and got[2]["op"] == 11
         assert got[1]["d"]["oncord"] == "📱" and got[1]["d"]["client_status"] == {"mobile": "online"}, got[1]
         print("codec ok:", kind)
-    import time
-
     tmp = Path(tempfile.mkdtemp()) / "settings.json"
     oncord.CONFIG = tmp
     tmp.write_text(json.dumps({"plugins": {"SilentTyping": False}}))
@@ -168,8 +155,6 @@ def test_offline():
     os.utime(tmp, ns=(time.time_ns(), time.time_ns() + 10**9))
     assert req("POST", "/api/v9/channels/123/typing").response.status_code == 204, "re-enable not picked up"
     print("live toggles ok")
-
-    print("ALL OFFLINE TESTS PASSED")
 
 
 if __name__ == "__main__":

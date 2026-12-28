@@ -9,7 +9,7 @@ import tempfile
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import check_native
 
-from parity_common import P, answer, dispatch, notes, turn_on
+from parity_common import P, answer, dispatch, native_click, turn_on
 
 import oncord_api
 import oncord_guilds
@@ -22,19 +22,8 @@ oncord_native.REQUESTS = TMP / "native-requests.txt"
 calls = []
 
 
-def threads():
-    import threading
-
-    return [t for t in threading.enumerate() if t.name.startswith("oncord-menu-")]
-
-
 def click(plugin, action, role, guild):
-    oncord_native.REQUESTS.write_text(f"?{plugin}\t{action}\t{role}\t{guild}\trole\n")
-    del notes[:]
-    oncord_native.apply_requests()
-    for t in threads():
-        t.join(10)
-    return list(notes)
+    return native_click(f"?{plugin}\t{action}\t{role}\t{guild}\trole\n")
 
 
 entries = {(p, a, m): (label, when, unless) for p, a, label, _i, m, when, unless, *_ in oncord_api.menu_entries()}

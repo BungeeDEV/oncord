@@ -72,8 +72,8 @@ FILE = paths.config_dir() / "native-platforms.txt"
 devices = {}  # user id -> {"desktop": "online", ...}, only the devices they're on
 dm_users = {}  # DM channel id -> the other person's user id
 bots = set()  # user ids of bots: no icons
-_new = set()
-_all = [False]  # more than that did: write everything
+_new = set()  # user ids whose devices changed since the last write
+_all = [False]  # True: the next write is the whole file
 _file = LineFile()
 _writing = threading.Lock()  # a switch comes from another thread
 
@@ -154,9 +154,9 @@ def remember_sessions(sessions):
         if isinstance(session, dict) and session.get("status"):
             statuses.get((session.get("client_info") or {}).get("client"), set()).add(session["status"])
     on = {
-        device: next((s for s in BEST_FIRST if s in seen), min(seen))  # min: a lone "invisible"
-        for device, seen in statuses.items()
-        if seen
+        device: next((s for s in BEST_FIRST if s in several), min(several))  # min: a lone "invisible"
+        for device, several in statuses.items()
+        if several
     }
     if devices.get(uid) != on:
         devices[uid] = on

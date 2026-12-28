@@ -16,32 +16,22 @@ CODE = re.compile(r"```.+?```|``.+?``|`[^`]+`", re.S)
 
 def unspoil(text):
     code = [m.span() for m in CODE.finditer(text)]
-
-    def in_code(i):
-        return any(a <= i < b for a, b in code)
-
-    bars, i = [], 0
-    while True:
-        i = text.find("||", i)
-        if i < 0:
-            break
-        if in_code(i):
-            i = next(b for a, b in code if a <= i < b)
-            continue
-        bars.append(i)
-        i += 2
-    drop, k = set(), 0
+    bars, i = [], text.find("||")
+    while i >= 0:
+        code_end = next((b for a, b in code if a <= i < b), None)
+        if code_end is None:
+            bars.append(i)
+        i = text.find("||", code_end or i + 2)
+    drop, k = [], 0
     while k + 1 < len(bars):
         start, end = bars[k], bars[k + 1]
         if end > start + 2:  # ||||: empty, not a spoiler
-            drop.update((start, end))
+            drop += (start, end)
             k += 2
         else:
             k += 1
-    if not drop:
-        return text
     out, last = [], 0
-    for p in sorted(drop):
+    for p in drop:
         out.append(text[last:p])
         last = p + 2
     out.append(text[last:])
@@ -73,7 +63,7 @@ EVENTS = ("MESSAGE_CREATE", "MESSAGE_UPDATE")
 
 
 def on_dispatch(event, data):
-    if event in ("MESSAGE_CREATE", "MESSAGE_UPDATE"):
+    if event in EVENTS:
         return walk(data, reveal_theirs)
 
 

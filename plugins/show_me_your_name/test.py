@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
 import json
 
-from parity_common import ME, P, answer, dispatch, notes, send, sent, set_setting, turn_on  # noqa: F401
+from parity_common import ME, P, answer, dispatch, notes, send, set_setting, turn_on
 
 import account
 

@@ -8,8 +8,8 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
-import check_native  # noqa: E402
-from native_c import FILES, NATIVE, function, run  # noqa: E402
+import check_native
+from native_c import FILES, NATIVE, function, run
 
 table = check_native.native_plugins()["message_logger"]
 assert table["name"] == "MessageLogger" and set(table["os"]) == {"linux", "windows", "mac"}

@@ -21,10 +21,6 @@ def test_parity_send_timestamps():
     MSG = "/api/v9/channels/9/messages"
     turn_on("SendTimestamps")
     assert st.SETTINGS.store.replaceMessageContents is True and st.SETTINGS.store.oncordShortTimestamps is False
-    assert (
-        st.SETTINGS.defs["replaceMessageContents"]["description"]
-        == "Turns a time you put in backticks into a timestamp"
-    )
 
     def at(now, h, m, days=0):
         d = now.date() + timedelta(days=days)

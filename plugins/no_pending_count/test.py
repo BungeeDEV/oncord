@@ -5,9 +5,9 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-import check_native  # noqa: E402
+import check_native
 
-from parity_common import P  # noqa: E402
+from parity_common import P
 
 FNS = {"NP_DM_ROW", "NP_HOME_BADGE", "NP_HOME_COUNT", "NP_TITLE", "NP_APP_BADGE"}
 NITRO = "NPN_ROW"

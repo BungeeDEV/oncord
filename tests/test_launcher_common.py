@@ -7,6 +7,7 @@ import importlib.util
 import io
 import os
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -159,24 +160,17 @@ import proxy_args
 
 fake_proxy = root / "core" / "proxy_run.py"
 fake_proxy.write_text('import os, sys\nprint(f"pid {os.getpid()}", *sys.argv[1:], sep="\\n")\n')
-expected = [
-    sys.executable,
-    "-s",
-    str(fake_proxy),
-    "-q",
-    "--listen-host",
-    "127.0.0.1",
-    "--set",
-    "confdir=/d a/mitmproxy",
-    "--mode",
-    "reverse:https://discord.com@47630",
-    "--set",
-    "keep_host_header=true",
-    "--set",
-    "connection_strategy=lazy",
-    "-s",
-    "/o/core/oncord.py",
-]
+
+
+def options(confdir, port):
+    return [
+        *("-q", "--listen-host", "127.0.0.1", "--set", f"confdir={confdir}"),
+        *("--mode", f"reverse:https://discord.com@{port}"),
+        *("--set", "keep_host_header=true", "--set", "connection_strategy=lazy"),
+    ]
+
+
+expected = [sys.executable, "-s", str(fake_proxy), *options("/d a/mitmproxy", 47630), "-s", "/o/core/oncord.py"]
 assert proxy_args.command("/d a/mitmproxy", 47630, "/o/core/oncord.py") == expected
 p = subprocess.Popen(
     [sys.executable, str(root / "core/proxy_args.py"), "/d a/mitmproxy", "47630", "/o/core/oncord.py"],
@@ -210,22 +204,8 @@ r = subprocess.run(
         "USER": "me",
     },
 )
-out = r.stdout.splitlines()
-assert out[1:] == [  # exit status not checked: the EXIT trap kills a proxy that is gone
-    "-q",
-    "--listen-host",
-    "127.0.0.1",
-    "--set",
-    f"confdir={data}/mitmproxy",
-    "--mode",
-    "reverse:https://discord.com@47630",
-    "--set",
-    "keep_host_header=true",
-    "--set",
-    "connection_strategy=lazy",
-    "-s",
-    f"{root}/core/oncord.py",
-], r
+# exit status not checked: the EXIT trap kills a proxy that is gone
+assert r.stdout.splitlines()[1:] == [*options(f"{data}/mitmproxy", 47630), "-s", f"{root}/core/oncord.py"], r
 assert (data / "proxy-stamp").read_text(encoding="utf-8").split()[1] == sh("code_stamp").strip()
 
 mitm_runs = tmp / "mitm-runs"
@@ -324,20 +304,7 @@ win.DATA.mkdir()
 win.port_open = win_port
 win.time = type("T", (), {"sleep": staticmethod(win_sleep)})
 win.start_proxy()
-assert started == [[str(win.ROOT / "proxy" / "oncord-proxy.exe"), *proxy_args.mitmdump_args(win.CONFDIR, port)]]
-assert started[0][1:] == [
-    "-q",
-    "--listen-host",
-    "127.0.0.1",
-    "--set",
-    f"confdir={win.CONFDIR}",
-    "--mode",
-    f"reverse:https://discord.com@{port}",
-    "--set",
-    "keep_host_header=true",
-    "--set",
-    "connection_strategy=lazy",
-]
+assert started == [[str(win.ROOT / "proxy" / "oncord-proxy.exe"), *options(win.CONFDIR, port)]]
 assert (win.DATA / "proxy.log").stat().st_size == 0 and (win.DATA / "proxy.log.1").exists()
 assert waits == [False] * 3 and polls == [True, True], (waits, polls)
 started.clear()
@@ -366,8 +333,6 @@ took = time.time() - t
 assert pid.isdigit(), pid
 assert 0.5 < took < 5, took
 assert sh(f'start_proxy "{fake_self}"', ONCORD_PORT=str(port)) == f"oncord: proxy already running on :{port}\n"
-import signal
-
 os.killpg(int(pid), signal.SIGTERM)  # setsid made the stand-in its group's leader
 
 shutil.rmtree(tmp, ignore_errors=True)

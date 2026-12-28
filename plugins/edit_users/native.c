@@ -160,7 +160,8 @@ static void eu_clicked(uint32_t button) {
     else if (i == EU_SAVE || i == EU_RESET) eu_send(i == EU_RESET);
 }
 
-// Three handlers that differ only by address (`f` keeps the compiler from making them one)
+// The address of a handler says which field it is for. Each writes something else, or the compiler could make
+// them one.
 static volatile int eu_field_clicked;
 static void eu_field0(uint32_t button) { eu_field_clicked = (int)button; }
 static void eu_field1(uint32_t button) { eu_field_clicked = (int)button + 1; }

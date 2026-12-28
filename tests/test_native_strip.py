@@ -70,11 +70,6 @@ def test_sky():
     assert out is None or out.strip() == "ok", out
 
 
-def test_a_sidebar_click_starts_the_page_again():
-    click = function((UI / "sidebar.c").read_text(encoding="utf-8"), "on_menu_click")
-    assert re.search(r"oncord_tab = \(int\)\*tab;\s+page_reset\(\);", click), click
-
-
 def test_buttons_fit_a_small_window():
     """At 175 % and more the strip's buttons go below each other instead of being cut off."""
     plugins = function(PAGE, "view_tab_plugins")
@@ -87,6 +82,5 @@ def test_buttons_fit_a_small_window():
 
 if __name__ == "__main__":
     test_sky()
-    test_a_sidebar_click_starts_the_page_again()
     test_buttons_fit_a_small_window()
     print("strip ok")

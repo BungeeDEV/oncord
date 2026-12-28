@@ -64,11 +64,11 @@ static int fef_is_fav(const struct fef_favs *d, const struct fef_row *r) {
     return 0;
 }
 
-// Both parts keep Phoenix's order. Returns how many favourites there are.
-static size_t fef_sort(const struct fef_favs *d, uint8_t *rows, size_t n) {
+// Both parts keep Phoenix's order.
+static void fef_sort(const struct fef_favs *d, uint8_t *rows, size_t n) {
     size_t favs = 0;
     uint8_t *others = malloc(n * FEF_ROW);
-    if (!others) return 0;
+    if (!others) return;
     for (size_t i = 0; i < n; i++) {
         uint8_t *row = rows + i * FEF_ROW;
         if (!fef_is_fav(d, (const struct fef_row *)row)) memcpy(others + (i - favs) * FEF_ROW, row, FEF_ROW);
@@ -76,7 +76,6 @@ static size_t fef_sort(const struct fef_favs *d, uint8_t *rows, size_t n) {
     }
     memcpy(rows + favs * FEF_ROW, others, (n - favs) * FEF_ROW);
     free(others);
-    return favs;
 }
 
 typedef struct fef_vec *(*fef_search_fn)(struct fef_vec *out, void *state, void *place, const char *text, size_t text_len,

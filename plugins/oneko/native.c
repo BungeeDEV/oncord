@@ -283,7 +283,6 @@ static void onk_redraw(void) {
     }
 }
 
-static void onk_tick(void);
 static void onk_run_step(void) {
     onk_stepping = 0;
     float mx, my;

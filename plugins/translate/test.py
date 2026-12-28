@@ -7,7 +7,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import METHOD_PATH, FakeApi  # noqa: E402
+from helpers import METHOD_PATH, FakeApi
 
 from parity_common import P, dispatch, menu, send, set_setting, shows, turn_on
 
@@ -17,21 +17,13 @@ import oncord_api
 def test_parity_translate():
     tr = P["Translate"]
     turn_on("Translate")
-    assert tr.NAME == "Translate"
     real_google = tr.google
-
-    class R(io.BytesIO):
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *a):
-            pass
 
     seen = []
 
     def fake_open(req, timeout=None):
         seen.append((req.full_url, timeout))
-        return R(
+        return io.BytesIO(
             json.dumps(
                 [[["Hello ", "Hola ", None, None, 10], ["friend", "amigo", None, None, 10]], None, "es"]
             ).encode()

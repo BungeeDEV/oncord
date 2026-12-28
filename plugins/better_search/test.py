@@ -8,7 +8,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
 from urllib.parse import parse_qsl, urlparse
 
-from parity_common import P, send, turn_on  # noqa: E402
+from parity_common import P, send, turn_on
 
 
 def test_parity_better_search():

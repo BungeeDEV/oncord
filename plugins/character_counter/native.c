@@ -84,7 +84,7 @@ static uintptr_t cc_caller(void *ra) {
 // Where a checked call instruction (a data row) returns to.
 static uintptr_t cc_after(int call) { return cc_b->data[call].addr + cc_b->data[call].len; }
 
-__attribute__((unused)) static void *cc_new_hook(void *out, const uint8_t *text, size_t len, size_t limit) {
+static void *cc_new_hook(void *out, const uint8_t *text, size_t len, size_t limit) {
     void *r = CALL_OUT(cc_orig_new, out, text, len, limit);
     if (native_on(CC_NAME)) cc_force((uint8_t *)out, text, len, limit);
     return r;
@@ -115,11 +115,6 @@ static int cc_itoa_ours(void *out) {
     s[1] = (size_t)(uintptr_t)p;
     s[2] = (size_t)n;
     return 1;
-}
-
-__attribute__((unused)) static void *cc_itoa_hook(void *out, const int64_t *value) {
-    if (cc_drawing && cc_caller(__builtin_return_address(0)) == cc_after(CC_ITOA_CALL) && cc_itoa_ours(out)) return out;
-    return CALL_OUT(cc_orig_itoa, out, value);
 }
 
 static void *cc_color_hook(void *node, uint32_t rgba) {
@@ -161,6 +156,10 @@ __attribute__((used, visibility("hidden"))) void *oncord_character_counter_itoa(
 #define CC_NEW_DETOUR ((void *)oncord_character_counter_new_thunk)
 #define CC_ITOA_DETOUR ((void *)oncord_character_counter_itoa_thunk)
 #else
+static void *cc_itoa_hook(void *out, const int64_t *value) {
+    if (cc_drawing && cc_caller(__builtin_return_address(0)) == cc_after(CC_ITOA_CALL) && cc_itoa_ours(out)) return out;
+    return CALL_OUT(cc_orig_itoa, out, value);
+}
 #define CC_NEW_DETOUR ((void *)cc_new_hook)
 #define CC_ITOA_DETOUR ((void *)cc_itoa_hook)
 #endif

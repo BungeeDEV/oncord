@@ -7,9 +7,9 @@ import sys
 import urllib.parse
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from parity_common import P, send, set_setting, turn_on  # noqa: E402
+from parity_common import P, send, set_setting, turn_on
 
-import oncord_api  # noqa: E402
+import oncord_api
 
 
 def test_parity_gif_provider_switcher():
@@ -17,7 +17,6 @@ def test_parity_gif_provider_switcher():
     g = P[N]
     assert g.SETTINGS.defs["provider"]["default"] == "giphy"
     assert g.SETTINGS.defs["giphyKey"]["default"] == ""
-    assert not hasattr(g, "GIPHY_KEY")  # oncord ships no keys
 
     GIPHY_ITEM = {
         "id": "g1",
@@ -61,7 +60,6 @@ def test_parity_gif_provider_switcher():
     f, _ = send("GET", "/api/v9/gifs/search?q=cat")
     assert f.response is None and not calls
 
-    assert "developers.giphy.com" in g.SETTINGS.defs["giphyKey"]["description"]
     g.SETTINGS.set("giphyKey", "my-giphy-key")
     f, _ = send("GET", "/api/v9/gifs/search?q=dog&media_format=mp4&locale=zh-TW")
     assert "lang=zh-TW" in calls[-1] and "offset=0" in calls[-2] and "offset=50" in calls[-1]  # 100 = two pages

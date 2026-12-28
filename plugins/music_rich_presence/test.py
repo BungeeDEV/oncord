@@ -8,9 +8,9 @@ import urllib.parse
 from types import SimpleNamespace
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from parity_common import P, set_setting, turn_on  # noqa: E402
+from parity_common import P, set_setting, turn_on
 
-import oncord  # noqa: E402
+import oncord
 import oncord_api
 
 N = "MusicRichPresence"
@@ -61,7 +61,7 @@ def fake_api(method, path, body=None):
     ]
 
 
-import plugin_tools  # noqa: E402
+import plugin_tools
 
 
 class Endless(io.BytesIO):
@@ -134,7 +134,7 @@ pres = {"status": "online", "activities": [{"type": 2, "name": "Spotify", "appli
 oncord.apply_send(3, pres)
 assert all(x.get("application_id") != APP for x in pres["activities"])
 
-import base64  # noqa: E402
+import base64
 
 
 def sharing(status):
@@ -167,7 +167,7 @@ pres = {"status": "online", "activities": [{"type": 2, "name": "Spotify", "appli
 oncord.apply_send(3, pres)
 assert pres["activities"][-1]["application_id"] == APP
 set_setting(N, "hideWithActivity", True)
-from parity_common import dispatch  # noqa: E402
+from parity_common import dispatch
 
 dispatch("SESSIONS_REPLACE", [{"session_id": "x", "activities": [{"type": 0, "name": "Game", "application_id": "5"}]}])
 pres = {"status": "online", "activities": []}
@@ -228,7 +228,7 @@ assert m.state["activity"] is None and len(resent) == n + 1
 pres = {"status": "online", "activities": [{"application_id": APP, "name": "old"}]}
 assert oncord.apply_send(3, pres) is not False and pres["activities"] == []
 
-import urllib.error  # noqa: E402
+import urllib.error
 
 
 def refused(url):

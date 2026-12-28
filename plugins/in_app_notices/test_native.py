@@ -7,7 +7,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
-from native_c import NATIVE, THEME, function, run  # noqa: E402
+from native_c import NATIVE, THEME, function, run
 
 src = (ROOT / "plugins" / "in_app_notices" / "native.c").read_text(encoding="utf-8")
 start = src.index("enum {\n    IAN_BG,")

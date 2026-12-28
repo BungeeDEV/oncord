@@ -44,21 +44,20 @@ def markdown(name, eid, animated):
     return f"<{'a' if animated else ''}:{name}:{eid}>"
 
 
+def in_text(text):
+    return [markdown(name, eid, animated) for animated, name, eid in EMOJI.findall(text or "")]
+
+
 def emojis_of(msg):
-    out = []
-    texts = [msg.get("content") or ""]
-    for s in msg.get("message_snapshots") or []:
-        texts.append(((s or {}).get("message") or {}).get("content") or "")
-    for t in texts[:1]:
-        out += [markdown(n, i, a) for a, n, i in EMOJI.findall(t)]
+    out = in_text(msg.get("content"))
     for r in msg.get("reactions") or []:
         e = (r or {}).get("emoji") or {}
         if e.get("id"):
             out.append(markdown(e.get("name"), e["id"], e.get("animated")))
         elif e.get("name") and SETTINGS.store.copyUnicode:
             out.append(e["name"])
-    for t in texts[1:]:
-        out += [markdown(n, i, a) for a, n, i in EMOJI.findall(t)]
+    for s in msg.get("message_snapshots") or []:
+        out += in_text(((s or {}).get("message") or {}).get("content"))
     return list(dict.fromkeys(out))
 
 

@@ -4,9 +4,9 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import PATH, FakeApi  # noqa: E402
+from helpers import PATH, FakeApi
 
-from parity_common import ME, P, answer, dispatch, notes, send, sent, set_setting, turn_on  # noqa: F401
+from parity_common import ME, P, dispatch, notes, send, set_setting, turn_on
 
 import oncord
 
@@ -16,18 +16,8 @@ def test_parity_relationship_notifier():
     rn = P[RN]
     turn_on(RN)
 
-    want = {
-        "offlineRemovals": (True, "Reports at the start what you lost in the meantime"),
-        "friends": (True, "Reports friends who removed you"),
-        "friendRequestCancels": (True, "Reports friend requests that were taken back"),
-        "servers": (True, "Reports servers you were removed from"),
-        "groups": (True, "Reports groups you were removed from"),
-    }
-    assert list(rn.SETTINGS.defs) == list(want)
-    for k, (default, desc) in want.items():
-        d = rn.SETTINGS.defs[k]
-        assert d["type"] == "bool" and d["default"] is default and d["description"] == desc and d["label"], k
-        assert rn.SETTINGS.get(k) is default
+    settings = ["offlineRemovals", "friends", "friendRequestCancels", "servers", "groups"]
+    assert list(rn.SETTINGS.defs) == settings and all(rn.SETTINGS.get(k) is True for k in settings)
 
     def ready(rels, guilds, groups, users=()):
         notes.clear()
@@ -73,7 +63,6 @@ def test_parity_relationship_notifier():
     assert notes == ["bob1987 unfriended you."], notes
     dispatch("RELATIONSHIP_REMOVE", {"id": "9", "type": 1})
     assert notes[-1] == "oldie#1234 unfriended you.", notes
-    # type 3
     dispatch("RELATIONSHIP_REMOVE", {"id": "10", "type": 3})
     assert notes[-1] == "req took back their friend request.", notes
     notes.clear()

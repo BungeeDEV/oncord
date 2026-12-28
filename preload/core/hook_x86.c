@@ -55,7 +55,6 @@ static int replace(uint8_t *fn, size_t len, void *with) {
 }
 #endif
 
-
 #ifdef HAVE_THEME_START   // (the build tables say where THEME starts)
 // hook() for a function whose first bytes end before a relative call: direct (e8 rel32: Windows) or
 // through a GOT slot (ff 15 rel32: Linux). rax is free at a call. macOS doesn't need it.
@@ -90,8 +89,8 @@ static void *hook_call(uint8_t *fn, const uint8_t *expect, size_t n, void *detou
     return t;
 }
 
-// The same before a conditional jump (0f 8x rel32): the trampoline jumps over its jump back to one
-// that goes where Phoenix's went.
+// The same before a conditional jump (0f 8x rel32). The trampoline ends in two jumps: back into fn,
+// and to where the conditional one goes.
 __attribute__((unused)) static void *hook_branch(uint8_t *fn, const uint8_t *expect, size_t n, void *detour) {
     if (n < 8 || n > 64 || memcmp(fn, expect, n) || fn[n] != 0x0f || (fn[n + 1] & 0xf0) != 0x80) return NULL;
     uint8_t *next = fn + n + 6;

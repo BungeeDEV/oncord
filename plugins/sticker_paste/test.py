@@ -7,7 +7,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
-import native_c  # noqa: E402
+import native_c
 
 CODE = r"""
 #include <assert.h>

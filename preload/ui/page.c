@@ -260,7 +260,6 @@ static void redraw_page(void *page, void *app) {
         ((void (*)(void *, uint32_t, uint32_t))at(APP_NOTIFY))(app, ((uint32_t *)page)[0], ((uint32_t *)page)[1]);
 }
 
-
 // In the Rc, after its counts, variant 0 = String {cap, ptr, len}
 static int is_input_msg(void **msg) {
 #ifdef INPUT_MSG_VTABLE_TWIN   // macOS: the type's vtable twice (see macos/native_builds.h)
@@ -317,7 +316,7 @@ static void *view_whats_new(void *style) {
     for (size_t i = 0; i < nabout; i++) {
         if (about[i][0] == '*') {
             box = ((gap_fn)at(NODE_GAP))(col(flex(((node0_fn)at(NODE_NEW))())), ((rem_fn)at(REM))(2));
-            box = add(box, view_heading_as(about[i] + 1, have_looks() ? 3 : 7, style));
+            box = add(box, view_heading(about[i] + 1, style));
         } else if (about[i][0] == '-' && box) {
             snprintf(item, sizeof item, "\xe2\x80\xa2  %s", about[i] + 1);
             box = add(box, view_text((node_text_fn)at(DESC_TEXT), kept(whole_chars(item)), style));
@@ -420,7 +419,6 @@ static void *view_page_plain(void *style) {
 #undef SECTION
     return page;
 }
-
 
 static void *view_buttons(void **b, size_t n) {
     void *r = GAP(DO(FLEX_WRAP, ROW(NEW())), 8);
@@ -620,7 +618,7 @@ static void *view_risk(const struct plugin *p, void *style) {
     };
     words = ADD(ADD(GAP(COL(NEW()), 12), words), view_buttons(b, 2));
     return ADD(box, ADD(words, DESC("Client mods are against Discord's rules, and this plugin has a risk of its own. We don't know of anyone who got "
-                                    "banned for a client mod, but nobody can promise that it never happens.")));
+                                    "banned for a client mod, but it could happen.")));
 }
 
 static void *view_plugin_card(size_t i, void *style) {
@@ -954,8 +952,8 @@ static int oncord_is_open(void) {
 
 static int has_sky(void) { return oncord_tab != TAB_PLUGINS || open_plugin < 0; }
 
-// Is the proxy at work for the page? The moving sky's draws show its news, else a few plain ones
-// do.
+// Could the proxy have news for the page soon? If the sky doesn't move, the page is drawn a few more
+// times to show it.
 static int news_due(void) {
     if (oncord_now_ms() - clicked_at < (has_sky() ? NEWS_MS : SETTINGS_NEWS_MS)) return 1;
     return oncord_tab == TAB_UPDATER && update_busy();

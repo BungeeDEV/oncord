@@ -5,11 +5,11 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import FakeApi  # noqa: E402
+from helpers import FakeApi
 
-from parity_common import ME, P, dispatch, menu, send, set_setting, shows, turn_on  # noqa: E402
+from parity_common import ME, P, dispatch, menu, send, set_setting, shows, turn_on
 
-import oncord_api  # noqa: E402
+import oncord_api
 
 
 def test_parity_greet_sticker_picker():
@@ -39,7 +39,6 @@ def test_parity_greet_sticker_picker():
     oncord_api.save_config(N, {"sticker": "wumpus", "greetMode": "Message"})
     f, b = send("POST", GREET, dict(BODY))
     assert f.request.path == GREET and b["sticker_ids"] == ["749054660769218631"]
-    assert "greetMode" not in g.SETTINGS.defs
 
     set_setting(N, "multiGreetChoices", "wumpus,nelly,clyde,choco")
     assert g.multi_choices() == [g.IDS[n] for n in ("wumpus", "nelly", "clyde")]

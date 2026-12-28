@@ -35,7 +35,8 @@ static void go(void *self, void *event, void *window, void *app) {
     if (byte != *(uint8_t *)self) byte = *(uint8_t *)self, changes++;
 }
 static click_fn page_click_call = go;
-static void page_reset(void) {}
+static int reset_on = -1;
+static void page_reset(void) { reset_on = oncord_tab; }
 """
     + "\n".join(function(SIDEBAR, name) for name in ("name_page", "on_menu_click"))
     + "\n"
@@ -54,6 +55,7 @@ int main(void) {
     on_menu_click(&tab, NULL, NULL, NULL);
     assert(byte == PAGE_PHOENIX && oncord_is_open() && oncord_tab == 2 && !strcmp(name, "oncord "));
     assert(page_selected(byte) == 0xff);
+    assert(reset_on == 2);   // the new tab starts afresh
 
     // Discord's row, drawn while oncord's page is open
     memcpy(e + ENTRY_ID, "\x09us-oncord", 10);

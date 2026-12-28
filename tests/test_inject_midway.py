@@ -19,9 +19,9 @@ from mitmproxy.websocket import WebSocketMessage
 from wsproto.frame_protocol import Opcode
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "core"))
-import gateway  # noqa: E402
-import injector  # noqa: E402
-from gateway_codec import GatewayStream  # noqa: E402
+import gateway
+import injector
+from gateway_codec import GatewayStream
 
 injector.remember_loop = lambda: None
 

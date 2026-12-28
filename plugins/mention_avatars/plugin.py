@@ -44,11 +44,9 @@ def avatar_url(user):
     """None if not known. Never a server avatar: only new messages say which one someone has. Always webp: Phoenix
     draws it as a still emoji."""
     uid = str(user.get("id") or "")
-    if not uid.isdigit():
+    if not uid.isdigit() or "avatar" not in user:  # a partial user object: not the same as having none
         return None
-    if "avatar" not in user:
-        return None  # a partial user object: not the same as having none
-    elif user.get("avatar"):
+    if user["avatar"]:
         path = f"/avatars/{uid}/{user['avatar']}.webp?size={SIZE}"
     else:
         path = default_avatar(uid).removeprefix(CDN)
@@ -76,7 +74,7 @@ def round_picture(data):
 
 
 def role_picture(colour):
-    """ "rrggbb"."""
+    """The drawn icon. colour: "rrggbb"."""
     from PIL import Image, ImageDraw
 
     k = 4  # drawn larger, for smooth edges
@@ -113,7 +111,7 @@ def on_cdn(req):
 
 
 def users_in(data, depth=0):
-    """Its avatar field may be null, "has none"."""
+    """The user objects in it that say which avatar they have, null for none."""
     if depth > 8:
         return
     if isinstance(data, dict):

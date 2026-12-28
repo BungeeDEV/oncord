@@ -7,10 +7,10 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
-import check_native  # noqa: E402
-from native_c import function, run, struct  # noqa: E402
+import check_native
+from native_c import function, run, struct
 
-from parity_common import P, dispatch, turn_on  # noqa: E402
+from parity_common import P, dispatch, turn_on
 
 N = "AccountPanelServerProfile"
 ap = P[N]

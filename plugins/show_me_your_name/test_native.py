@@ -5,7 +5,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from native_c import CC, KEEP, NATIVE, defines, function, run  # noqa: E402
+from native_c import CC, KEEP, NATIVE, defines, function, run
 
 SRC = (pathlib.Path(__file__).resolve().parent / "native.c").read_text(encoding="utf-8")
 CR = (NATIVE / "chat_rows.h").read_text(encoding="utf-8")

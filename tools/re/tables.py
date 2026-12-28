@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""oncord's address tables: reads one build's entries, works out the next build's, and adds them (see
-port.py).
+"""oncord's address tables: reads one build's entries, works out the next build's, and adds them (see port.py).
 A new entry is a copy of the old one's text with other numbers, without comments that name an old address.
 """
 
@@ -344,7 +343,7 @@ class Porter:
         if item is None or item.place.kind == NOT_FOUND:
             return
         old = to_bytes(plain[m.end() : close])
-        raw, why = self.first(item.old, item.place.addr, old)
+        raw, why = self.first(item.place.addr, old)
         if raw is None:
             t.items.append(
                 Item(
@@ -362,7 +361,7 @@ class Porter:
                 )
                 t.edits.append(Edit(comment, line, "// " + said))
 
-    def first(self, at, there, old, call=None):
+    def first(self, there, old, call=None):
         """The bytes a hook of the new function moves, or (None, why not)."""
         if self.new.read(there, len(old)) == old:
             return old, ""
@@ -543,7 +542,7 @@ class Porter:
                 continue
             old = to_bytes(self.plain[t.path][m.end() : closing(self.plain[t.path], m.end())])
             if self.new.read(item.place.addr, len(old)) != old:
-                raw, why = self.first(item.old, item.place.addr, old)
+                raw, why = self.first(item.place.addr, old)
                 why = why or f"every build shares {m.group(1)}_START, and here it's {to_text(raw, self.new.arm, 'W')}"
                 p = Place(NOT_FOUND, None, why, near=((item.place.addr, "the function"),))
                 t.items.append(Item(f"{m.group(1)}_START", item.old, p))

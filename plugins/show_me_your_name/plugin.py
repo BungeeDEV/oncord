@@ -125,8 +125,8 @@ def nickname_of(m):
 def names_for(m):
     """(the name to show, a second one or None). The mode's id says which names, in order."""
     author = m["author"]
-    account = SETTINGS.store.displayNames and author.get("global_name") or author["username"]
-    names = {"user": account, "nick": nickname_of(m)}
+    username = SETTINGS.store.displayNames and author.get("global_name") or author["username"]
+    names = {"user": username, "nick": nickname_of(m)}
     first, *second = (names[part] for part in SETTINGS.store.mode.split("-"))
     if not second:
         return first, None
@@ -158,7 +158,7 @@ def parts(m):
 
 
 def note(m):
-    """And of the one it replies to."""
+    """Writes down the names of the author and of the one they reply to."""
     if not m.get("id") or not isinstance(m.get("author"), dict):
         return  # an update without its author: the line stays
     ref = m.get("referenced_message")
@@ -285,7 +285,7 @@ def on_resend(event, data):
 
 LEFT_OUT = "What ShowMeYourName adds was left out of this nickname. If you want it in there, save it once more."
 LEFT = (
-    "This still has what Show Me Your Name adds to a name in it, so it wasn't saved. "
+    "This still has what ShowMeYourName adds to a name in it, so it wasn't saved. "
     "If you want it in there, save it once more."
 )
 
@@ -310,7 +310,8 @@ def has_ours(uid, nick):
 
 
 def on_save(req):
-    """The box may have been filled with our name. Another account of yours had one while it was someone else."""
+    """The box may have been filled with our name. Another account of yours may have one too, from before it
+    signed in."""
     path = req.oncord_path
     member, friend = MEMBER_PATH.match(path), FRIEND_PATH.match(path)
     if req.method != "PATCH" or not (member or friend or MY_DETAILS.match(path)):

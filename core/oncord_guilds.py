@@ -338,35 +338,21 @@ def _answered(key, status):
             _asked[key] = time.monotonic() + REFUSED_AGAIN
 
 
-def _fetch_guild(gid):
-    if _may_ask("guild " + gid):
-        status, data = oncord_api.api("GET", f"/guilds/{gid}")
-        _answered("guild " + gid, status)
-        if status == 200 and isinstance(data, dict):
+def _fetch(path, kind, keep):
+    if _may_ask(path):
+        status, data = oncord_api.api("GET", path)
+        _answered(path, status)
+        if status == 200 and isinstance(data, kind):
             with _lock:
-                _guild(data)
-
-
-def _fetch_channels(gid):
-    if _may_ask("channels " + gid):
-        status, data = oncord_api.api("GET", f"/guilds/{gid}/channels")
-        _answered("channels " + gid, status)
-        if status == 200 and isinstance(data, list):
-            with _lock:
-                _guild({"id": gid, "channels": data})
-
-
-def _fetch_channel(cid):
-    if _may_ask("channel " + cid):
-        status, data = oncord_api.api("GET", f"/channels/{cid}")
-        _answered("channel " + cid, status)
-        if status == 200 and isinstance(data, dict):
-            with _lock:
-                _channel(data)
+                keep(data)
 
 
 def _copy_guild(g):
     return dict(g, roles={k: dict(v) for k, v in g["roles"].items()}) if g else None
+
+
+def _copy_channel(c):
+    return dict(c, recipients=list(c["recipients"]))
 
 
 def guild_ids():
@@ -383,7 +369,7 @@ def guild(gid, ask=False):
         g = guilds.get(gid)
         missing = g is None or not g["name"] or not g["roles_known"]
     if ask and missing:
-        _fetch_guild(gid)
+        _fetch(f"/guilds/{gid}", dict, _guild)
     with _lock:
         return _copy_guild(guilds.get(gid))
 
@@ -463,10 +449,10 @@ def channel(cid, ask=False):
         c = channels.get(cid)
         missing = c is None or (c["name"] is None and (c["guild_id"] or c["type"] is None))
     if ask and missing:
-        _fetch_channel(cid)
+        _fetch(f"/channels/{cid}", dict, _channel)
     with _lock:
         c = channels.get(cid)
-        return dict(c, recipients=list(c["recipients"])) if c else None
+        return _copy_channel(c) if c else None
 
 
 def channel_name(cid, ask=False):
@@ -478,25 +464,21 @@ def channels_in(gid, ask=False):
     gid = _id(gid)
     with _lock:
         known = (guilds.get(gid) or {}).get("channels_known")
-    if ask and not known:
-        _fetch_channels(gid)
+    if gid and ask and not known:
+        _fetch(f"/guilds/{gid}/channels", list, lambda found: _guild({"id": gid, "channels": found}))
     with _lock:
-        return [dict(c, recipients=list(c["recipients"])) for c in channels.values() if c["guild_id"] == gid]
+        return [_copy_channel(c) for c in channels.values() if c["guild_id"] == gid]
 
 
 def all_channels():
     with _lock:
-        return [dict(c, recipients=list(c["recipients"])) for c in channels.values()]
+        return [_copy_channel(c) for c in channels.values()]
 
 
 def private_channels():
     """DMs and group DMs."""
     with _lock:
-        return [
-            dict(c, recipients=list(c["recipients"]))
-            for c in channels.values()
-            if not c["guild_id"] and c["type"] in (1, 3)
-        ]
+        return [_copy_channel(c) for c in channels.values() if not c["guild_id"] and c["type"] in (1, 3)]
 
 
 def voice_of(uid):

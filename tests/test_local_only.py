@@ -9,7 +9,7 @@ import struct
 
 from mitmproxy.test import tflow, tutils
 
-from parity_common import *  # noqa: F401,F403
+from parity_common import *  # noqa: F403
 
 import discord_api
 import gateway

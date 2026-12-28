@@ -5,6 +5,7 @@ without the proxy."""
 import asyncio
 import json
 import os
+import socket
 import ssl
 import zlib
 
@@ -19,10 +20,7 @@ def test_live_gateway():
     async def check(compress):
         ctx = ssl.create_default_context(cafile=BUNDLE)
         q = "v=9&encoding=json" + (f"&compress={compress}" if compress else "")
-        sock_host = ("127.0.0.1", PORT)
-        import socket
-
-        raw = socket.create_connection(sock_host)
+        raw = socket.create_connection(("127.0.0.1", PORT))
         async with websockets.connect(
             f"wss://gateway.discord.gg/?{q}", sock=raw, ssl=ctx, server_hostname="gateway.discord.gg"
         ) as ws:
@@ -38,16 +36,14 @@ def test_live_gateway():
             await ws.send(json.dumps({"op": 1, "d": None}))
             print(f"{compress or 'none':12} HELLO ok, interval={hello['d']['heartbeat_interval']}")
 
-    def _proxy_up():
-        import socket
-
+    def proxy_up():
         try:
             socket.create_connection(("127.0.0.1", PORT), timeout=2).close()
             return True
         except OSError:
             return False
 
-    if not os.path.exists(BUNDLE) or not _proxy_up():
+    if not os.path.exists(BUNDLE) or not proxy_up():
         print(f"SKIPPED: needs {BUNDLE} and the oncord proxy on 127.0.0.1:{PORT}")
         return
 

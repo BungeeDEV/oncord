@@ -10,7 +10,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
 import check_native
-from helpers import remove  # noqa: E402
+from helpers import remove
 from native_c import FILES, LOCK, NATIVE, function, run, struct
 
 from parity_common import ME, P, dispatch, notes, send, set_setting, turn_on

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """oncord's rows in the Settings sidebar don't need Discord to be in English: a row is found by the page its click
 opens (preload/ui/sidebar.c)."""

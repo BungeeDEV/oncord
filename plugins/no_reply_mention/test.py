@@ -15,7 +15,7 @@ def test_parity_no_reply_mention():
     pl = P[NAME]
     MSG = "/api/v9/channels/9/messages"
     turn_on(NAME)
-    d = {k: v for k, v, _ in [(k, d["default"], 0) for k, d in pl.SETTINGS.defs.items()]}
+    d = {k: d["default"] for k, d in pl.SETTINGS.defs.items()}
     assert d == {"userList": "", "roleList": "", "shouldPingListed": True, "inverseShiftReply": False}, d
 
     def reply(mid, replied=None, ch="9", guild=None):

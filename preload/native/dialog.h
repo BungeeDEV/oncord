@@ -165,7 +165,7 @@ static int dl_can_draw(void) {
     return can;
 }
 
-// Discord's dark one if this build's names aren't the ones it should have.
+// The theme's "modal-background". Discord's dark grey if this build's token names aren't the expected ones.
 static uint32_t dl_surface(void *style) {
     static long token = -2;
     static const char want[] = "modal-background";

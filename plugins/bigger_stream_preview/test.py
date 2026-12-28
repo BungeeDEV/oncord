@@ -5,9 +5,9 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import FakeApi  # noqa: E402
+from helpers import FakeApi
 
-from parity_common import P, dispatch, menu, shows, turn_on  # noqa: E402
+from parity_common import P, dispatch, menu, shows, turn_on
 
 
 def test_parity_bigger_stream_preview():

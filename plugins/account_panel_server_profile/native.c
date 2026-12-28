@@ -2,8 +2,8 @@
 // A right click on your avatar or name in the user panel opens your profile in the open server.
 // plugin.py writes native-account-panel.txt: "@me<TAB>your id".
 
-// No pointer is guessed: a box over the avatar and name (mouse.h) hears the mouse, and Phoenix
-// itself says which server is open (person_card.h). No open server: the clicks stay as they are.
+// A box over the avatar and name (mouse.h) hears the mouse, and Phoenix says which server is open
+// (person_card.h). No open server: the clicks stay as they are.
 
 #include "../../preload/native/mouse.h"
 #include "../../preload/native/person_card.h"

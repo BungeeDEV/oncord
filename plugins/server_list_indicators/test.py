@@ -5,10 +5,10 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import temp_xdg  # noqa: E402
+from helpers import temp_xdg
 
 XDG = temp_xdg()  # before the plugins load, so their native-*.txt go here
-from parity_common import ME, dispatch, set_setting, turn_on  # noqa: E402
+from parity_common import ME, dispatch, set_setting, turn_on
 
 
 def test_parity_server_list_indicators():

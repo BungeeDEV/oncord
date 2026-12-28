@@ -209,11 +209,11 @@ def ignored_for_type(kind):
     return not SETTINGS.store.serverNotifications
 
 
-def may_ask(what, i):
+def may_ask(kind, i):
     """Once for each, and with UDP only after a notification arrived."""
-    if (what, i) in asked or (SETTINGS.store.preferUDP and not udp["heard"]):
+    if (kind, i) in asked or (SETTINGS.store.preferUDP and not udp["heard"]):
         return False
-    asked.add((what, i))
+    asked.add((kind, i))
     return True
 
 

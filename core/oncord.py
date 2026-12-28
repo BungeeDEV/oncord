@@ -58,37 +58,37 @@ _older = _forget_older_modules() if __name__.startswith("__mitmproxy_script__") 
 if str(CORE) not in sys.path:
     sys.path.insert(0, str(CORE))
 
-import account  # noqa: E402
-import connections_page  # noqa: E402
-import facade  # noqa: E402
-import gateway  # noqa: E402
-import gateway_codec  # noqa: E402
-import http_traffic  # noqa: E402
-import injector  # noqa: E402
-import logins  # noqa: E402
-import logs  # noqa: E402
-import message_notes  # noqa: E402
-import notices  # noqa: E402
-import oncord_api  # noqa: E402
-import oncord_guilds  # noqa: E402
-import oncord_native  # noqa: E402
-import own_guard  # noqa: E402
-import own_plugins  # noqa: E402
-import paths  # noqa: E402
-import phoenix_fit  # noqa: E402
-import plugin_commands  # noqa: E402
-import plugin_info  # noqa: E402
-import plugin_loader  # noqa: E402
-import plugin_switch  # noqa: E402
-import presence  # noqa: E402
-import settings_page  # noqa: E402
-import settings_store  # noqa: E402
-import themes  # noqa: E402
-import updater  # noqa: E402
+import account
+import connections_page
+import facade
+import gateway
+import gateway_codec
+import http_traffic
+import injector
+import logins
+import logs
+import message_notes
+import notices
+import oncord_api
+import oncord_guilds
+import oncord_native
+import own_guard
+import own_plugins
+import paths
+import phoenix_fit
+import plugin_commands
+import plugin_info
+import plugin_loader
+import plugin_switch
+import presence
+import settings_page
+import settings_store
+import themes
+import updater
 
 # mitmproxy finds its hooks by name
-from gateway import websocket_end, websocket_message  # noqa: E402,F401
-from http_traffic import (  # noqa: E402,F401
+from gateway import websocket_end, websocket_message  # noqa: F401
+from http_traffic import (  # noqa: F401
     request,
     response,
     responseheaders,

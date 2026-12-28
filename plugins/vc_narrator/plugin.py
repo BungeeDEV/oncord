@@ -94,7 +94,7 @@ def speaker(espeak=False):
     return own
 
 
-found = {"voices": None, "page": 0}  # [(name, label)], once you asked
+voice_list = {"voices": None, "page": 0}  # voices: [(name, label)] once you asked
 
 
 def read_voices(kind, text):
@@ -154,14 +154,14 @@ def ask_voices(program):
 
 
 def voice_choices():
-    voices, yours = found["voices"], config(NAME).get("voice") or ""
+    voices, yours = voice_list["voices"], config(NAME).get("voice") or ""
     out = [("", "The usual one")]
     if yours:
         out.append((yours, dict(voices or []).get(yours, yours)))
     if voices is None:
         return [*out, (MORE, "Show Voices")]
     rest = [v for v in voices if v[0] != yours]
-    start = found["page"] * VOICES_SHOWN
+    start = voice_list["page"] * VOICES_SHOWN
     out += rest[start : start + VOICES_SHOWN]
     return [*out, (MORE, "More Voices")] if len(rest) > VOICES_SHOWN else out
 
@@ -171,23 +171,23 @@ def choose_voice(name):
         cfg = config(NAME)
         cfg["voice"] = name
         save_config(NAME, cfg)
-    elif found["voices"] is None:
+    elif voice_list["voices"] is None:
         program = speaker(SETTINGS.store.espeak)
         try:
-            found["voices"] = ask_voices(program) if program else []
+            voice_list["voices"] = ask_voices(program) if program else []
         except (OSError, subprocess.SubprocessError) as e:
             log.warning("VcNarrator: no list of voices: %s", what(e))
-        if not found["voices"]:
-            found["voices"] = None
+        if not voice_list["voices"]:
+            voice_list["voices"] = None
             notify("Voice Narrator found no voices. On Linux, install the free program espeak-ng.")
     else:
-        found["page"] += 1
-        if found["page"] * VOICES_SHOWN >= len(found["voices"]):
-            found["page"] = 0
+        voice_list["page"] += 1
+        if voice_list["page"] * VOICES_SHOWN >= len(voice_list["voices"]):
+            voice_list["page"] = 0
 
 
 def other_program(_on):
-    found.update(voices=None, page=0)
+    voice_list.update(voices=None, page=0)
 
 
 def test(kind):
@@ -316,9 +316,6 @@ def new_me():
 def me():
     """Of one account: another one can be connected too."""
     return connection_data(new_me)
-
-
-_warned = False
 
 
 def remember_user(user):
@@ -474,6 +471,7 @@ def command(text, program=None):
 _lines = collections.deque(maxlen=MOST_WAITING)  # a full deque drops its oldest
 _talk = {"thread": None, "process": None}
 _talk_lock = threading.Lock()
+_warned = False  # that there is no speech program
 
 
 def say(text):

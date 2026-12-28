@@ -3,7 +3,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import PATH, FakeApi, temp_xdg, wait_for  # noqa: E402
+from helpers import PATH, FakeApi, temp_xdg, wait_for
 
 temp_xdg()  # before the plugins load, so their native-*.txt go here
 from parity_common import ME, P, dispatch, menu, send, sent, set_setting, turn_on
@@ -57,10 +57,6 @@ def test_parity_read_all_notifications():
     assert sorted(c for c, _ in pl.unread()) == ["c1", "t1", "v1"]
     dispatch("MESSAGE_ACK", {"channel_id": "v1", "message_id": "8"})
 
-    def click():
-        asked = menu("server", NAME, "all", "5")
-        return asked, menu("server", NAME, "all-yes", "5")
-
     asked = menu("server", NAME, "all", "5")
     assert asked.startswith("Mark 2 channels as read") and "Yes, Mark 2 Channels as Read" in asked, asked
     assert not calls, "nothing is sent before the yes"
@@ -72,8 +68,8 @@ def test_parity_read_all_notifications():
     set_setting(NAME, "includeDMs", True)
     assert menu("server", NAME, "all", "5") == "Nothing unread.", "no read mark: Discord never said it's unread"
     dispatch("MESSAGE_ACK", {"channel_id": "d1", "message_id": "29"})
-    asked, said = click()
-    assert "and DMs" in asked and "1 channel" in said
+    assert "and DMs" in menu("server", NAME, "all", "5")
+    assert "1 channel" in menu("server", NAME, "all-yes", "5")
     assert calls[-1][2]["read_states"][0]["channel_id"] == "d1"
     dispatch("GUILD_DELETE", {"id": "g"})
     dispatch("MESSAGE_CREATE", {"id": "70", "channel_id": "c1", "guild_id": "g", "author": {"id": "77"}})

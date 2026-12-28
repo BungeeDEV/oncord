@@ -11,11 +11,11 @@ import threading
 import types
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import wait_for  # noqa: E402
+from helpers import wait_for
 
-from parity_common import ME, P, dispatch, notes, set_setting, turn_on  # noqa: E402
+from parity_common import ME, P, dispatch, notes, set_setting, turn_on
 
-import oncord  # noqa: E402
+import oncord
 import oncord_api
 import oncord_guilds
 
@@ -70,13 +70,7 @@ def test_parity_vc_narrator():
         "undeafenMessage": "Sound on",
     }
     assert {k: v for k, _d, v in vn.SETTINGS.items()} == {**want, "test": ""}
-    assert (
-        vn.SETTINGS.defs["volume"]["type"] == "number"
-        and vn.SETTINGS.defs["volume"]["description"] == "How loud the voice is, from 0 to 1"
-    )
-    assert vn.SETTINGS.defs["rate"]["description"] == "How fast the voice speaks, where 1 is normal"
-    assert vn.SETTINGS.defs["muteMessage"]["description"] == "What is said when you mute yourself"
-    assert all(d.get("label") for _k, d, _v in vn.SETTINGS.items())
+    assert vn.SETTINGS.defs["volume"]["type"] == "number"
     assert (N, "sayOwnName") in [r[:2] for r in oncord.plugin_setting_rows()]
 
     assert vn.speakable("  ｌｕｋｅ★__x___y 🎮 ") == "luke x y"

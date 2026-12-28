@@ -7,9 +7,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
-from native_c import function, run  # noqa: E402
+from native_c import function, run
 
-from parity_common import P  # noqa: E402
+from parity_common import P
 
 sm = P["ImageZoom"]
 sm.on_command("3.50 240")

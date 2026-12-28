@@ -10,32 +10,6 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FILES = [
-    "plugins/full_search_context/native.c",
-    "plugins/message_menu_api/native.c",
-    "plugins/force_owner_crown/native.c",
-    "plugins/fake_nitro/native.c",
-    "plugins/anonymise_file_names/native.c",
-    "plugins/jump_to_top/native.c",
-    "plugins/better_role_dot/native.c",
-    "plugins/role_color_everywhere/native.c",
-    "preload/native/chat_bar.h",
-    "preload/native/chat_pane.h",
-    "preload/native/links.h",
-    "preload/native/member_list.h",
-    "preload/native/menu_entries.h",
-    "preload/native/message_text.h",
-    "preload/native/mouse.h",
-    "preload/native/profile.h",
-    "preload/native/rail.h",
-    "preload/native/run_colour.h",
-    "plugins/mention_avatars/native.c",
-    "plugins/message_logger/native.c",
-    "plugins/pin_dms/native.c",
-    "plugins/no_server_tags/native.c",
-    "plugins/fav_emoji_first/native.c",
-    "macos/native_mac.c",
-]
 if not shutil.which("clang") or not shutil.which("llvm-dwarfdump"):
     print("mac stub unwind: no clang / llvm-dwarfdump, skipped")
     sys.exit(0)
@@ -109,7 +83,7 @@ def top_level(text):
     return "".join(out)
 
 
-per_target = {}
+per_target, framed = {}, {}
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
     for target in ("x86_64-apple-macos13", "arm64-apple-macos13", "arm64e-apple-macos13", "x86_64-linux-gnu"):
         a = unit_asm(target, d)
@@ -123,7 +97,14 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         assert r.returncode == 0, (target, r.stderr[:3000])
         per_target[target] = len(re.findall(r"^\s*\w+:", a, re.M))
         if "apple" in target and "arm64" in target:
-            assert a.count(".cfi_startproc") == a.count("stp x29, x30, [sp, #-"), target
+            starts = a.count("stp x29, x30, [sp, #-")
+            assert a.count(".cfi_startproc") == a.count(".cfi_endproc") == starts >= 9, target
+            o = str(s.with_suffix(".o"))
+            dump = subprocess.run(["llvm-dwarfdump", "--eh-frame", o], capture_output=True, text=True).stdout
+            dump += subprocess.run(["llvm-objdump", "--unwind-info", o], capture_output=True, text=True).stdout
+            entries = len(re.findall(r"\bFDE\b", dump)) + len(re.findall(r"start:\s+0x", dump))
+            assert entries >= starts, (target, entries, starts)
+            framed[target] = starts
         if target.startswith("arm64e"):
             # arm64e signs our function pointers but not Phoenix's code: a stub that reaches a trampoline with a plain
             # br/blr needs the pointer stored without its signature (RAW), else braaz/blraaz
@@ -138,54 +119,4 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
                     f"{m.group(1)} is reached with a plain {m.group(2)} on arm64e: store it with RAW()"
                 )
 
-
-framed = 0
-with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
-    for f in FILES:
-        src = ROOT / f
-        code = f'#include "{src}"\n'
-        pre = subprocess.run(
-            [
-                "clang",
-                "-E",
-                "-P",
-                "-w",
-                "-DNATIVE_MAC=1",
-                "-DNATIVE_LINUX=0",
-                "-DNATIVE_WINDOWS=0",
-                "-D__APPLE__=1",
-                "-I",
-                str(ROOT / "preload"),
-                "-I",
-                str(ROOT / "preload" / "native"),
-                "-x",
-                "c",
-                "-",
-            ],
-            input=code,
-            capture_output=True,
-            text=True,
-        )
-        text = pre.stdout
-        for k, a in enumerate(asm_blocks(text)):
-            if "stp x29, x30, [sp, #-" not in a:
-                continue
-            s = pathlib.Path(d) / f"{src.stem}{k}.s"
-            s.write_text(a + "\n")
-            o = s.with_suffix(".o")
-            subprocess.run(["clang", "-target", "arm64-apple-macos11", "-c", str(s), "-o", str(o)], check=True)
-            dump = subprocess.run(["llvm-dwarfdump", "--eh-frame", str(o)], capture_output=True, text=True).stdout
-            dump += subprocess.run(["llvm-objdump", "--unwind-info", str(o)], capture_output=True, text=True).stdout
-            stubs = re.findall(r"^_(\w+):\s*$", a, re.M)
-            starts = a.count("stp x29, x30, [sp, #-")
-            procs = a.count(".cfi_startproc")
-            assert procs == starts and a.count(".cfi_endproc") == starts, (f, k, stubs, procs, starts)
-            entries = len(re.findall(r"\bFDE\b", dump)) + len(re.findall(r"start:\s+0x", dump))
-            assert entries >= starts, (f, k, stubs, dump[:2000])
-            framed += starts
-
-if framed == 0:
-    print("mac stub unwind: couldn't preprocess the Mac stubs here, skipped")
-    sys.exit(0)
-assert framed >= 9, framed
-print(f"mac stub unwind ok ({framed} framed stubs; asm labels assembled per target: {per_target})")
+print(f"mac stub unwind ok (framed stubs: {framed}; asm labels assembled per target: {per_target})")

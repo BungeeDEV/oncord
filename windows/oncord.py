@@ -18,7 +18,6 @@ import sys
 import threading
 import time
 from pathlib import Path
-from subprocess import SubprocessError
 
 PORT = int(os.environ.get("ONCORD_PORT", "47443"))
 HERE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
@@ -80,7 +79,7 @@ def newest_phoenix():
 
 
 def image(phoenix):
-    """Its process name, or without one that of the Discord we used before."""
+    """Phoenix's process name. If there is no Phoenix, that of the Discord we used before."""
     installs = core_module("discord_installs")
     before = installs.recorded(DATA / "launcher.json") or installs.STABLE
     return (installs.of_program(phoenix) if phoenix else before).program + ".exe"
@@ -224,7 +223,7 @@ def proxy_ports():
         rows = subprocess.check_output(
             ["netstat", "-ano", "-p", "tcp"], creationflags=subprocess.CREATE_NO_WINDOW, timeout=5
         )
-    except (OSError, SubprocessError):
+    except (OSError, subprocess.SubprocessError):
         return None
     ports = set()
     for line in rows.splitlines():
@@ -452,11 +451,8 @@ def run_pending_update():
     .exe."""
     if not getattr(sys, "frozen", False):
         return
-    sys.path.insert(0, str(HERE / "core"))
     try:
-        import updater
-
-        started = updater.start_pending(["/S", "/RELAUNCH", f"/D={ROOT}"])
+        started = core_module("updater").start_pending(["/S", "/RELAUNCH", f"/D={ROOT}"])
     except Exception:
         return
     if started:
@@ -562,7 +558,5 @@ if __name__ == "__main__":
             setattr(sys, _name, open(os.devnull, "w"))
     try:
         main()
-    except SystemExit:
-        raise
     except Exception as e:
         fail(f"oncord couldn't start: {type(e).__name__}: {e}")

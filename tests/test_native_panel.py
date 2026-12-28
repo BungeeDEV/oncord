@@ -4,27 +4,10 @@ clamp."""
 
 import pathlib
 import re
-import shutil
-import subprocess
 import sys
-import tempfile
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-NATIVE = ROOT / "preload" / "native"
-
-
-def function(src, name):
-    """The text of `static ... name(...) {...}`."""
-    m = re.search(r"^static [^\n;]*\b" + re.escape(name) + r"\(", src, re.M)
-    assert m, name
-    i = src.index("{", m.end())
-    depth = 0
-    for j in range(i, len(src)):
-        depth += {"{": 1, "}": -1}.get(src[j], 0)
-        if depth == 0:
-            return src[m.start() : j + 1]
-    raise AssertionError(name)
-
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from native_c import NATIVE, function, run
 
 panel = (NATIVE / "panel.h").read_text(encoding="utf-8")
 redraw = (NATIVE / "redraw.h").read_text(encoding="utf-8")
@@ -39,8 +22,6 @@ row_struct = re.search(r"^struct panel_row \{.*?^\};", panel, re.M | re.S).group
 
 HARNESS = r"""
 #include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #define PANEL_MAX_BUTTONS 6
 %(icons)s
@@ -208,14 +189,14 @@ EXPECTED = """[]
 [In voice for 2d 0h 0m 5s]
 [In voice for 2d 00:00:05]
 [In voice for 00:00]
-[Lucid Dreams \xc2\xb7 Juice WRLD  1:05 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalLfgLock Hide/ChevronSmallDown 0.27
+[Lucid Dreams · Juice WRLD  1:05 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalLfgLock Hide/ChevronSmallDown 0.27
 album drawn again: 1
-[Lucid Dreams \xc2\xb7 Juice WRLD  1:05 / 4:00] Shuffle/ExperimentalLfg* Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalLfgLock* Hide/ChevronSmallDown 0.27
-[Lucid Dreams \xc2\xb7 Juice WRLD  1:05 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalMythic* Hide/ChevronSmallDown 0.27
+[Lucid Dreams · Juice WRLD  1:05 / 4:00] Shuffle/ExperimentalLfg* Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalLfgLock* Hide/ChevronSmallDown 0.27
+[Lucid Dreams · Juice WRLD  1:05 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalMythic* Hide/ChevronSmallDown 0.27
 []
-[Lucid Dreams \xc2\xb7 Juice WRLD  1:05 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Play/Play Next/ExperimentalCouch Repeat/ExperimentalLfgLock Hide/ChevronSmallDown 0.27
+[Lucid Dreams · Juice WRLD  1:05 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Play/Play Next/ExperimentalCouch Repeat/ExperimentalLfgLock Hide/ChevronSmallDown 0.27
 []
-[A very long song title that\xe2\x80\xa6  1:05 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Play/Play Next/ExperimentalCouch Repeat/ExperimentalLfgLock Hide/ChevronSmallDown 0.27
+[A very long song title that…  1:05 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Play/Play Next/ExperimentalCouch Repeat/ExperimentalLfgLock Hide/ChevronSmallDown 0.27
 []
 click -1:
 click 0: SpotifyControls|panel shuffle
@@ -225,19 +206,19 @@ click 3: SpotifyControls|panel next
 click 4: SpotifyControls|panel repeat
 click 5: SpotifyControls|panel fold
 click 6:
-[Lucid Dreams \xc2\xb7 Juice WRLD  1:05 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalLfgLock Show/ChevronSmallUp 0.27
+[Lucid Dreams · Juice WRLD  1:05 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalLfgLock Show/ChevronSmallUp 0.27
 press elsewhere 0
 right button 0
 way down 0
-[Lucid Dreams \xc2\xb7 Juice WRLD  1:00 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalLfgLock Show/ChevronSmallUp 0.25
-[Lucid Dreams \xc2\xb7 Juice WRLD  3:00 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalLfgLock Show/ChevronSmallUp 0.75
+[Lucid Dreams · Juice WRLD  1:00 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalLfgLock Show/ChevronSmallUp 0.25
+[Lucid Dreams · Juice WRLD  3:00 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalLfgLock Show/ChevronSmallUp 0.75
 up:SpotifyControls|panel seek 240000
-[Lucid Dreams \xc2\xb7 Juice WRLD  4:00 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalLfgLock Show/ChevronSmallUp 1.00
-[Lucid Dreams \xc2\xb7 Juice WRLD  4:00 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalLfgLock Show/ChevronSmallUp 1.00
-[Lucid Dreams \xc2\xb7 Juice WRLD  2:00 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalLfgLock Show/ChevronSmallUp 0.50
+[Lucid Dreams · Juice WRLD  4:00 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalLfgLock Show/ChevronSmallUp 1.00
+[Lucid Dreams · Juice WRLD  4:00 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalLfgLock Show/ChevronSmallUp 1.00
+[Lucid Dreams · Juice WRLD  2:00 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalLfgLock Show/ChevronSmallUp 0.50
 let go outside 0
 up:
-[Another \xc2\xb7 Juice WRLD  4:00 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalLfgLock Show/ChevronSmallUp 1.00
+[Another · Juice WRLD  4:00 / 4:00] Shuffle/ExperimentalLfg Prev/ExperimentalLootbox Pause/Pause Next/ExperimentalCouch Repeat/ExperimentalLfgLock Show/ChevronSmallUp 1.00
 next song 0
 link:SpotifyControls|panel open title
 link:SpotifyControls|panel open album
@@ -250,35 +231,18 @@ away:
 hover 1 drawn 1
 artist [Tiny Umbrella Club]
 artist [Maple Static]
-artist [The\xe2\x80\xa6]
+artist [The…]
 fit [short]
-fit [\xc3\xa9\xc3\xa9\xe2\x80\xa6]
+fit [éé…]
 fit 159 1
 clamp 1 500000000
 clamp 0 1000000
 clamp 0 400000000
 clamp 0 0
-""".encode("latin-1")
+"""
 
-cc = next((c for c in ("cc", "gcc", "clang") if shutil.which(c)), None)
-if not cc:
-    print("native panel: no C compiler here, skipped (CI's Linux and macOS runs have one)")
+out = run(HARNESS % {"row_struct": row_struct, "event_struct": event_struct, "funcs": funcs, "icons": icons})
+if out is None:
     sys.exit(0)
-with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
-    c = pathlib.Path(d) / "panel_test.c"
-    exe = pathlib.Path(d) / "panel_test"
-    c.write_text(
-        HARNESS % {"row_struct": row_struct, "event_struct": event_struct, "funcs": funcs, "icons": icons},
-        encoding="utf-8",
-    )
-    r = subprocess.run(
-        [cc, "-std=gnu11", "-Wall", "-Wno-unused-function", "-Wno-format-truncation", "-o", str(exe), str(c)],
-        capture_output=True,
-        text=True,
-    )
-    assert r.returncode == 0, r.stderr
-    got = subprocess.run([str(exe)], capture_output=True, check=True).stdout.replace(
-        b"\r\n", b"\n"
-    )  # Windows C runtimes write CRLF
-assert got == EXPECTED, "\n" + got.decode("utf-8", "replace")
+assert out == EXPECTED, out
 print("native panel ok")

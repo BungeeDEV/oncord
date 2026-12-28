@@ -6,7 +6,7 @@ import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import METHOD_PATH, FakeApi  # noqa: E402
+from helpers import METHOD_PATH, FakeApi
 
 from parity_common import ME, P, answer, dispatch, go_to, sent, set_setting, turn_on
 
@@ -87,7 +87,7 @@ def test_parity_message_link_embeds():
     assert e["description"] == "the linked text" and e["timestamp"] == LINKED["timestamp"]
     assert e["image"]["proxy_url"] == "https://media/p.png" and e["image"]["width"] == 64
     assert e["footer"]["text"] == "No Matter What - #general", e["footer"]
-    assert (("GET", f"/channels/{C}/messages?limit=1&around={M}")) in asked
+    assert ("GET", f"/channels/{C}/messages?limit=1&around={M}") in asked
 
     k = len(asked)
     h2 = {

@@ -403,9 +403,9 @@ static void ian_draw(struct ov_vec *v, void **cx) {
         ((ian_notify_fn)NATIVE_AT(ian_b, IAN_APP_NOTIFY))(*cx, ((uint32_t *)cx)[2], ((uint32_t *)cx)[3]);
 }
 
-// Its builder (AUTH_PAGE) returns the root node, and the banners go in as its last child. Its first
-// argument is the theme state, as THEME returns it. The view redraws by itself, for its text
-// cursor.
+// The sign-in screen: its builder (AUTH_PAGE) returns the root node, and the banners go in as its
+// last child. Its first argument is the theme state, as THEME returns it. The view redraws by
+// itself, for its text cursor.
 
 typedef uint8_t *(*ian_node_style_fn)(void **node);
 static int ian_nodes;

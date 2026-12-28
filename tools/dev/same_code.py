@@ -4,7 +4,8 @@
     tools/dev/same_code.sh [--no-numbers] [--rename=old:new ...] [BASE] [linux|windows|all]
 
 Compares the native C of BASE (a git revision, default HEAD) with the working tree. Addresses are left out, and
-literals are compared by their bytes, so code that only moved is the same. Exits 1 if anything differs.
+literals are compared by their bytes, so code that only moved is the same. Without a system it looks at Linux.
+Exits 1 if anything differs.
 
 --no-numbers      ignore every number, for a change that only moves struct fields or table entries
 --rename=old:new  compare function old in BASE with new in the working tree
@@ -36,7 +37,7 @@ def objects(tree, out, which):
     """[(label, object)]"""
     jobs = []
     if which in ("linux", "all"):
-        for src in ("preload/oncord_native.c", "preload/oncord_ui.c", "preload/oncord_preload.c"):
+        for src in ("preload/oncord_native.c", "preload/oncord_preload.c"):
             if (tree / src).exists():
                 jobs.append(("linux:" + Path(src).stem, ["cc", "-fPIC"] + FLAGS, tree / src))
     if which in ("windows", "all"):

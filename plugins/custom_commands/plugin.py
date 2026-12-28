@@ -141,6 +141,7 @@ YES, NO = ("true", "yes", "on", "1"), ("false", "no", "off", "0")
 ONLY_ME = re.compile(
     rf"(?<![^\s;])-{{0,2}}ephemeral(?:\s*[=:]\s*(\w+)|\s+({'|'.join(YES + NO)}))?(?![^\s;])", re.IGNORECASE
 )
+ONLY_KNOWS = 'only knows "ephemeral" or "ephemeral=true".'
 
 
 def take_only_me(rest):
@@ -153,11 +154,11 @@ def take_only_me(rest):
             continue
         said = (m[1] or m[2] or "yes").lower()
         if said not in YES + NO:
-            return rest, on, 'only knows "ephemeral" or "ephemeral=true".'
+            return rest, on, ONLY_KNOWS
         on = on or said in YES
         rest = "; ".join(part for part in (before.rstrip("; "), after.lstrip("; ")) if part)
     if re.search(r"\bephemeral\s*[=:]", rest, re.IGNORECASE):
-        return rest, on, 'only knows "ephemeral" or "ephemeral=true".'
+        return rest, on, ONLY_KNOWS
     return rest, on, None
 
 

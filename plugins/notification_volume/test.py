@@ -8,10 +8,10 @@ import tempfile
 
 os.environ["XDG_CONFIG_HOME"] = tempfile.mkdtemp()
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-import check_native  # noqa: E402
-from native_c import NATIVE, function, run  # noqa: E402
+import check_native
+from native_c import NATIVE, function, run
 
-from parity_common import P  # noqa: E402
+from parity_common import P
 
 p = check_native.native_plugins()["notification_volume"]
 assert p["name"] == "NotificationVolume" and set(p["os"]) == {"linux", "windows", "mac"}
@@ -31,7 +31,7 @@ assert nv.percent(float("nan")) == 100 and nv.percent("x") == 100
 # plugins are imported before the settings are wired up: the file gets the saved value after that
 import time
 
-import oncord_api  # noqa: E402
+import oncord_api
 
 real = oncord_api.hooks["settings"]
 oncord_api.hooks["save_config"]("NotificationVolume", {"notificationVolume": 35})

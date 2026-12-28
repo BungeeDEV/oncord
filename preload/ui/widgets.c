@@ -170,8 +170,7 @@ static void *view_tiles(void **b, size_t n) {
 // our own line: Discord's brings a 40 px margin
 static void *view_next(void *page, void *section, void *style) {
     if (!section) return page;
-    // the gap between two empty nodes: half a px of padding on both sides rounds to nothing at 100
-    // %
+    // the gap between two empty nodes: half a px of padding on both sides is nothing at 100 %
     void *line = ADD(ADD(GAP(COL(NEW()), 1), NEW()), NEW());
     return ADD(ADD(page, U(BG, line, *(uint32_t *)((uint8_t *)style + STYLE_DIVIDER))), section);
 }

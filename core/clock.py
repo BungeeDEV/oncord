@@ -10,7 +10,7 @@ import volumes
 
 APPEARANCE, HOUR_CYCLE = 13, 9  # field numbers
 LOCALIZATION, LOCALE, TEXT = 12, 1, 1
-STATUS, SHOW_ACTIVITY, ON = 11, 2, 1
+STATUS, SHOW_ACTIVITY, ON = 11, 3, 1
 AUTO, HOURS_12, HOURS_24 = 0, 1, 2
 AMERICAN = "en-US"
 # languages in which Phoenix writes 12 hours by itself

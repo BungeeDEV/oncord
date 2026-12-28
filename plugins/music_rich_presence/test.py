@@ -138,7 +138,7 @@ import base64
 
 
 def sharing(status):
-    """As Discord sends its settings: field 11, in it field 2 for the activity."""
+    """As Discord sends its settings: field 11, in it field 1 for the status, 2 for the custom one, 3 for the activity."""
     raw = bytes([11 << 3 | 2, len(status)]) + status
     d = {"settings": {"type": 1, "proto": base64.b64encode(raw).decode()}, "partial": True}
     m.clock.on_dispatch("USER_SETTINGS_PROTO_UPDATE", d)
@@ -155,13 +155,15 @@ def shown(status="online"):
 assert shown() == (True, True)
 assert shown("invisible") == (False, False)
 assert shown() == (False, True) and shown() == (True, True), "back with the next look"
-sharing(b"\x12\x00")
+sharing(b"\x1a\x00")
 assert shown() == (False, False), "switched off in Discord's own settings"
-sharing(b"\x12\x02\x08\x01")
+sharing(b"\x1a\x02\x08\x01")
 assert shown() == (False, True) and shown() == (True, True)
-sharing(b"\x12\x00")
+sharing(b"\x1a\x00")
 sharing(b"\x0a\x02\x0a\x00")
 assert m.clock.sharing_activity(), "never changed: on"
+sharing(b"\x12\x05\x0a\x03hey")
+assert m.clock.sharing_activity(), "a custom status isn't the switch"
 set_setting(N, "hideWithSpotify", False)
 pres = {"status": "online", "activities": [{"type": 2, "name": "Spotify", "application_id": None}]}
 oncord.apply_send(3, pres)

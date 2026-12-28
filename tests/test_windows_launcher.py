@@ -6,11 +6,13 @@ import hashlib
 import importlib
 import importlib.util
 import os
+import socket
 import sys
 import tempfile
 import time
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "core"))
@@ -200,7 +202,53 @@ class Windows:
         if Path(cmd[0]).name in self.blocked:
             raise FileNotFoundError(cmd[0])
         self.started.append(cmd)
+        self.env = _kw.get("env")
         return SimpleNamespace(wait=lambda: self.exit)
+
+
+def test_proxy_port():
+    win = load("oncord")
+    win.DATA = tmp / "ports"
+    ready = win.DATA / "native-ready"
+    attempts = []
+
+    def spawn(cmd, stdout, **kwargs):
+        attempts.append(int(cmd[cmd.index("--mode") + 1].split("@")[1]))
+        if len(attempts) == 1:
+            stdout.write(b"[WinError 10048] address already in use")
+            return SimpleNamespace(poll=lambda: 1)
+        proxy.bind(("127.0.0.1", attempts[-1]))
+        proxy.listen()
+        ready.write_text("123")
+        return SimpleNamespace(poll=lambda: None)
+
+    win.subprocess = SimpleNamespace(CREATE_NO_WINDOW=0, DETACHED_PROCESS=0, DEVNULL=-3, Popen=spawn)
+    with (
+        patch.dict(os.environ),
+        patch("paths.config_dir", return_value=win.DATA),
+        socket.socket() as busy,
+        socket.socket() as proxy,
+    ):
+        os.environ.pop("ONCORD_PORT", None)
+        busy.bind(("127.0.0.1", 0))  # no listener, but a second bind fails
+        win.PORT = busy.getsockname()[1]
+        os.environ["ONCORD_PORT"] = str(win.PORT)
+        try:
+            win.start_proxy()
+        except win.Broken:
+            assert not attempts
+        else:
+            raise AssertionError("explicit port was replaced")
+        del os.environ["ONCORD_PORT"]
+        win.start_proxy()
+        assert len(attempts) == 2 and busy.getsockname()[1] not in attempts
+        assert win.PORT == attempts[-1] == proxy.getsockname()[1] and win.port_open()
+        win.tasklist = lambda *args: {"123"}
+        selected = win.PORT
+        win.PORT = busy.getsockname()[1]
+        win.subprocess.check_output = lambda *a, **kw: f"TCP 127.0.0.1:{selected} 0.0.0.0:0 LISTENING 123".encode()
+        win.start_proxy()
+        assert win.PORT == selected and len(attempts) == 2
 
 
 def test_canary():
@@ -241,6 +289,7 @@ def test_canary():
                 (win.DATA / "launcher.json").write_text('{"discord": "canary"}')
             w = Windows(Discord=False, DiscordCanary=True)
             assert run(w, "restart") is None and w.started == [start], (w.started, asked)
+            assert w.env["ONCORD_PORT"] == str(win.PORT)
             assert w.killed == ["DiscordCanary.exe", "oncord-proxy.exe"] and w.open == {"Discord.exe": False}
             old = win.ROOT / "oncord.dll.1.old"
             for reply, killed in ((7, []), (6, ["DiscordCanary.exe"])):
@@ -349,6 +398,7 @@ if __name__ == "__main__":
     test_window()
     test_repair()
     test_uninstall()
+    test_proxy_port()
     test_canary()
     test_proxy_ends()
     print("windows launcher ok")

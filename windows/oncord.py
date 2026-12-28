@@ -7,6 +7,7 @@ closes Discord and the proxy, exit status 2: not now
 """
 
 import contextlib
+import errno
 import hashlib
 import importlib
 import os
@@ -17,6 +18,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from subprocess import SubprocessError
 
 PORT = int(os.environ.get("ONCORD_PORT", "47443"))
 HERE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
@@ -207,30 +209,87 @@ def someone_opened_discord():
         (DATA / "update" / "opened").touch()
 
 
+def running_port(ready):
+    # The ready file names the child that owns the listener, even in the packaged proxy.
+    try:
+        pid = ready.read_text().strip()
+        if not pid.isdecimal():
+            return None
+        # A stale ready file can name a PID Windows has since reused.
+        image_name = Path(proxy_cmd()[0]).with_suffix(".exe").name
+        if pid not in tasklist("/fi", f"imagename eq {image_name}"):
+            return None
+        rows = subprocess.check_output(
+            ["netstat", "-ano", "-p", "tcp"], creationflags=subprocess.CREATE_NO_WINDOW, timeout=5
+        )
+    except (OSError, SubprocessError, UnicodeError):
+        return None
+    for line in rows.splitlines():
+        fields = line.split()
+        if len(fields) == 5 and fields[-1] == pid.encode() and fields[2] == b"0.0.0.0:0":
+            if fields[1].startswith(b"127.0.0.1:"):
+                return int(fields[1].split(b":")[1])
+    return None
+
+
+def available_port(port):
+    # Windows can reject bind even when there is no listener to connect to.
+    with socket.socket() as sock:
+        try:
+            sock.bind(("127.0.0.1", port))
+        except OSError as e:
+            if e.errno not in (errno.EADDRINUSE, 10048) and getattr(e, "winerror", None) != 10048:
+                raise
+            if "ONCORD_PORT" in os.environ:
+                raise Broken(f"oncord: port {port} is already in use.") from e
+            sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
 def start_proxy():
+    global PORT
     someone_opened_discord()
-    if port_open():
-        return
-    DATA.mkdir(parents=True, exist_ok=True)
-    # The proxy writes this once native-state.txt is its own. The port isn't enough: mitmproxy opens it before
-    # the addon has loaded.
     ready = core_module("paths").config_dir() / "native-ready"
+    running = running_port(ready)
+    if running and ("ONCORD_PORT" not in os.environ or PORT == running):
+        PORT = running
+        if port_open():
+            return
+    DATA.mkdir(parents=True, exist_ok=True)
+    PORT = available_port(PORT)
     ready.unlink(missing_ok=True)
     for name in ("proxy.log", "launcher.log"):
         core_module("files").trim_log(DATA / name)
+    if launch_proxy(ready):
+        return
+    if "ONCORD_PORT" not in os.environ:
+        # Another process took the port between our probe and mitmproxy's bind.
+        PORT = available_port(0)
+        if launch_proxy(ready):
+            return
+    raise Broken("oncord: the proxy didn't start. See " + str(DATA / "proxy.log"))
+
+
+def launch_proxy(ready):
     cmd = proxy_cmd() + core_module("proxy_args").mitmdump_args(CONFDIR, PORT)
     flags = subprocess.CREATE_NO_WINDOW | subprocess.DETACHED_PROCESS
     with open(DATA / "proxy.log", "ab") as log:
+        offset = log.tell()
         try:
-            subprocess.Popen(cmd, stdout=log, stderr=log, stdin=subprocess.DEVNULL, creationflags=flags)
+            child = subprocess.Popen(cmd, stdout=log, stderr=log, stdin=subprocess.DEVNULL, creationflags=flags)
         except FileNotFoundError as e:
             raise Broken(MISSING.format(cmd[0])) from e
-    for _ in range(100):  # at most 10 s, then Discord starts anyway with the previous state
+    for _ in range(100):
+        if child.poll() is not None:
+            with open(DATA / "proxy.log", "rb") as log:
+                log.seek(offset)
+                if b"WinError 10048" in log.read():
+                    return False
+            break
         if ready.exists() and port_open():
-            return
+            return True
         time.sleep(0.1)
-    if not port_open():
-        raise Broken("oncord: the proxy didn't start. See " + str(DATA / "proxy.log"))
+    raise Broken("oncord: the proxy didn't start. See " + str(DATA / "proxy.log"))
 
 
 def ca_bundle():

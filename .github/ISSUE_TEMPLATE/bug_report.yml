@@ -44,5 +44,5 @@ body:
       label: oncord.log
       description: |
         The last lines. Settings → oncord → General → Logs Folder opens it, or look in .local/share/oncord in your home folder.
-        Take out tokens, email addresses and messages first. For a security problem, see SECURITY.md instead.
+        **Everyone can read this.** Never post your Discord token, and take out email addresses and messages first.
       render: text

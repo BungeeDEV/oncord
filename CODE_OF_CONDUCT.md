@@ -1,19 +1,12 @@
 # Code of conduct
 
-For the oncord repository and the community server.
+For the GitHub page and the Discord server.
 
-- Be patient and kind, also with people who are new to modding or programming.
-- Criticise code and ideas, not the people who wrote them. Say what would make it better.
-- Stay on topic. In the repository, write in English so everyone can follow.
+- Be nice, also to people who are new to this.
+- No harassment, slurs, threats or sexual content.
+- Don't post other people's private information.
+- No token grabbers, self-bots, raid tools or ways around bans.
+- Please write in English on GitHub, so everyone can follow.
 
-Not accepted:
-
-- harassment, insults, slurs, or attacks on someone's identity, background or skill
-- sexual content and violent threats
-- publishing someone's private information without their consent
-- asking for or sharing ways to harm other Discord users: token grabbers, self-bots, raid tools, ban evasion
-- pushing a point again and again after a maintainer asked you to stop
-
-Report problems privately to [orqz](https://github.com/orqz), by direct message on the community server or as a private security
-advisory on GitHub. Reports stay confidential. The maintainer decides what follows: a note, a warning, removed comments, or a ban
-for a while or for good. You can ask for a decision to be looked at again.
+Someone breaks this? Send [orqz](https://github.com/orqz) a DM on the [Discord server](https://oncord.dev/discord), it
+stays private. Breaking it can get you warned or banned.

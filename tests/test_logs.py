@@ -90,6 +90,21 @@ def test_errors():
     assert "LogTest: message menu go failed: ValueError" in new and SECRET not in new, new
 
 
+def test_tokens_are_hidden():
+    token = f"{'A' * 24}.{'b' * 6}.{'-c' * 19}"
+    hook = f"https://discord.com/api/webhooks/123/{SECRET}"
+    new = written(lambda: logs.log.info("sent %s, mfa.%s and %s to them", token, "d" * 84, hook))
+    assert "sent (hidden), (hidden) and https://discord.com/api/webhooks/(hidden) to them" in new, new
+
+    def crash():
+        raise TypeError(token)
+
+    new = written(lambda: plugin_loader.call(types.SimpleNamespace(NAME="Bad", crash=crash), "crash"))
+    assert "TypeError: (hidden)" in new and token not in new, new
+    plain = "Phoenix 2.0.102204, core/oncord.py, plugins.quick_css.plugin"
+    assert plain in written(lambda: logs.log.info(plain))
+
+
 def test_rotation():
     old = pathlib.Path(f"{logs.LOG_FILE}.1")
     handler = logs.log.handlers[0]

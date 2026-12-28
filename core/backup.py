@@ -16,7 +16,7 @@ import settings_store
 import themes
 import updater
 from files import retry
-from logs import log, what
+from logs import DISCORD_TOKEN, log, what
 
 FORMAT = 1  # raise it when an older oncord couldn't load the file, also for a new key in SHAPES
 MAX_BYTES = 64 * 1024 * 1024
@@ -50,7 +50,7 @@ _SECRET_NAME = re.compile(
 )
 _SECRET_VALUE = re.compile(
     r"/api/(v\d+/)?webhooks/\d+/"  # whoever has the address can post
-    r"|\b[\w-]{23,30}\.[\w-]{6}\.[\w-]{27,}|\bmfa\.[\w-]{20,}"  # a Discord token
+    rf"|{DISCORD_TOKEN}"
     r"|://[^/\s:@]+:[^/\s@]+@"  # an address with a password
     r"|[?&](access_token|token|api_?key|key|secret)=[^&\s]",
     re.I,

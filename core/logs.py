@@ -18,6 +18,8 @@ log = logging.getLogger("oncord")
 # the text of others can quote the data ("invalid literal: 'hi mum'")
 _ABOUT_CODE = (AttributeError, ImportError, NameError, SyntaxError, TypeError)
 _TOKENS = re.compile(r"(/(?:webhooks|interactions)/\d+/)[^/]+")
+DISCORD_TOKEN = r"\b[\w-]{23,30}\.[\w-]{6}\.[\w-]{27,}|\bmfa\.[\w-]{20,}"
+_LEAKS = re.compile(rf"{DISCORD_TOKEN}|(?<=/webhooks/)\d+/[\w-]+")
 
 
 def what(error):
@@ -34,6 +36,9 @@ def where(path):
 
 
 class _Formatter(logging.Formatter):
+    def format(self, record):
+        return _LEAKS.sub("(hidden)", super().format(record))  # people's own plugins log what they like
+
     def formatException(self, ei):
         parts, error, seen = [], ei[1], set()
         while error is not None and id(error) not in seen:

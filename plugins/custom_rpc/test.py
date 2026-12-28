@@ -5,11 +5,12 @@ import json
 import pathlib
 import sys
 import time
+from types import SimpleNamespace
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
 from helpers import presence  # noqa: E402
 
-from parity_common import P, set_setting, turn_on
+from parity_common import P, notes, set_setting, turn_on
 
 import oncord
 import oncord_api
@@ -73,6 +74,12 @@ def test_parity_custom_rpc():
     cfg = oncord_api.config("CustomRPC")
     assert len(cfg["profiles"]) == 1 and cfg["profiles"][0]["label"] == "Hollow Knight"
 
+    n = len(notes)
+    set_setting("CustomRPC", "imageBig", "https://i.imgur.com/hk.png")
+    assert "assets" not in mine() and not calls, "no application, so nothing is looked up"
+    assert notes[n:] == [
+        "Custom Activity needs an Application ID to show a picture. Make one at discord.com/developers/applications."
+    ]
     for k, v in [
         ("appID", "1234567890123456789"),
         ("details", "Path of Pain"),
@@ -134,6 +141,19 @@ def test_parity_custom_rpc():
     R.oncord_api.api = lambda *a, **k: (tries.append(a), (500, None))[1]
     set_setting("CustomRPC", "imageBig", "https://i.imgur.com/late.png")
     assert "large_image" not in mine()["assets"] and "large_image" not in mine()["assets"] and len(tries) == 1
+    clock = [time.monotonic()]
+    R.time = SimpleNamespace(monotonic=lambda: clock[0], time=time.time)
+    for status, wait in ((403, 6 * 3600), (200, 6 * 3600), (500, 300), (429, 300)):
+        R.oncord_api.api = lambda *a, status=status, **k: (tries.append(a), (status, []))[1]
+        set_setting("CustomRPC", "imageBig", "https://i.imgur.com/late.png")
+        tries.clear()
+        assert "large_image" not in mine()["assets"] and len(tries) == 1, "a new choice is tried at once"
+        tries.clear()
+        clock[0] += wait - 1
+        assert "large_image" not in mine()["assets"] and not tries, (status, tries)
+        clock[0] += 2
+        assert "large_image" not in mine()["assets"] and len(tries) == 1, (status, tries)
+    R.time = time
     R.oncord_api.api = working
     R._failed = dict.fromkeys(R._failed, 0)
     mine()

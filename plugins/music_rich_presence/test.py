@@ -133,7 +133,37 @@ assert [x.get("application_id") for x in pres["activities"]] == [None, APP]
 pres = {"status": "online", "activities": [{"type": 2, "name": "Spotify", "application_id": None}]}
 oncord.apply_send(3, pres)
 assert all(x.get("application_id") != APP for x in pres["activities"])
+
+import base64  # noqa: E402
+
+
+def sharing(status):
+    """As Discord sends its settings: field 11, in it field 2 for the activity."""
+    raw = bytes([11 << 3 | 2, len(status)]) + status
+    d = {"settings": {"type": 1, "proto": base64.b64encode(raw).decode()}, "partial": True}
+    m.clock.on_dispatch("USER_SETTINGS_PROTO_UPDATE", d)
+
+
+def shown(status="online"):
+    p = {"status": status, "activities": [{"application_id": APP, "name": "old"}]}
+    oncord.apply_send(3, p)
+    n = len(fetched)
+    m.tick()
+    return bool(p["activities"]), len(fetched) > n
+
+
+assert shown() == (True, True)
+assert shown("invisible") == (False, False)
+assert shown() == (False, True) and shown() == (True, True), "back with the next look"
+sharing(b"\x12\x00")
+assert shown() == (False, False), "switched off in Discord's own settings"
+sharing(b"\x12\x02\x08\x01")
+assert shown() == (False, True) and shown() == (True, True)
+sharing(b"\x12\x00")
+sharing(b"\x0a\x02\x0a\x00")
+assert m.clock.sharing_activity(), "never changed: on"
 set_setting(N, "hideWithSpotify", False)
+pres = {"status": "online", "activities": [{"type": 2, "name": "Spotify", "application_id": None}]}
 oncord.apply_send(3, pres)
 assert pres["activities"][-1]["application_id"] == APP
 set_setting(N, "hideWithActivity", True)

@@ -2,8 +2,9 @@
 """Plugin entries in Phoenix's right-click menus: message_menu(NAME, "ids", "Copy IDs", lambda channel_id, message_id:
 ...).
 
-The handler runs in a thread as a user action, and text it returns is shown. when(id) says whether an entry shows;
-None: not known yet. It isn't asked when the menu opens, so call menu_update() when an answer may have changed.
+The handler runs in a thread as a user action (message_hover's doesn't count as one), and text it returns is shown.
+when(id) says whether an entry shows; None: not known yet. It isn't asked when the menu opens, so call menu_update()
+when an answer may have changed.
 top=True puts an entry in Discord's menu itself: only where Vencord has it there too.
 """
 
@@ -113,7 +114,8 @@ def message_button(
 
 
 def message_hover(plugin, action, handler, when):
-    """handler(channel_id, message_id), once the mouse has rested on a message for which when() is True."""
+    """handler(channel_id, message_id), once the mouse has rested on a message for which when() is True. Not a user
+    action."""
     _add_entry("hover", plugin, action, "hover", handler, "", when)
 
 
@@ -446,7 +448,9 @@ def menu_click(menu, plugin, action, a, b, wait=False, target=""):
         if answer:
             notify(str(answer))
 
-    t = threading.Thread(target=user_action(run), daemon=True, name=f"oncord-menu-{plugin}")
+    # a resting mouse is no click: what it asks for counts as automatic
+    work = run if menu == "hover" else user_action(run)
+    t = threading.Thread(target=work, daemon=True, name=f"oncord-menu-{plugin}")
     t.start()
     if wait:
         t.join(30)

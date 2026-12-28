@@ -26,6 +26,32 @@ class Recent(collections.OrderedDict):
             del self[next(iter(self))]
 
 
+class Budget:
+    """At most `most` in any `seconds`."""
+
+    def __init__(self, most, seconds=3600):
+        self.most, self.seconds = most, seconds
+        self._times = collections.deque()
+        self._lock = threading.Lock()
+
+    def left(self):
+        with self._lock:
+            return self._left()
+
+    def _left(self):
+        while self._times and time.monotonic() - self._times[0] >= self.seconds:
+            self._times.popleft()
+        return max(0, self.most - len(self._times))
+
+    def take(self):
+        """False: none left."""
+        with self._lock:
+            if not self._left():
+                return False
+            self._times.append(time.monotonic())
+            return True
+
+
 def download(url, timeout=10, agent="oncord", limit=None):
     """At most `limit` bytes. OSError if it fails. Not for Discord's API, use api() for that."""
     req = urllib.request.Request(url, headers={"user-agent": agent})

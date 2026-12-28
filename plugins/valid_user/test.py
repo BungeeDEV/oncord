@@ -113,7 +113,11 @@ def test_parity_valid_user():
     dispatch("MESSAGE_CREATE", dict(text, id="10", content=f"<@{D}> <@{F}>", embeds=[], mentions=[]))
     k = len(asked)
     assert shows("hover", N, "names", "10")
+    how, real = [], oncord_api.api
+    oncord_api.api = lambda *a, **k: how.append(oncord_api.user_triggered()) or real(*a, **k)
     menu("hover", N, "names", "0", "10")
+    assert how == [False], "a resting mouse is no click"
+    oncord_api.api = real
     assert asked[k:] == [f"/users/{D}/profile"], asked[k:]
     dispatch("MESSAGE_CREATE", dict(text, id="11", content=f"<@{D}>", embeds=[], mentions=[]))
     assert not shows("hover", N, "names", "11")

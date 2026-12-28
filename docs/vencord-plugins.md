@@ -51,7 +51,7 @@ too, also for a data plugin. Settings have Vencord's names, and its defaults unl
 | [directFileDownload](https://github.com/Vendicated/Vencord/tree/main/src/plugins/directFileDownload.desktop) | DirectFileDownload | native | Files go to Downloads, with a message when they're saved. Pictures and videos still open in the browser. |
 | [dontRoundMyTimestamps](https://github.com/Vendicated/Vencord/tree/main/src/plugins/dontRoundMyTimestamps) | DontRoundMyTimestamps | native | The same. |
 | [editUsers](https://github.com/Vendicated/Vencord/tree/main/src/plugins/editUsers) | EditUsers | native | The window has the name, picture and name colour (in chat only); no banner, pronouns or tags in it. |
-| [expressionManager](https://github.com/Vendicated/Vencord/tree/main/src/plugins/expressionManager) | ExpressionManager | data | In the menu of an emoji or a message with a sticker, after a question. Not for reactions, and not for Discord's own moving stickers. |
+| [expressionManager](https://github.com/Vendicated/Vencord/tree/main/src/plugins/expressionManager) | ExpressionManager | data | Five emojis at a time. In the menu of an emoji or a message with a sticker, after a question. Not for reactions, and not for Discord's own moving stickers. |
 | [fakeNitro](https://github.com/Vendicated/Vencord/tree/main/src/plugins/fakeNitro) | FakeNitro | native | Emojis and stickers only, sent as links to their pictures, and such links shown as what they are. The rest of it is left out. |
 | [fakeProfileThemes](https://github.com/Vendicated/Vencord/tree/main/src/plugins/fakeProfileThemes) | FakeProfileThemes | data | The two colours and the copy button are in its settings, not beside Discord's profile editor, and there is no preview. |
 | [favEmojiFirst](https://github.com/Vendicated/Vencord/tree/main/src/plugins/favEmojiFirst) | FavoriteEmojiFirst | native | The same. |
@@ -152,7 +152,7 @@ too, also for a data plugin. Settings have Vencord's names, and its defaults unl
 | [userMessagesPronouns](https://github.com/Vendicated/Vencord/tree/main/src/plugins/userMessagesPronouns) | UserMessagesPronouns | native | After the name. |
 | [userVoiceShow](https://github.com/Vendicated/Vencord/tree/main/src/plugins/userVoiceShow) | UserVoiceShow | native | In the member list and the full profile, where a click opens the channel, for the voice channels that Discord told Phoenix about, each with a switch. Not next to names in chat: Phoenix keeps a drawn message, so the icon would stay after they left. No tooltip, and no click in the member list. The small profile has Phoenix's own card. |
 | [usrbg](https://github.com/Vendicated/Vencord/tree/main/src/plugins/usrbg) | USRBG | data | The same. |
-| [validReply](https://github.com/Vendicated/Vencord/tree/main/src/plugins/validReply) | ValidReply | data | The same. |
+| [validReply](https://github.com/Vendicated/Vencord/tree/main/src/plugins/validReply) | ValidReply | data | Only in the open channel, pins and search results, three for each page. |
 | [validUser](https://github.com/Vendicated/Vencord/tree/main/src/plugins/validUser) | ValidUser | data | Looks up one person when the mouse rests on the message, not on the mention itself. |
 | [vcDoubleClick](https://github.com/Vendicated/Vencord/tree/main/src/plugins/vcDoubleClick) | VoiceChatDoubleClick | native | The same. |
 | [vcNarrator](https://github.com/Vendicated/Vencord/tree/main/src/plugins/vcNarrator) | VcNarrator | data | Uses your system's speech program instead of a browser voice, with a list of its voices and the test buttons. |
@@ -161,8 +161,8 @@ too, also for a data plugin. Settings have Vencord's names, and its defaults unl
 | [voiceDownload](https://github.com/Vendicated/Vencord/tree/main/src/plugins/voiceDownload) | VoiceDownload | data | The button is over the message, not on the player. |
 | [voiceMessages](https://github.com/Vendicated/Vencord/tree/main/src/plugins/voiceMessages) | VoiceMessages | native | Sound files up to 20 minutes. Records with your system's microphone, not the one chosen in Discord. Never as a reply. |
 | [volumeBooster](https://github.com/Vendicated/Vencord/tree/main/src/plugins/volumeBooster) | VolumeBooster | native | Up to 400%, for people and streams. After a restart. Discord is told 200% at most. |
-| [whoReacted](https://github.com/Vendicated/Vencord/tree/main/src/plugins/whoReacted) | WhoReacted | native | Asks for 5 people per reaction, not 100, so the limit on people goes by Discord's count. The number after the avatars stops at 99. |
-| [xsOverlay](https://github.com/Vendicated/Vencord/tree/main/src/plugins/xsOverlay) | XSOverlay | data | The same. |
+| [whoReacted](https://github.com/Vendicated/Vencord/tree/main/src/plugins/whoReacted) | WhoReacted | native | At most 40 requests an hour. Asks for 5 people per reaction, not 100, so the limit on people goes by Discord's count. The number after the avatars stops at 99. |
+| [xsOverlay](https://github.com/Vendicated/Vencord/tree/main/src/plugins/xsOverlay) | XSOverlay | data | A channel or role named in a message has its name only if oncord knows it. |
 
 ## More about some of them
 

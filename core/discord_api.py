@@ -53,6 +53,7 @@ RATE = 1.0  # a second
 BURST = 3  # back to back
 ROUTE_GAP = 1.0  # seconds between two requests to the same route
 AUTO_PER_MINUTE = 20  # all plugins together
+AUTO_PER_HOUR = 120  # the same
 AUTO_CACHE = 60.0  # seconds
 MAX_WAIT = {True: 10.0, False: 30.0}  # seconds, by "automatic"
 ERROR_PAUSE = 60.0  # seconds
@@ -154,11 +155,11 @@ class Limiter:
 
     def auto_room(self):
         now = self.clock()
-        while self.auto_sent and now - self.auto_sent[0] >= 60:
-            self.auto_sent.popleft()
-        if len(self.auto_sent) < AUTO_PER_MINUTE:
-            return 0.0
-        return 60 - (now - self.auto_sent[0])
+        sent = self.auto_sent
+        while sent and now - sent[0] >= 3600:
+            sent.popleft()
+        limits = ((AUTO_PER_MINUTE, 60), (AUTO_PER_HOUR, 3600))
+        return max([0.0] + [span - (now - sent[-most]) for most, span in limits if len(sent) >= most])
 
     def reserve(self, route, auto):
         """Book a slot: (seconds to wait, None), or (None, seconds) if that is over MAX_WAIT."""

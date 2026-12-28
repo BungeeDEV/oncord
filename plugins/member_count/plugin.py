@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Online and all members of a server above its member list, and who is in voice, from what Discord sends Phoenix
 anyway. A channel's own list may leave people out, so its online count is that list's. For a server you haven't opened,
-Discord sends no online count: its tooltip asks for it."""
+Discord sends no online count: its tooltip asks for them, for all your servers at once."""
 
 import threading
+import time
 
 import chat_rows
 import oncord_guilds
@@ -60,6 +61,9 @@ opened = {}  # server id -> the channels Phoenix last asked the lists of
 waiting = {}  # server id -> a channel whose list has just been asked for
 threads = {}  # thread id -> {user id: online}
 asked = set()  # servers looked up
+LIST_AGE = 300.0  # seconds before the list of your servers is asked for again
+listed = {"at": -1e9, "failed": False}
+list_lock = threading.Lock()  # a second lookup waits for the first one's answer
 
 OFFLINE = (None, "offline", "invisible")
 
@@ -222,13 +226,38 @@ def look_up(gid):
     return status, g
 
 
+def look_up_all():
+    """Every server's counts in one answer."""
+    listed["at"] = time.monotonic()
+    status, servers = api("GET", "/users/@me/guilds?with_counts=true")
+    listed["failed"] = status == 0 or status == 429 or status >= 500
+    if status != 200 or not isinstance(servers, list):
+        return
+    with lock:
+        for g in servers:
+            if isinstance(g, dict) and g.get("id"):
+                for d, key in ((total, "approximate_member_count"), (online, "approximate_presence_count")):
+                    if isinstance(g.get(key), int):
+                        d.setdefault(str(g["id"]), g[key])  # what Discord sent since is newer
+        write()
+
+
+def look(gid):
+    """By itself only if the list doesn't have it."""
+    with list_lock:
+        if gid not in online and time.monotonic() - listed["at"] > LIST_AGE:
+            look_up_all()
+        if gid not in online and not listed["failed"]:
+            look_up(gid)
+
+
 def on_command(args):
     """ "count <server id>": a server on screen whose online count Discord didn't send."""
     gid = args.removeprefix("count ")
     if not gid.isdigit() or gid in online or gid in asked:
         return
     asked.add(gid)
-    threading.Thread(target=look_up, args=(gid,), daemon=True, name="oncord-count").start()
+    threading.Thread(target=look, args=(gid,), daemon=True, name="oncord-count").start()
 
 
 def count(gid):

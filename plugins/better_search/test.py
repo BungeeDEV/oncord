@@ -31,6 +31,10 @@ def test_parity_better_search():
     assert ("offset", "25") in got
     assert ("content", "cats") in got
     assert ("include_nsfw", "true") in got and ("replied_to_user_id", ID) in got
+    ages = q("/api/v9/guilds/1/messages/search?content=cats%20includeNsfw:true%20includeNsfw:false&include_nsfw=true")
+    assert [v for k, v in ages if k == "include_nsfw"] == ["false"], ages
+    others = q("/api/v9/guilds/1/messages/search?content=cats&include_nsfw=true&slop=2")
+    assert ("include_nsfw", "true") in others and ("slop", "2") in others
     assert ("embed_type", "gif") in got and ("slop", "7") in got
     got = q("/api/v9/channels/2/messages/search?content=MENTIONEVERYONE:TRUE%20mentionsRoleId:12%20slop:101")
     assert ("mention_everyone", "true") in got

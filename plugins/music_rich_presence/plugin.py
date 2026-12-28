@@ -2,7 +2,8 @@
 # Parts are based on Vencord's MusicRichPresence (listenbrainz.ts), GPL-3.0-or-later,
 # Copyright (c) 2026 Vendicated and contributors. Changed for oncord, December 2026.
 """Shows what you're scrobbling as your activity, from Last.fm or ListenBrainz. An activity has to belong to an
-application, so the user needs one of their own."""
+application, so the user needs one of their own. Nothing is added or looked up while you're invisible or Discord's own
+activity setting is off."""
 
 import json
 import re
@@ -11,6 +12,7 @@ import time
 import urllib.error
 import urllib.parse
 
+import clock
 import oncord_api
 from logs import log
 from oncord_api import (
@@ -203,7 +205,7 @@ SETTINGS = define_settings(
     },
 )
 
-state = {"activity": None, "thread": None, "others": []}
+state = {"activity": None, "thread": None, "others": [], "status": None}
 _assets = Recent(500)  # (application id, URL or name) -> asset id
 _failed = Recent(500)  # the same, and "caa:<id>" for a cover -> when it may be asked for again
 _cache = {}  # key -> (time, value)
@@ -540,9 +542,14 @@ def poll_once():
     return build_activity(t) if not why and t else None
 
 
+def private():
+    """You don't want anyone to see what you're doing."""
+    return state["status"] == "invisible" or not clock.sharing_activity()
+
+
 def tick():
     """Sends the presence again only if the activity changed."""
-    a = poll_once()
+    a = None if private() else poll_once()
     with lock:
         old, state["activity"] = state["activity"], a
     if a != old:
@@ -615,6 +622,7 @@ def on_send(op, d):
     p = presence_of(op, d)
     if p is None:
         return False
+    state["status"] = p.get("status")
     acts = p.get("activities")
     if not isinstance(acts, list):
         acts = p["activities"] = []
@@ -626,7 +634,7 @@ def on_send(op, d):
     had = any(ours(x) for x in acts)
     acts[:] = [x for x in acts if not ours(x)]
     a = state["activity"]
-    if a is None or hidden(acts):
+    if a is None or private() or hidden(acts):
         return had
     acts.append(dict(a))
     return True

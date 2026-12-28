@@ -12,6 +12,8 @@ from pathlib import Path
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
 from parity_common import P, answer, dispatch, sent, set_setting, turn_on
 
+import plugin_switch
+
 
 def person(i):
     return {"id": str(i), "username": f"p{i}", "avatar": "a"}
@@ -196,11 +198,28 @@ def settings(wr, react, rows, on_screen, asked, USERS):
     assert shows(everything)
 
 
+def test_read_only_channels():
+    """On for whoever switches it on now, off for who had it before."""
+    wr = P["WhoReacted"]
+    turn_on(wr.NAME)
+    assert wr.SETTINGS.store.disableReadOnlyChannels is True
+    dispatch("READY", {"user": {"id": "42"}})
+    assert wr.SETTINGS.store.disableReadOnlyChannels is False
+    turn_on()
+    plugin_switch.set_plugin(wr.NAME, True)
+    dispatch("READY", {"user": {"id": "42"}})
+    assert wr.SETTINGS.store.disableReadOnlyChannels is True
+    set_setting(wr.NAME, "disableReadOnlyChannels", False)
+    plugin_switch.set_plugin(wr.NAME, True)
+    assert wr.SETTINGS.store.disableReadOnlyChannels is False
+
+
 def test_parity_who_reacted():
     NAME = "WhoReacted"
     wr = P[NAME]
     wr.FILE = Path(tempfile.mkdtemp()) / "native-reactors.txt"
     wr.START_GAP = 0
+    wr.budget.most = 1000
 
     USERS = {
         "❤️": [
@@ -337,4 +356,5 @@ def test_parity_who_reacted():
 
 
 if __name__ == "__main__":
+    test_read_only_channels()
     test_parity_who_reacted()

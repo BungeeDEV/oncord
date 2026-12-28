@@ -27,6 +27,8 @@ def test_who_reacted_speed():
     gate.set()
     MSGS = {}  # channel -> messages (for ?around=)
     rate_limited = set()
+    held = {"oncord": True}  # by oncord itself
+    wr.budget.most = 1000
 
     def fake_api(method, path):
         assert method == "GET"
@@ -39,7 +41,7 @@ def test_who_reacted_speed():
             time.sleep(0.01)
             if path in rate_limited:
                 rate_limited.discard(path)
-                return 429, {"retry_after": 0.3}
+                return 429, {"retry_after": 0.3, **held}
             if "/reactions/" in path:
                 emoji = urllib.parse.unquote(path.split("/reactions/")[1].split("?")[0])
                 if "type=1" in path:
@@ -180,6 +182,23 @@ def test_who_reacted_speed():
     got = asked[n:]
     assert [x for _, x in got] == [p, p], got
     assert got[1][0] - got[0][0] >= 0.3, got
+
+    def ask(mid):
+        n = len(asked)
+        wr.keep(react(mid, "q"))
+        request_lines((mid, "q", "100"))
+        wait_idle()
+        return len(asked) - n
+
+    held.clear()  # now Discord says it
+    rate_limited.add("/channels/100/messages/51/reactions/q?limit=5&type=0")
+    assert ask("51") == 1 and ask("52") == 0
+    assert 3500 < wr.pace["paused"] - time.monotonic() <= 3600
+    wr.pace["paused"] = 0.0
+    assert ask("53") == 1
+    wr.budget.most = len(wr.budget._times) + 1
+    assert ask("54") == 1 and ask("55") == 0 and wr.PER_HOUR == 40
+    wr.budget.most = 1000
 
     n = len(asked)
     left = REQ.with_suffix(".old")  # dated before it's put there: the watcher never sees it new

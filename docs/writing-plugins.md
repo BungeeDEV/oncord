@@ -192,7 +192,7 @@ All from `oncord_api`. Look here first:
 | `picture_menu`, `emoji_menu`, `text_menu` | the same for what was right-clicked in a message; the handler gets it as its third argument |
 | `message_button` | a button over a message: `message_button(NAME, "copy", "Copy It", on_click, icon="Copy")`. `when=`, `needs_send=`, `own_label=` with `button_name()`: see `core/menus.py` |
 | `message_note(NAME, message, text, foot)` | a text under a message; False if this Phoenix can't show it |
-| `message_hover` | runs when the mouse rests on a message, for lookups nobody should wait for |
+| `message_hover` | runs when the mouse rests on a message, for lookups nobody should wait for. It's no click, so it can only read, within the limits of automatic requests |
 | `ask_menu`, `Ask` | the same for something big: the first click asks, a second entry does it: `ask_menu("server", NAME, "wipe", "Wipe It", lambda gid: Ask("Wipe it all?", "Yes, Wipe It", lambda: wipe(gid)))` |
 | `notify(text)`, `local_message(channel, text)` | a banner; a message only you see |
 | `copy_text(text)`, `open_link(url)` | the clipboard, the browser |

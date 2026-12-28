@@ -9,7 +9,7 @@ import time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
 from helpers import PATH, FakeApi, message, wait_until  # noqa: E402
 
-from parity_common import P, answer, dispatch, send, sent, set_setting, turn_on  # noqa: E402
+from parity_common import P, answer, dispatch, go_to, send, sent, set_setting, turn_on  # noqa: E402
 
 import oncord_guilds
 
@@ -70,6 +70,17 @@ def test_parity_blur_nsfw():
         return [d for e, d in sent[since:] if e == "MESSAGE_UPDATE" and d["id"] == mid]
 
     n = len(sent)
+    b.api.routes["/channels/77"] = (200, {"id": "77", "type": 0, "nsfw": False, "guild_id": "9"})
+    assert name(dispatch("MESSAGE_CREATE", msg("77", mid="10"))) == "SPOILER_pic.png"
+    time.sleep(0.2)
+    assert not asked, "it isn't open"
+    oncord_guilds.on_dispatch("MESSAGE_CREATE", msg("77", mid="10"))
+    go_to("77")
+    wait_until(lambda: updates("10", n))
+    assert name(updates("10", n)[0]) == "pic.png" and asked == ["/channels/77"]
+
+    n = len(sent)
+    go_to("70")
     assert name(dispatch("MESSAGE_CREATE", msg("70", mid="11"))) == "SPOILER_pic.png"
     wait_until(lambda: b.is_nsfw("70"))
     assert name(dispatch("MESSAGE_CREATE", msg("70", mid="12"))) == "SPOILER_pic.png"
@@ -87,6 +98,7 @@ def test_parity_blur_nsfw():
     assert up["guild_id"] == "9" and "reactions" not in up and len(updates("13", n)) == 1
     assert name(dispatch("MESSAGE_CREATE", msg("71", mid="131"))) == "pic.png"
     b.api.routes["/channels/75"] = lambda *_: (time.sleep(0.2), (200, {"id": "75", "type": 0, "guild_id": "9"}))[1]
+    go_to("75")
     late = msg("75", mid="31")
     dispatch("MESSAGE_CREATE", late)
     late["content"] = "changed by a later plugin"
@@ -115,6 +127,7 @@ def test_parity_blur_nsfw():
     dispatch("CHANNEL_UPDATE", {"id": "76", "type": 0, "nsfw": True, "guild_id": "9"})
     assert json.loads(b.FILE.read_text(encoding="utf-8"))["76"][0] is True
     b.on_switch(True)
+    go_to("71")
     b.api.routes["/channels/71"] = (200, {"id": "71", "type": 0, "nsfw": True, "guild_id": "9"})
     n = len(sent)
     assert name(dispatch("MESSAGE_CREATE", msg("71", mid="35"))) == "pic.png"
@@ -160,11 +173,15 @@ def test_parity_blur_nsfw():
     assert not updates("18", n)
 
     b.api.routes["/channels/74"] = (403, None)
+    go_to("74")
     n = len(sent)
     assert name(dispatch("MESSAGE_CREATE", msg("74", mid="19"))) == "SPOILER_pic.png"
     wait_until(lambda: "74" in b.failed)
     h = answer("/api/v9/channels/74/messages", [msg("74", mid="20", gid=None)])
     assert h[0]["attachments"][0]["filename"] == "SPOILER_pic.png" and asked.count("/channels/74") == 1
+    for i in range(b.KEEP_CHANNELS + 5):
+        dispatch("MESSAGE_CREATE", msg(str(5000 + i), mid=str(6000 + i)))
+    assert len(b.waiting) <= b.KEEP_CHANNELS + 1 and str(5000 + i) in b.waiting
     set_setting(N, "ignoredChannels", "74")
     assert dispatch("MESSAGE_CREATE", msg("74"))["attachments"][0]["filename"] == "pic.png"
     set_setting(N, "ignoredChannels", "")

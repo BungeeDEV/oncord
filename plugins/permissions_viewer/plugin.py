@@ -13,6 +13,7 @@ from oncord_api import (
     channel_menu,
     copy_text,
     define_settings,
+    find_member,
     known_user,
     server_menu,
     user_action,
@@ -191,10 +192,35 @@ def on_response(req, data):
     return False
 
 
+def server(gid):
+    """None if Discord won't say. It's asked only for a server whose roles haven't come by."""
+    g = oncord_guilds.guild(gid, ask=True)
+    return dict(g, roles=list(g["roles"].values())) if g and g["roles_known"] else None
+
+
+NO_SERVER = "Couldn't read the server. Try again in a minute."
+
+
+def person(uid, gid):
+    """(the server, their role ids, None) or (None, None, what went wrong)"""
+    if not gid:
+        return None, None, "Permissions belong to a server: use it on someone in one."
+    g = server(gid)
+    if not g:
+        return None, None, NO_SERVER
+    if uid == oncord_guilds.me["id"] and gid in oncord_guilds.my_roles:
+        return g, oncord_guilds.member_roles(gid), None
+    member, status = find_member(uid, gid)
+    if member is None:
+        gone = status == 200
+        return None, None, "That person isn't in that server." if gone else f"Couldn't read the member ({status})."
+    return g, member.get("roles") or [], None
+
+
 @user_action
 def fetch(uid, gid):
-    status, g = api("GET", f"/guilds/{gid}")
-    if status == 200 and isinstance(g, dict):
+    g = server(gid)
+    if g:
         show(uid, gid, g)
 
 
@@ -209,20 +235,11 @@ def on_command(args):
 
 
 def menu_copy(uid, gid):
-    if not gid:
-        return "Permissions belong to a server: use it on someone in one."
-    status, g = api("GET", f"/guilds/{gid}")
-    if status != 200 or not isinstance(g, dict):
-        return f"Couldn't read the server ({status})."
-    status, member = api("GET", f"/guilds/{gid}/members/{uid}")
-    if status == 404:
-        return "That person isn't in that server."
-    if status != 200 or not isinstance(member, dict):
-        return f"Couldn't read the member ({status})."
-
-    person = known_user(uid)
-    name = who(person) if person else uid
-    member_roles = member.get("roles") or []
+    g, member_roles, problem = person(uid, gid)
+    if problem:
+        return problem
+    user = known_user(uid)
+    name = who(user) if user else uid
     roles = sorted_roles(g, member_roles)
     perms, why = compute(g, member_roles, uid)
     lines = [
@@ -269,9 +286,9 @@ def role_rows(g, roles):
 
 
 def page_of(gid, page=0):
-    status, g = api("GET", f"/guilds/{gid}")
-    if status != 200 or not isinstance(g, dict):
-        return f"Couldn't read the server ({status})."
+    g = server(gid)
+    if not g:
+        return NO_SERVER
     rows = role_rows(g, sorted_roles(g, {r.get("id") for r in g.get("roles") or []}))
     pages = -(-len(rows) // ROWS)
     page = min(max(page, 0), pages - 1)
@@ -288,16 +305,13 @@ NO_WINDOW = "oncord can't draw a window in this Discord."
 
 
 def menu_view(uid, gid):
-    if not gid:
-        return "Permissions belong to a server: use it on someone in one."
-    status, g = api("GET", f"/guilds/{gid}")
-    status, member = api("GET", f"/guilds/{gid}/members/{uid}") if status == 200 else (status, None)
-    if status != 200 or not isinstance(g, dict) or not isinstance(member, dict):
-        return f"Couldn't read their roles ({status})."
-    person = known_user(uid)
-    rows = role_rows(g, sorted_roles(g, member.get("roles") or []))[:ROWS]
+    g, member_roles, problem = person(uid, gid)
+    if problem:
+        return problem
+    user = known_user(uid)
+    rows = role_rows(g, sorted_roles(g, member_roles))[:ROWS]
     text = "Owns this server, so has every permission" if uid == g.get("owner_id") else ""
-    if dialogs.show(NAME, f"Permissions of {who(person) if person else uid}", text, rows=rows, place=f"{gid} {uid}"):
+    if dialogs.show(NAME, f"Permissions of {who(user) if user else uid}", text, rows=rows, place=f"{gid} {uid}"):
         return None
     return NO_WINDOW
 
@@ -306,8 +320,8 @@ def overwrite_row(roles, gid, o):
     """A row, and where it goes: roles first, the highest on top."""
     oid = str(o.get("id"))
     if o.get("type") in (1, "1", "member"):
-        person = known_user(oid)
-        kind, name, place = "Person", who(person) if person else oid, 1
+        user = known_user(oid)
+        kind, name, place = "Person", who(user) if user else oid, 1
     else:
         role = roles.get(oid) or {}
         kind, name = "", "@everyone" if oid == gid else role.get("name") or oid

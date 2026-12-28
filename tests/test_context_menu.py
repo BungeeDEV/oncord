@@ -11,6 +11,7 @@ import native_c
 
 from parity_common import ROOT, P, notes, turn_on
 
+import discord_users
 import oncord_api
 import oncord_native
 
@@ -176,25 +177,16 @@ sh = P["ShowHiddenThings"]
 turn_on("ShowHiddenThings")
 sh.timeouts.clear()
 sh.servers.clear()
-sh.api = fake(
-    {
-        ("GET", "/guilds/5/members/77"): (
-            200,
-            {
-                "user": {"id": "77", "username": "bob"},
-                "nick": "Bobby",
-                "joined_at": "2024-01-01T00:00:00+00:00",
-                "roles": ["8"],
-            },
-        )
-    }
+member = {"user": {"id": "77", "username": "bob"}, "nick": "Bobby", "roles": ["8"]}
+sh.api = discord_users.discord_api.api = fake(
+    {("GET", "/users/77/profile?guild_id=5"): (200, {"user": member["user"], "guild_member": member})}
 )
 calls.clear()
 assert click("ShowHiddenThings", "modview", "77", "0", "user")[0].startswith("Open it on someone in a server")
 assert not calls
 out = click("ShowHiddenThings", "modview", "77", "5", "user")[0]
 assert out.startswith("**Bobby** in 5") and "Roles: <@&8>" in out, out
-assert calls == [("GET", "/guilds/5/members/77", True)]
+assert calls == [("GET", "/users/77/profile?guild_id=5", True)]
 sh.note_guild({"id": "5", "name": "Srv", "features": ["INVITES_DISABLED"]})
 calls.clear()
 assert click("ShowHiddenThings", "hidden", "5", "0", "server") == ["**Srv**\nInvites paused"]

@@ -12,10 +12,11 @@ from helpers import FakeApi, temp_xdg, wait_for  # noqa: E402
 temp_xdg()  # before the plugins load, so their native-*.txt go here
 from parity_common import ME, P, answer, dispatch, menu, set_setting, turn_on  # noqa: E402
 
+import discord_users  # noqa: E402
+
 
 def test_parity_show_hidden_things():
     N = "ShowHiddenThings"
-    pl = P[N]
     turn_on(N)
     soon = (datetime.now(UTC) + timedelta(hours=1)).isoformat()
     past = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
@@ -52,23 +53,25 @@ def test_parity_show_hidden_things():
     assert "(5)" not in menu("server", N, "hidden", "1")
     out = menu("server", N, "hidden", "2")
     assert "**Dos**" in out and "Invites paused" in out, out
-    pl.api = FakeApi(
+    loud = {"nick": "Loud", "joined_at": "2024-01-01T00:00:00+00:00", "roles": ["8"], "flags": 1}
+    asked = []
+    discord_users.discord_api.api = FakeApi(
         {
-            ("GET", "/guilds/1/members/6"): (
-                200,
-                {
-                    "user": {"id": "6", "username": "loud"},
-                    "nick": "Loud",
-                    "joined_at": "2024-01-01T00:00:00+00:00",
-                    "roles": ["8"],
-                    "communication_disabled_until": soon,
-                    "flags": 1,
-                },
-            )
-        }
+            ("GET", "/users/6/profile?guild_id=1"): (200, {"user": {"id": "6"}, "guild_member": loud}),
+            ("GET", "/users/7/profile?guild_id=1"): (200, {"user": {"id": "7"}}),
+        },
+        asked,
     )
-    out = menu("user", N, "modview", "6", "1")
-    assert "Timed out until" in out and "Rejoined" in out and "<@&8>" in out, out
+    for _ in range(2):
+        out = menu("user", N, "modview", "6", "1")
+        assert "Timed out until" in out and "Rejoined" in out and "<@&8>" in out, out
+    assert len(asked) == 1, asked
+    assert menu("user", N, "modview", "7", "1") == "That person isn't in that server."
+    assert menu("user", N, "modview", "8", "1") == "Couldn't read that member (404)."
+    seen = {"guild_member": {"roles": [], "communication_disabled_until": None}}
+    answer("/api/v9/users/9/profile?guild_id=1", {**seen, "guild_member_profile": {"guild_id": "1"}})
+    k = len(asked)
+    assert "No timeout" in menu("user", N, "modview", "9", "1") and len(asked) == k, "Phoenix just opened it"
     set_setting(N, "showModView", False)
     assert "turn on Member details" in menu("user", N, "modview", "6", "1")
     set_setting(N, "showInvitesPaused", False)

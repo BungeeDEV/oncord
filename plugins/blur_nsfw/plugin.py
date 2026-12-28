@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Blurs attachments in age-restricted channels until you click them: they are sent to Phoenix as spoilers. A channel
-we don't know counts as NSFW until Discord has answered; its messages are sent again then. Pins and search can't be
-updated, so they wait for the answer."""
+we don't know counts as NSFW until Discord has answered, and it's asked once you open the channel; its messages are sent
+again then. Pins and search can't be updated, so they wait for the answer."""
 
 import collections
 import json
@@ -10,6 +10,7 @@ import threading
 import time
 
 import oncord_guilds
+import open_channel
 from files import write_atomic
 from logs import log, what
 from oncord_api import (
@@ -49,6 +50,7 @@ CHANNELS = re.compile(r"^/guilds/(\d+)/channels$|^/channels/(\d+)$")
 THREADS = (10, 11, 12)
 HISTORY = re.compile(r"^/channels/(\d+)/messages$")
 KEEP = 300
+KEEP_CHANNELS = 100  # that you haven't opened, with messages waiting
 RETRY = 60  # seconds
 FILE = data_dir() / "blur-nsfw.json"
 KEEP_ANSWERS = 3000
@@ -229,10 +231,13 @@ def handle(msg):
     with lock:
         blur = blurred(cid)
         if (is_nsfw(cid) is None or outdated(cid)) and not ignored(cid):
+            if cid not in waiting and len(waiting) >= KEEP_CHANNELS:
+                waiting.pop(next((c for c in waiting if not open_channel.is_open(c)), None), None)
             if len(waiting[cid]) < KEEP or msg.get("id") in waiting[cid]:
                 # the message itself, so that what plugins after this one change stays changed
                 waiting[cid][msg.get("id")] = (msg, copied(msg["attachments"]), blur, time.monotonic())
-            ask(cid)
+            if open_channel.is_open(cid):
+                ask(cid)
     return spoil(msg) if blur else False
 
 

@@ -241,6 +241,25 @@ def test_parity_message_link_embeds():
         dispatch("MESSAGE_CREATE", dict(no, content=f"https://discord.com/channels/{place}/300000000000000055"))
     time.sleep(0.3)
     assert len(asked) == k, asked[k:]
+
+    def post(i, gid, cid, link_mid):
+        no = {"id": str(910000000000000000 + i), "channel_id": "800", "author": {"id": "7"}, "embeds": []}
+        dispatch("MESSAGE_CREATE", dict(no, content=f"https://discord.com/channels/{gid}/{cid}/{link_mid}"))
+        time.sleep(0.05)
+
+    # made-up channels: a few are asked about, then none for an hour
+    ml.refusals._times.clear()
+    ml.refused.clear()
+    k = len(asked)
+    for i in range(20):
+        post(i, G, 210000000000000000 + i, 310000000000000000 + i)
+        post(50 + i, G, 210000000000000000, 320000000000000000 + i)
+    assert len(asked) == k + ml.REFUSALS == k + 3, asked[k:]
+    post(100, G, C, 330000000000000000)
+    assert len(asked) == k + 4, "a channel oncord knows"
+    ml.budget.most = 0
+    post(101, G, C, 330000000000000001)
+    assert len(asked) == k + 4
     print("MessageLinkEmbeds ok")
 
 

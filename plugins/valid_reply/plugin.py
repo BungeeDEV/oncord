@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Fills in replies that would show "Message could not be loaded", while the answer or new message waits. It can't be
 repaired afterwards: Phoenix ignores `referenced_message` in updates, and sending the message as new again would
-notify twice. `referenced_message` null means deleted, so such a reply is left alone."""
+notify twice. `referenced_message` null means deleted, so such a reply is left alone. Discord is asked only for the
+channel that is open, and for pins and search results."""
 
 import json
 import threading
 import time
 
+import open_channel
 from oncord_api import (
     APART_LISTS,
     MESSAGE_LISTS,
@@ -25,7 +27,8 @@ CATEGORY = "Chat"
 RESTART_NEEDED = False
 
 REPLY = 19
-PER_MINUTE = 10
+PER_MINUTE = 5
+PER_LIST = 3  # of a channel's history, pins or search results: the first ones, which are on screen
 KEEP = 100
 WAIT = 1.0  # seconds a new message or a channel's history waits at most
 WAIT_APART = 1.5  # pins and search results
@@ -129,17 +132,21 @@ def on_dispatch(event, data):
         return False
     if see(data):
         return True
-    return later(lambda: fill_held([data], WAIT)) if wanted(data) else False
+    if not wanted(data) or not open_channel.is_open(data["channel_id"]):
+        return False
+    return later(lambda: fill_held([data], WAIT))
 
 
 def on_response(req, data):
-    if req.method != "GET" or not MESSAGE_LISTS.match(req.oncord_path):
+    m = MESSAGE_LISTS.match(req.oncord_path)
+    if req.method != "GET" or not m:
         return False
     msgs = top_messages(data)
     page = {str(m["id"]): m for m in msgs}
     changed = any([see(m, page) for m in msgs])
-    missing = [m for m in msgs if wanted(m)]
-    if missing:
-        seconds = WAIT_APART if APART_LISTS.match(req.oncord_path) else WAIT
+    apart = bool(APART_LISTS.match(req.oncord_path))
+    missing = [msg for msg in msgs if wanted(msg)][:PER_LIST]
+    if missing and (apart or open_channel.is_open(m.group(1))):
+        seconds = WAIT_APART if apart else WAIT
         return later(lambda: fill_held(missing, seconds) or changed)
     return changed

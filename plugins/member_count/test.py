@@ -5,7 +5,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import METHOD_PATH, FakeApi, wait_for  # noqa: E402
+from helpers import METHOD_PATH, PATH, FakeApi, wait_for  # noqa: E402
 
 from parity_common import P, menu, turn_on  # noqa: E402
 
@@ -114,13 +114,41 @@ def test_above_the_list():
     mc.on_command("count 77")
     mc.on_command("count x")
     assert wait_for(lambda: lines().get(77) == "9 51 -")
-    assert asked == [("GET", "/guilds/77?with_counts=true")]
+    everyone = ("GET", "/users/@me/guilds?with_counts=true")
+    assert asked == [everyone, ("GET", "/guilds/77?with_counts=true")]
 
     mc.on_dispatch("GUILD_DELETE", {"id": "77", "unavailable": True})
     assert 77 in lines()
     mc.on_dispatch("GUILD_DELETE", {"id": "70"})
     assert not {70, 700 | mc.OWN_LIST, 701 | mc.OWN_LIST} & set(lines())
     print("MemberCount above the list ok")
+
+
+def test_all_servers_at_once():
+    turn_on(mc.NAME)
+    asked = []
+
+    def counts(i):
+        return {"id": str(i), "approximate_member_count": 100 + i, "approximate_presence_count": i}
+
+    path = "/users/@me/guilds?with_counts=true"
+    mc.api = FakeApi({path: (200, [counts(i) for i in range(20, 60)])}, asked, record=PATH, miss=(403, {}))
+    mc.listed.update(at=-1e9, failed=False)
+    mc.on_dispatch("READY", {"guilds": [{"id": "20", "member_count": 7}]})
+    for i in range(20, 60):
+        mc.on_command(f"count {i}")
+    assert wait_for(lambda: lines().get(59) == "59 159 -") and lines()[20] == "20 7 -"
+    assert asked == [path], asked
+    mc.on_command("count 61")
+    assert wait_for(lambda: len(asked) == 2) and asked[1] == "/guilds/61?with_counts=true"
+
+    # no answer: not one for each server instead
+    mc.listed.update(at=-1e9)
+    mc.api = FakeApi({path: (429, {"retry_after": 5})}, asked, record=PATH)
+    for i in (62, 63, 64):
+        mc.look(str(i))
+    assert asked[2:] == [path], asked
+    print("MemberCount for all servers ok")
 
 
 def test_voice_counts():
@@ -137,4 +165,5 @@ def test_voice_counts():
 if __name__ == "__main__":
     test_parity_member_count()
     test_above_the_list()
+    test_all_servers_at_once()
     test_voice_counts()

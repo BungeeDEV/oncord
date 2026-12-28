@@ -3,6 +3,7 @@
 
 import pathlib
 import sys
+from types import SimpleNamespace
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
 from helpers import FakeApi  # noqa: E402
@@ -16,7 +17,8 @@ def test_parity_expression_manager():
     N = "ExpressionManager"
     pl = P[N]
     turn_on(N)
-    fetched, calls = [], []
+    fetched, calls, slept = [], [], []
+    pl.time = SimpleNamespace(sleep=slept.append)
     pl.download = lambda url, **k: fetched.append(url) or b"PNG"
     msg = {"id": "2", "content": "<:a1:101> and <a:a2:102>", "reactions": [{"emoji": {"id": "101", "name": "a1"}}]}
     have = []
@@ -40,6 +42,7 @@ def test_parity_expression_manager():
     assert not fetched and all(method == "GET" for method, _path, _body in calls), "nothing is added before the yes"
     out = yes()
     assert out == "Cloned a1 as <:new:900>\nCloned a2 as <a:new:900>", out
+    assert slept == [pl.CLONE_GAP] and pl.CLONE_GAP == 5
     first, second = (body for method, path, body in calls if (method, path) == ("POST", "/guilds/7/emojis"))
     assert first == {"name": "a1", "image": "data:image/png;base64,UE5H"}
     assert second["name"] == "a2" and second["image"].startswith("data:image/gif;base64,")
@@ -55,8 +58,16 @@ def test_parity_expression_manager():
     asked = menu("message", N, "clone", "1", "2")
     named = asked.split(" to Home?")[0].count("long_name_long")
     assert 1 < named < 10 and f"({13 - named} more after that)" in asked and len(asked) <= 300, asked
-    msg["content"] = kept
     assert yes().count("Cloned") == named
+    msg["content"] = " ".join(f"<:e{i}:{200 + i}>" for i in range(12))
+    assert "Yes, Add 5 Emojis to Home" in menu("message", N, "clone", "1", "2")
+    limits = [(201, {"id": "900", "name": "new"}), (429, {"message": "Slow down"})]
+    worked = pl.api.routes["POST", "/guilds/7/emojis"]
+    pl.api.routes["POST", "/guilds/7/emojis"] = lambda *_: limits.pop(0)
+    lines = yes().split("\n")
+    assert lines[1:] == ["e1: Discord said 429 (Slow down)", "Stopped there, so the others weren't added."], lines
+    pl.api.routes["POST", "/guilds/7/emojis"] = worked
+    msg["content"] = kept
     have[:] = ["101", "102"]
     assert "No custom emoji there" in menu("message", N, "clone", "1", "2")
     assert menu("message", N, "clone", "5", "2") == "That message isn't in a server."

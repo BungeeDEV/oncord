@@ -125,7 +125,7 @@ PROFILE_DEFS = {
         "default": PLAYING,
         "options": TYPE_OPTIONS,
     },
-    "appID": _s("Application ID", "The ID of a Discord application, for its name and art", _app_id),
+    "appID": _s("Application ID", "The ID of a Discord application, needed for pictures", _app_id),
     "appName": _s("Name", "What you're playing, watching or listening to", _max(128, True)),
     "details": _s("First line", "The line below the name", _max(128)),
     "detailsURL": _s("First line link", "Where a click on the first line leads", _url),
@@ -229,6 +229,13 @@ def edit_profile(key, value):
     with _editing() as cfg:
         profile = selected_profile(cfg) or _add(cfg, "default", value if key == "appName" else "Default")
         profile[key] = value
+        if key in PICTURE_KEYS:
+            _failed.clear()  # you may have just uploaded it
+        lacks_id = key in PICTURE_KEYS and not profile.get("appID") and any(profile.get(k) for k in PICTURE_KEYS)
+    if lacks_id:
+        oncord_api.notify(
+            f"{LABEL} needs an Application ID to show a picture. Make one at discord.com/developers/applications."
+        )
 
 
 class RpcSettings(PluginSettings):
@@ -307,10 +314,12 @@ SETTINGS = RpcSettings(
 )
 
 
+PICTURE_KEYS = ("appID", "imageBig", "imageSmall")
 _assets = {}  # (app id, key) -> asset id ("mp:..." or a number)
 _failed = {}  # when it may be looked up again
 _pending = set()
-RETRY = 300  # seconds
+REFUSED = 6 * 3600  # seconds before a picture that isn't there or was refused is looked up again
+NO_ANSWER = 300  # the same when there was no answer
 
 
 def _run(fn):
@@ -318,36 +327,40 @@ def _run(fn):
 
 
 def _fetch_asset(app_id, key):
-    if key.startswith("mp:"):
-        return key
+    """(asset id or None, Discord's status)"""
     if re.match(r"^https?://", key):
         status, data = oncord_api.api("POST", f"/applications/{app_id}/external-assets", {"urls": [key]})
         if status == 200 and isinstance(data, list) and data and data[0].get("external_asset_path"):
-            return "mp:" + data[0]["external_asset_path"]
-        return None
+            return "mp:" + data[0]["external_asset_path"], status
+        return None, status
     status, data = oncord_api.api("GET", f"/oauth2/applications/{app_id}/assets")
     if status == 200 and isinstance(data, list):
-        return next((str(a["id"]) for a in data if isinstance(a, dict) and a.get("name") == key), None)
-    return None
+        return next((str(a["id"]) for a in data if isinstance(a, dict) and a.get("name") == key), None), status
+    return None, status
 
 
 def asset(app_id, key):
-    """None if it isn't known yet: then it's looked up in the background."""
+    """None if it isn't known yet: then it's looked up in the background. Never without an application."""
+    if key.startswith("mp:"):
+        return key
+    if not app_id:
+        return None
     k = (app_id, key)
     if k not in _assets and k not in _pending and _failed.get(k, 0) <= time.monotonic():
         _pending.add(k)
 
         def work():
             try:
-                found = _fetch_asset(app_id, key)
+                found, status = _fetch_asset(app_id, key)
             except Exception:
                 log.exception("CustomRPC: couldn't look up a picture")
-                found = None
+                found, status = None, 0
             if found:
                 _assets[k] = found
                 _failed.pop(k, None)
             else:
-                _failed[k] = time.monotonic() + RETRY
+                over = 200 <= status < 500 and status != 429
+                _failed[k] = time.monotonic() + (REFUSED if over else NO_ANSWER)
             _pending.discard(k)
             if found:
                 resend_presence()
@@ -407,7 +420,7 @@ def activity():
     p = selected_profile()
     if not p or not p.get("appName"):
         return None
-    app_id = p.get("appID") or "0"
+    app_id = p.get("appID")
     kind = p.get("type") or PLAYING
     buttons = _buttons(p)
     party = [int(p.get(k) or 0) for k in ("partySize", "partyMaxSize")]
@@ -423,7 +436,8 @@ def activity():
         "buttons": [text for text, _link in buttons],
         "metadata": {"button_urls": [link for _text, link in buttons]} if buttons else None,
     }
-    always = {"application_id": app_id, "name": p["appName"], "type": kind, "flags": 1}  # 1: an instance of a game
+    # flags 1: an instance of a game
+    always = {"application_id": app_id or "0", "name": p["appName"], "type": kind, "flags": 1}
     return always | {k: v for k, v in optional.items() if v}
 
 

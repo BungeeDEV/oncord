@@ -9,7 +9,7 @@ from types import SimpleNamespace
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
 from helpers import PATH, FakeApi  # noqa: E402
 
-from parity_common import P, answer, dispatch, sent, turn_on  # noqa: E402
+from parity_common import P, answer, dispatch, go_to, sent, turn_on  # noqa: E402
 
 from oncord_api import Later  # noqa: E402
 
@@ -70,6 +70,10 @@ def test_parity_valid_reply():
     assert v.on_response(SimpleNamespace(method="GET", oncord_path="/channels/5/messages"), others) is False
     assert not asked
 
+    go_to("6")
+    assert "referenced_message" not in dispatch("MESSAGE_CREATE", reply("30", "10")) and not asked, "not the open one"
+    go_to("5")
+
     # never repaired with an update: Phoenix ignores that
     n = len(sent)
     m = late(reply("3", "10"))
@@ -114,6 +118,12 @@ def test_parity_valid_reply():
     took = time.monotonic() - start
     assert [m[0]["referenced_message"]["content"] for m in found["messages"]] == ["o30", "o31", "o32"], found
     assert took < 1.0, took  # three at once (0.4 s each), not one after another
+    v.lookups._asked.clear()
+    v.api.routes.update({f"/channels/5/messages?limit=1&around={i}": original(str(i)) for i in range(70, 75)})
+    k = len(asked)
+    page = answer("/api/v9/channels/5/messages", [reply(str(i + 100), str(i)) for i in range(70, 75)])
+    assert ["referenced_message" in m for m in page] == [True] * 3 + [False] * 2 and len(asked) == k + 3
+    v.lookups._asked.clear()
     pins = answer("/api/v9/channels/5/messages/pins", {"items": [{"message": reply("53", "30")}], "has_more": False})
     assert pins["items"][0]["message"]["referenced_message"]["content"] == "o30"
     start = time.monotonic()

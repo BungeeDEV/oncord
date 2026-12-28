@@ -11,6 +11,7 @@ from discord_data import OBFUSCATED
 THREAD_TYPES = (10, 11, 12)
 ADMINISTRATOR = 1 << 3
 ASK_AGAIN = 60.0  # seconds
+REFUSED_AGAIN = 3600.0  # after Discord said no
 
 _lock = threading.RLock()
 guilds = {}  # guild id -> {"id", "name", "owner_id", "default_notifications", "roles": {role id: role},
@@ -23,7 +24,7 @@ voice_off = {}  # user id -> "deaf" or "muted", also after they left
 me = {"id": None}
 role_homes = {}  # role id -> guild id
 gone = set()  # servers you left: late events for them are ignored
-_asked = {}  # what was asked for -> monotonic time
+_asked = {}  # what was asked for -> when it may be asked for again (monotonic)
 
 
 def reset():
@@ -313,15 +314,22 @@ def _forget_guild(gid):
 def _may_ask(key):
     with _lock:
         now = time.monotonic()
-        if now - _asked.get(key, -1e9) < ASK_AGAIN:
+        if now < _asked.get(key, now):
             return False
-        _asked[key] = now
+        _asked[key] = now + ASK_AGAIN
         return True
+
+
+def _answered(key, status):
+    if status in (403, 404):
+        with _lock:
+            _asked[key] = time.monotonic() + REFUSED_AGAIN
 
 
 def _fetch_guild(gid):
     if _may_ask("guild " + gid):
         status, data = oncord_api.api("GET", f"/guilds/{gid}")
+        _answered("guild " + gid, status)
         if status == 200 and isinstance(data, dict):
             with _lock:
                 _guild(data)
@@ -330,6 +338,7 @@ def _fetch_guild(gid):
 def _fetch_channels(gid):
     if _may_ask("channels " + gid):
         status, data = oncord_api.api("GET", f"/guilds/{gid}/channels")
+        _answered("channels " + gid, status)
         if status == 200 and isinstance(data, list):
             with _lock:
                 _guild({"id": gid, "channels": data})
@@ -338,6 +347,7 @@ def _fetch_channels(gid):
 def _fetch_channel(cid):
     if _may_ask("channel " + cid):
         status, data = oncord_api.api("GET", f"/channels/{cid}")
+        _answered("channel " + cid, status)
         if status == 200 and isinstance(data, dict):
             with _lock:
                 _channel(data)

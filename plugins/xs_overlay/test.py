@@ -18,6 +18,7 @@ from helpers import PATH, FakeApi, wait_until  # noqa: E402
 from parity_common import ME, P, dispatch, set_setting, turn_on
 
 import oncord_api
+import oncord_guilds
 
 
 def test_parity_xs_overlay():
@@ -234,8 +235,16 @@ def test_parity_xs_overlay():
     assert n["title"] == "bea in #general (Basement)", n["title"]
     assert n["content"] == (
         "<b><color=#7289da>@me</color></b> and <b><color=#7289da>@someone</color></b> ask "
-        "<b><color=#ff0000>@mods</color></b> in <b><color=#8a2be2>#memes</color></b>"
+        "<b><color=#7289da>@role</color></b> in <b><color=#8a2be2>a channel</color></b>"
     ), n["content"]
+    assert sorted(asked) == ["/channels/300", "/users/@me/guilds"], asked  # nothing for what the text names
+    many = " ".join(f"<#{5000 + i}>" for i in range(80))
+    dispatch("MESSAGE_CREATE", msg(90, "100", many + " <#301>"))
+    assert ws_next(before + 2)["content"].count("a channel") == 81 and len(asked) == 2, asked
+    dispatch(
+        "GUILD_CREATE", {"id": "9", "name": "Basement", "roles": [{"id": "77", "name": "mods", "color": 0xFF0000}]}
+    )
+    before += 1
     dispatch("MESSAGE_CREATE", msg(10, "300", "<@&77>", guild_id="9", mention_roles=["77"]))
     assert ws_next(before + 2)["content"].startswith("<b><color=#ff0000>@mods")
     dispatch("MESSAGE_CREATE", msg(11, "301", "anything", guild_id="9"))
@@ -243,7 +252,7 @@ def test_parity_xs_overlay():
     dispatch("MESSAGE_CREATE", msg(12, "400", "x" * 150, guild_id="8"))
     n = ws_next(before + 4)
     assert n["title"] == "bea in #chat (Loud)" and n["timeout"] == 4.7 and n["height"] == 120
-    assert asked.count("/guilds/9") == 1 and asked.count("/users/@me/guilds") == 1, asked
+    assert "/guilds/9" not in asked and asked.count("/users/@me/guilds") == 1, asked
     dispatch("MESSAGE_CREATE", msg(19, "700", "plain", guild_id="7"))
     n = ws_next(before + 5)
     assert n["title"] == "bea in Chatty", n["title"]
@@ -277,6 +286,22 @@ def test_parity_xs_overlay():
     dispatch("MESSAGE_CREATE", msg(16, "100", "over udp"))
     u = udp_next()
     assert u["content"] == "over udp" and u["messageType"] == 1 and u["type"] == 1 and u["title"] == "bea"
+
+    # Discord won't say, so it's asked once; with nobody listening not at all
+    wait_until(lambda: xo.udp["heard"])
+    k = len(asked)
+    for i in (91, 92):
+        oncord_guilds._asked.clear()
+        dispatch("MESSAGE_CREATE", msg(i, "801", f"<@{ME}>", guild_id="8", mentions=[{"id": ME, "username": "me"}]))
+        assert udp_next()["title"] == "bea in Loud"
+    assert asked[k:] == ["/channels/801"], asked[k:]
+    udp.close()
+    dispatch("MESSAGE_CREATE", msg(93, "100", "nobody"))
+    wait_until(lambda: not xo.udp["heard"])
+    k = len(asked)
+    dispatch("MESSAGE_CREATE", msg(94, "802", f"<@{ME}>", guild_id="8", mentions=[{"id": ME, "username": "me"}]))
+    time.sleep(0.4)
+    assert len(asked) == k and xo.jobs.empty(), asked[k:]
     set_setting(NAME, "preferUDP", False)
 
     set_setting(NAME, "webSocketPort", 1)

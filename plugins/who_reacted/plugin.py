@@ -4,7 +4,8 @@
 native-reactors.txt: "message id<TAB>emoji<TAB>avatar url<TAB>name<TAB>user id<TAB>avatar url...", and "<TAB>+41" for
 the rest. native-reactor-requests.txt: "message id<TAB>emoji<TAB>channel id (0: not known)<TAB>." for reactions on
 screen that have nobody yet; each is asked for once until its count changes. A custom emoji is its id. Messages from
-Phoenix's own cache never pass through here, so the ones around such a message are asked for once.
+Phoenix's own cache never pass through here, so the ones around such a message are asked for once. All of it stays
+within PER_HOUR.
 """
 
 import collections
@@ -16,9 +17,10 @@ import urllib.parse
 
 import open_channel
 import paths
+import settings_store
 from files import until_written, write_atomic
 from logs import log
-from oncord_api import api, avatar_url, define_settings, hooks, introduce, known_user, my_id
+from oncord_api import Budget, api, avatar_url, define_settings, hooks, introduce, known_user, my_id
 
 NAME = "WhoReacted"
 DESCRIPTION = "Shows who reacted, and sends Discord requests for that while you scroll"
@@ -50,7 +52,7 @@ SETTINGS = define_settings(
             "type": "bool",
             "label": "Not where you can't write",
             "description": "Shows and asks nothing in channels without a message box for you, such as news",
-            "default": False,
+            "default": True,
         },
     },
 )
@@ -60,6 +62,8 @@ MOST = 99  # as in Discord
 KEEP = 3000  # reactions and messages, oldest dropped first
 WORKERS = 2
 START_GAP = 0.25  # seconds between the starts of any two requests
+PER_HOUR = 40  # requests; past it reactions look as they do without the plugin
+PAUSE = 3600.0  # seconds without any, once Discord said to slow down
 MAX_QUEUE = 40  # past it the oldest are dropped, and asked for when they're drawn again
 RETRY = 120.0  # seconds, after a failure
 CONTEXT = 50  # messages asked for around a message we have no copy of
@@ -88,6 +92,7 @@ waiting = {}  # message id -> reactions on screen waiting for its context
 asking = {}  # channel id ("": not known) -> the message its context is asked around
 around = collections.OrderedDict()  # message id -> when its context may be asked for again (inf: it was)
 pace = {"next": 0.0, "paused": 0.0}
+budget = Budget(PER_HOUR)
 native = {"stamp": None, "started": time.time(), "rules": None}
 told = collections.OrderedDict()  # ids of the people Phoenix was told about since it connected
 logged = set()  # what failed before and is in the log
@@ -184,11 +189,11 @@ def want(mid, key, cid="0"):
 
 
 def _wait_turn():
-    """START_GAP apart, after a 429's wait."""
+    """START_GAP apart."""
     while True:
         with lock:
             now = time.monotonic()
-            at = max(pace["next"], pace["paused"])
+            at = pace["next"]
             if at <= now:
                 pace["next"] = now + START_GAP
                 return
@@ -196,20 +201,25 @@ def _wait_turn():
 
 
 def call(path):
-    """A 429 holds every request here for as long as Discord says, and is retried once."""
+    """Status 0 when it's too much for now. One that oncord itself held back for a moment is tried once more, but
+    Discord's own 429 stops them all for PAUSE."""
+    if time.monotonic() < pace["paused"] or not budget.take():
+        return 0, None
     for attempt in (0, 1):
         _wait_turn()
+        if time.monotonic() < pace["paused"]:  # the other thread was told
+            return 0, None
         status, data = api("GET", path)
-        if status != 429 or attempt:
+        if status != 429:
             break
-        wait = 1.0
-        if isinstance(data, dict):
-            try:
-                wait = float(data.get("retry_after") or 1)
-            except (TypeError, ValueError):
-                pass
+        if not (isinstance(data, dict) and data.get("oncord")):
+            pace["paused"] = time.monotonic() + PAUSE
+            log.info("WhoReacted: Discord said to slow down, so nothing is asked for an hour")
+            break
+        if attempt or data["retry_after"] > 30:
+            break
         with lock:
-            pace["paused"] = max(pace["paused"], time.monotonic() + min(wait, 30) + 0.1)
+            pace["next"] = max(pace["next"], time.monotonic() + data["retry_after"] + 0.1)
     return status, data
 
 
@@ -556,10 +566,27 @@ EVENTS = (
 )
 
 
+READ_ONLY = "disableReadOnlyChannels"
+
+
+def keep_choice(on):
+    """It was off by default before 0.2.7: whoever had the plugin then keeps that, and who switches it on now gets the
+    new default."""
+    cfg = settings_store.settings().get("config", {}).get(NAME) or {}
+    if READ_ONLY not in cfg:
+        settings_store.save_config(NAME, {**cfg, READ_ONLY: on})
+
+
+def on_switch(on):
+    if on:
+        keep_choice(True)
+
+
 def on_dispatch(event, data):
     if not isinstance(data, dict):
         return False
     if event == "READY":
+        keep_choice(False)
         with lock:
             told.clear()
     elif event == "MESSAGE_CREATE":

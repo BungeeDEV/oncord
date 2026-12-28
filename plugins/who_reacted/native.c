@@ -205,12 +205,12 @@ static void rq_note(const uint8_t *self, uint64_t mid, const char *key, size_t k
 }
 
 // Not in a channel you can't write in, if that's set (chat_pane.h's row hook looked).
-static int pill_allowed(uint64_t mid) { return !native_setting_on(WR, "disableReadOnlyChannels", 0) || !cp_is_shut(mid); }
+static int pill_allowed(uint64_t mid) { return !native_setting_on(WR, "disableReadOnlyChannels", 1) || !cp_is_shut(mid); }
 
 // 1 once after the switch or a setting changed: a pill that was left out may be asked for now.
 static int pills_changed(int on) {
     static int was = -1;
-    int now = on | native_setting_on(WR, "disableReadOnlyChannels", 0) << 1 | native_setting_int(WR, "reactionLimit", 8, 0, 99) << 2 |
+    int now = on | native_setting_on(WR, "disableReadOnlyChannels", 1) << 1 | native_setting_int(WR, "reactionLimit", 8, 0, 99) << 2 |
         native_setting_int(WR, "reactorLimit", 0, 0, 1 << 20) << 9;
     int changed = was >= 0 && now != was;
     was = now;

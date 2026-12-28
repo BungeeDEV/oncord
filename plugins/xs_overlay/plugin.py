@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Shows your Discord notifications in VR through XSOverlay. Phoenix doesn't say which messages notify you, so
 should_notify() works it out from your notification settings. While XSOverlay doesn't answer, nothing is sent or
-downloaded."""
+downloaded. Discord is asked only about the server and channel a notification is from, never about what its text
+names."""
 
 import base64
 import json
@@ -117,6 +118,8 @@ SETTINGS = define_settings(
 lock = threading.Lock()
 notif = {}  # guild id ("@me" for DMs) -> your user_guild_settings entry
 rang = set()  # (channel id, call message id) already shown
+asked = set()  # ("channel", "server" or "setting", id) Discord was asked about, also if it didn't say
+udp = {"heard": False}  # whether something listened to the last one sent
 
 
 def _settings_entry(e):
@@ -206,12 +209,20 @@ def ignored_for_type(kind):
     return not SETTINGS.store.serverNotifications
 
 
+def may_ask(what, i):
+    """Once for each, and with UDP only after a notification arrived."""
+    if (what, i) in asked or (SETTINGS.store.preferUDP and not udp["heard"]):
+        return False
+    asked.add((what, i))
+    return True
+
+
 def channel_name(cid):
-    return oncord_guilds.channel_name(cid, ask=True) or ""
+    return oncord_guilds.channel_name(cid) or oncord_guilds.channel_name(cid, ask=may_ask("channel", cid)) or ""
 
 
 def guild_name(gid):
-    return oncord_guilds.guild_name(gid, ask=True)
+    return oncord_guilds.guild_name(gid) or oncord_guilds.guild_name(gid, ask=may_ask("server", gid))
 
 
 def colour(text):
@@ -247,25 +258,25 @@ def bold_colour(text, hex_colour):
 
 
 def content_of(msg, c):
-    """Mentions spelled out and coloured, emoji as :name:, then what else it carries in brackets."""
+    """Mentions spelled out and coloured, emoji as :name:, then what else it carries in brackets. Asks for nothing:
+    whoever wrote it could name a hundred channels you can't see."""
     ping = "#" + colour(SETTINGS.store.pingColor)
     chan_ping = "#" + colour(SETTINGS.store.channelPingColor)
     users = {str(u.get("id")): u.get("username") for u in msg.get("mentions") or [] if isinstance(u, dict)}
-    roles = oncord_guilds.roles(c["guild_id"], ask=True) if msg.get("mention_roles") and c.get("guild_id") else {}
+    roles = oncord_guilds.roles(c["guild_id"]) if msg.get("mention_roles") and c.get("guild_id") else {}
 
     def spell(m):
         kind, ref = m.group(1), m.group(2)
         if kind.startswith("@&"):
-            role = roles.get(ref)
-            if not role:
-                return m.group(0)
+            role = roles.get(ref) or {}
             return bold_colour(
                 "@" + (role.get("name") or "role"), "#{:06x}".format(role["color"]) if role.get("color") else ping
             )
         if kind.startswith("@"):
             return bold_colour("@" + (users.get(ref) or "someone"), ping) if users else m.group(0)
         if kind == "#":
-            return bold_colour("#" + (channel_name(ref) or "a channel"), chan_ping)
+            name = oncord_guilds.channel_name(ref)
+            return bold_colour(f"#{name}" if name else "a channel", chan_ping)
         return ":" + kind.strip(":").split(":")[-1] + ":"
 
     text = TOKEN.sub(spell, msg.get("content") or "")
@@ -414,11 +425,16 @@ ws = WebSocket()
 
 def send_udp(notif_obj):
     data = dict(notif_obj, messageType=notif_obj["type"])
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        s.sendto(json.dumps(data).encode(), (HOST, UDP_PORT))
-    finally:
-        s.close()
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.connect((HOST, UDP_PORT))
+        s.settimeout(0.1)
+        try:
+            s.send(json.dumps(data).encode())
+            s.recv(1)
+        except ConnectionError:  # the system says so when nothing listens
+            udp["heard"] = False
+        except TimeoutError:
+            udp["heard"] = True
 
 
 def ws_port():
@@ -484,8 +500,8 @@ def message_job(msg, unsure=False):
     c = channel_of(msg)
     if ignored_for_type(c.get("type")) or not reachable():
         return
-    if unsure:  # the server's default setting decides, so ask for it (once per server)
-        oncord_guilds.guild(c.get("guild_id"), ask=True)
+    if unsure:  # the server's default setting decides
+        oncord_guilds.guild(c.get("guild_id"), ask=may_ask("setting", c.get("guild_id")))
         if not should_notify(msg):
             return
     title, content = title_of(msg, c), content_of(msg, c)

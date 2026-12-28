@@ -50,7 +50,7 @@ from discord_data import (  # noqa: F401
     server_name,
     top_messages,
 )
-from discord_users import fetch_profile, find_user, known_user, without_style  # noqa: F401
+from discord_users import fetch_profile, find_member, find_user, known_user, without_style  # noqa: F401
 from host import api_hooks as hooks  # noqa: F401
 from menus import (  # noqa: F401
     Ask,
@@ -81,6 +81,7 @@ from open_channel import MessageCopies, OpenLookups  # noqa: F401
 from paths import cache_dir, data_dir  # noqa: F401
 from plugin_settings import PluginSettings, define_settings  # noqa: F401
 from plugin_tools import (  # noqa: F401
+    Budget,
     Lookups,
     Recent,
     Send,

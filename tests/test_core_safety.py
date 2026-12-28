@@ -2,6 +2,7 @@
 """oncord's own Discord requests: Phoenix's headers, rate limits, no automatic writes, nothing from plugins that are
 off, and no made-up ids."""
 
+import ast
 import json
 import os
 import sys
@@ -21,6 +22,91 @@ from mitmproxy.test import tflow, tutils
 
 import host
 import oncord_api as A
+
+
+def imports_of(tree):
+    """{name here: (module, name there or None for the module itself)}"""
+    out = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module:
+            out.update({a.asname or a.name: (node.module, a.name) for a in node.names})
+        elif isinstance(node, ast.Import):
+            out.update({a.asname or a.name: (a.name, None) for a in node.names})
+    return out
+
+
+class Askers:
+    """Which functions in core end up in api(), also through others. ask: those that do it only when told to."""
+
+    def __init__(self):
+        self.trees = {p.stem: ast.parse(p.read_text(encoding="utf-8")) for p in (ROOT / "core").glob("*.py")}
+        self.imports = {name: imports_of(tree) for name, tree in self.trees.items()}
+        self.always, self.ask = {("discord_api", "api")}, {}  # ask: function -> whether it asks by default
+        found = -1
+        while found != len(self.always) + len(self.ask):
+            found = len(self.always) + len(self.ask)
+            for module, tree in self.trees.items():
+                for f in tree.body:
+                    if isinstance(f, ast.FunctionDef) and self.asks(f, module, self.imports[module]):
+                        self._add(module, f)
+
+    def _add(self, module, f):
+        args = f.args.args
+        default = dict(zip(reversed([a.arg for a in args]), reversed(f.args.defaults), strict=False)).get("ask")
+        if any(a.arg == "ask" for a in args):
+            self.ask[module, f.name] = isinstance(default, ast.Constant) and default.value is True
+        else:
+            self.always.add((module, f.name))
+
+    def _target(self, node, module, imports):
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+            there, inside = imports.get(node.value.id, (None, None))
+            to = (there, node.attr) if inside is None else None
+        elif isinstance(node, ast.Name):
+            to = imports.get(node.id, (module, node.id))
+        else:
+            to = None
+        while to and to[1] in self.imports.get(to[0], ()):  # oncord_api only passes them on
+            to = self.imports[to[0]][to[1]]
+        return to
+
+    def asks(self, tree, module, imports):
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Name, ast.Attribute)) and self._target(node, module, imports) in self.always:
+                return True
+            if isinstance(node, ast.Call):
+                to = self._target(node.func, module, imports)
+                if to in self.ask:
+                    told = next((k.value for k in node.keywords if k.arg == "ask"), ast.Constant(self.ask[to]))
+                    if not (isinstance(told, ast.Constant) and told.value is False):
+                        return True
+        return False
+
+    def asks_in(self, source):
+        tree = ast.parse(source)
+        return self.asks(tree, None, imports_of(tree))
+
+
+def test_the_check_itself():
+    find = Askers()
+    for source in (
+        "from oncord_api import api\napi('GET', '/x')",
+        "import oncord_api\noncord_api.api('GET', '/x')",
+        "import oncord_guilds\noncord_guilds.roles('1', ask=True)",
+        "import oncord_guilds\ndef f(ask=False):\n    oncord_guilds.guild_name('1', ask=ask)",
+        "from oncord_api import guild_names\nguild_names()",
+        "from oncord_api import find_user\nfind_user('1')",
+        "import role_info\nrole_info.copy_colour(None, '1')",
+        "import role_info\nrole_menu('x', role_info.copy_colour)",
+        "from oncord_api import fetch_message as get\nget('1', '2')",
+    ):
+        assert find.asks_in(source), source
+    for source in (
+        "import oncord_guilds\noncord_guilds.roles('1')",
+        "from oncord_api import guild_names, known_user\nguild_names(ask=False), known_user('1')",
+        "'text'.find('t')",
+    ):
+        assert not find.asks_in(source), source
 
 
 def test_core_safety():
@@ -245,6 +331,15 @@ def test_core_safety():
         assert A.api("GET", "/users/299999999999999999")[0] == 200, "yours aren't capped"
     clock.t += 61
     assert A.api("GET", "/users/288888888888888888")[0] == 200, "a minute later: room again"
+    clock = fresh()
+    for i in range(359):  # one every 10 seconds
+        A.api("GET", f"/users/{300000000000000000 + i}")
+        clock.t += 10
+    assert len(calls) == A.AUTO_PER_HOUR, len(calls)
+    with A.user_context():
+        assert A.api("GET", "/users/399999999999999999")[0] == 200, "yours aren't capped"
+    clock.t += 20
+    assert A.api("GET", "/users/388888888888888888")[0] == 200, "an hour after the first: room again"
     print("automatic requests ok")
 
     fresh()
@@ -368,23 +463,35 @@ def test_core_safety():
     print("no plugin calls Discord outside oncord_api ok")
 
     doc = (ROOT / "docs" / "discord-requests.md").read_text(encoding="utf-8")
-    CALLS = re.compile(r"(?<![\w.])api\(|oncord_api\.api\(|guild_names\(|fetch_message\(")
-    undocumented = []
+    inventory = doc.split("## Inventory", 1)[1].split("### Core", 1)[0]
+    rows = {}  # lower-case name -> its rows
+    for line in inventory.splitlines():
+        if line.startswith("| "):
+            for n in line.split("|")[1].split(","):
+                rows.setdefault(n.strip().lower(), []).append(line)
+    find, undocumented, quiet = Askers(), [], []
     for path in sorted((ROOT / "plugins").glob("*/plugin.py")):
         src = path.read_text(encoding="utf-8")
         m = re.search(r"^NAME\s*=\s*[\"']([^\"']+)", src, re.M)
-        if m and CALLS.search(src) and not re.search(r"\b" + re.escape(m.group(1)) + r"\b", doc, re.I):
+        if m and find.asks_in(src) and m.group(1).lower() not in rows:
             undocumented.append(m.group(1))
-    assert not undocumented, "plugins calling Discord that docs/discord-requests.md doesn't list: " + ", ".join(
+        elif m and not find.asks_in(src) and m.group(1).lower() in rows:
+            quiet.append(m.group(1))
+    assert not undocumented, "plugins asking Discord that docs/discord-requests.md doesn't list: " + ", ".join(
         undocumented
     )
+    # listed for something else than a request through api()
+    others = {
+        "AccountPanelServerProfile", "AutoDndWhilePlaying", "CustomCommands", "CustomIdle", "GameActivityToggle",
+        "IgnoreActivities", "MentionAvatars", "ReviewDB", "SpotifyShareCommands",
+    }  # fmt: skip
+    assert set(quiet) <= others, "docs/discord-requests.md lists plugins that ask nothing: " + ", ".join(quiet)
     names = {
         re.search(r"^NAME\s*=\s*[\"']([^\"']+)", p.read_text(encoding="utf-8"), re.M).group(1).lower()
         for p in (ROOT / "plugins").glob("*/plugin.py")
         if re.search(r"^NAME\s*=", p.read_text(encoding="utf-8"), re.M)
     }
     listed = set()
-    inventory = doc.split("## Inventory", 1)[1].split("### Core", 1)[0]
     for row in re.findall(r"^\| ([^|`]+?) (?:\(`[^)]*`\) )?\|", inventory, re.M):
         for n in row.split(","):
             n = n.strip()
@@ -397,6 +504,7 @@ def test_core_safety():
         ("RATE", A.RATE),
         ("ROUTE_GAP", A.ROUTE_GAP),
         ("AUTO_PER_MINUTE", A.AUTO_PER_MINUTE),
+        ("AUTO_PER_HOUR", A.AUTO_PER_HOUR),
         ("AUTO_CACHE", A.AUTO_CACHE),
         ("PRESENCE_GAP", oncord.PRESENCE_GAP),
     ):
@@ -405,18 +513,19 @@ def test_core_safety():
             f"docs say {const} = {shown and shown.group(1)}, code {value}"
         )
     assert f"{int(A.MAX_WAIT[True])} s (automatic)" in doc and f"{int(A.MAX_WAIT[False])} s (yours)" in doc
-    assert f"`AUTO_PER_MINUTE` = {A.AUTO_PER_MINUTE}" in doc and f"({A.AUTO_PER_MINUTE} automatic a minute)" in doc
+    assert f"`AUTO_PER_MINUTE` = {A.AUTO_PER_MINUTE}" in doc
     bs = (ROOT / "plugins" / "better_sessions" / "plugin.py").read_text(encoding="utf-8")
     mi = re.search(r"^MIN_INTERVAL = (\d+)", bs, re.M).group(1)
     assert f"at most every {mi} min" in doc and f"never under {mi}" in doc
-    for plugin, const in (("valid_reply", "PER_MINUTE"),):
-        v = re.search(
-            r"^" + const + r" = (\d+)", (ROOT / "plugins" / plugin / "plugin.py").read_text(encoding="utf-8"), re.M
-        ).group(1)
-        row = next(
-            line for line in doc.splitlines() if line.startswith("| " + {"valid_reply": "ValidReply"}[plugin] + " |")
-        )
-        assert f"{v} a minute" in row, (plugin, row)
+    for folder, name, const, words in (
+        ("valid_reply", "ValidReply", "PER_MINUTE", "{} a minute"),
+        ("who_reacted", "WhoReacted", "PER_HOUR", "{} an hour"),
+        ("message_link_embeds", "MessageLinkEmbeds", "PER_HOUR", "{} an hour"),
+        ("expression_manager", "ExpressionManager", "MAX_CLONES", "{} at most"),
+    ):
+        src = (ROOT / "plugins" / folder / "plugin.py").read_text(encoding="utf-8")
+        shown = words.format(re.search(r"^" + const + r" = (\d+)", src, re.M).group(1))
+        assert any(shown in line for line in rows[name.lower()]), (name, shown)
     mle = re.search(
         r"^GAP = ([\d.]+)", (ROOT / "plugins" / "message_link_embeds" / "plugin.py").read_text(encoding="utf-8"), re.M
     ).group(1)
@@ -426,4 +535,5 @@ def test_core_safety():
 
 
 if __name__ == "__main__":
+    test_the_check_itself()
     test_core_safety()

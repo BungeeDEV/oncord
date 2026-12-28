@@ -7,7 +7,10 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
 from parity_common import ME, P, answer, dispatch, menu, set_setting, turn_on
 
+import discord_users
 import menus
+import oncord_api
+import oncord_guilds
 
 
 def test_parity_permissions_viewer():
@@ -41,15 +44,19 @@ def test_parity_permissions_viewer():
     def fake(m, path, body=None, timeout=10):
         asked.append(path)
         parts = path.split("/")
-        if path.startswith("/guilds/5/members/"):
-            return (
-                (200, {"roles": members[parts[-1]]}) if parts[-1] in members else (404, {"message": "Unknown Member"})
-            )
+        if parts[1] == "users":
+            answer = {"user": {"id": parts[2]}}
+            if parts[2] in members:
+                answer["guild_member"] = {"roles": members[parts[2]]}
+            return 200, answer
         if path == "/guilds/5":
             return 200, GUILD
         return 404, None
 
-    pv.api = fake
+    oncord_guilds.reset()
+    discord_users.reset()
+    dispatch("READY", {"user": {"id": ME}, "guilds": [{"id": "5"}]})
+    oncord_api.api = discord_users.discord_api.api = fake
 
     got = []
     pv.copy_text = lambda t: got.append(t) or True
@@ -58,7 +65,7 @@ def test_parity_permissions_viewer():
         return menu("user", "PermissionsViewer", "copy", uid, "5"), got[-1]
 
     out, text = copy(ME)
-    assert asked == ["/guilds/5", "/guilds/5/members/" + ME], asked
+    assert asked == ["/guilds/5", f"/users/{ME}/profile?guild_id=5"], asked
     assert out.startswith("Copied: ") and out.endswith("has 4 permissions here."), out
     assert "in No Matter What\n" in text and "**" not in text and "<@" not in text, text
     assert "Roles (3): Mod, Helper, @everyone" in text and "Permissions (4):" in text, text
@@ -75,8 +82,17 @@ def test_parity_permissions_viewer():
     assert "Every permission (server owner)" in copy("1")[1]
 
     n = len(got)
+    assert sum(path == "/guilds/5" for path in asked) == 1 and len(asked) == 4, asked  # each only once
+    discord_users.on_dispatch(
+        "GUILD_MEMBER_UPDATE", {"guild_id": "5", "user": {"id": "77", "username": "x"}, "roles": ["r2"]}
+    )
+    assert "Roles (2): Helper, @everyone" in copy("77")[1] and len(asked) == 4
+    discord_users.on_dispatch("GUILD_MEMBER_REMOVE", {"guild_id": "5", "user": {"id": "77"}})
+    n = len(got)
+    del members["77"]
+    assert menu("user", "PermissionsViewer", "copy", "77", "5") == "That person isn't in that server."
     assert menu("user", "PermissionsViewer", "copy", "1234", "5") == "That person isn't in that server."
-    assert menu("user", "PermissionsViewer", "copy", ME, "6") == "Couldn't read the server (404)."
+    assert menu("user", "PermissionsViewer", "copy", ME, "6") == pv.NO_SERVER
     assert "belong to a server" in menu("user", "PermissionsViewer", "copy", "77") and len(got) == n
     print("PermissionsViewer ok")
 
@@ -86,7 +102,7 @@ def test_profile():
     turn_on("PermissionsViewer")
     pv.sections.clear()
     asked = []
-    pv.api = lambda *a, **k: asked.append(a) or (404, None)
+    pv.api = oncord_api.api = lambda *a, **k: asked.append(a) or (404, None)
     roles = [
         {"id": "5", "name": "@everyone", "position": 0, "permissions": str(1 << 10)},
         {"id": "r1", "name": "Mod", "position": 1, "permissions": str(1 << 13), "color": 0x112233},
@@ -130,12 +146,13 @@ def test_window():
     dispatch("GUILD_CREATE", {"id": "5", "name": "S", "owner_id": "1", "roles": roles, "channels": []})
     answers = {
         "/guilds/5": {"id": "5", "name": "S", "owner_id": "1", "roles": roles},
-        "/guilds/5/members/77": {"roles": ["r1"]},
+        "/users/77/profile?guild_id=5": {"user": {"id": "77"}, "guild_member": {"roles": ["r1"]}},
         "/channels/9": {"id": "9", "name": "talk", "guild_id": "5", "permission_overwrites": changes},
         "/channels/10": {"id": "10", "name": "plain", "guild_id": "5", "permission_overwrites": []},
         "/channels/11": {"id": "11", "type": 1},
     }
     pv.api = lambda method, path, *a, **k: (200, answers[path]) if path in answers else (404, None)
+    oncord_api.api = discord_users.discord_api.api = pv.api
     shown, kept = [], pv.dialogs.show
     pv.dialogs.show = lambda *a, **k: shown.append((a, k)) or True
     try:
@@ -171,7 +188,9 @@ def test_window():
         n = len(shown)
         assert "changes nothing" in command.run("10", {}) and "belong to a server" in command.run("11", {})
         assert "Couldn't read" in command.run("12", {}) and len(shown) == n
-        answers["/guilds/5"]["roles"] = roles + [{"id": f"x{i}", "name": f"x{i}", "position": 9} for i in range(30)]
+        for i in range(30):
+            role = {"id": f"x{i}", "name": f"x{i}", "position": 9}
+            dispatch("GUILD_ROLE_CREATE", {"guild_id": "5", "role": role})
         pv.page_of("5", 1)
         assert len(shown[-1][1]["rows"]) == 9 and shown[-1][1]["buttons"] == [("Previous", "roles 5 0")]
         pv.dialogs.show = lambda *a, **k: False

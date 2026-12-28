@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""How Discord writes times and dates (13:12 or 1:12 PM, 24 Dec or 12/24), read from the synced settings."""
+"""What oncord reads from the synced settings: how Discord writes times and dates (13:12 or 1:12 PM, 24 Dec or 12/24),
+and whether it may show your activity."""
 
 import base64
 
@@ -9,13 +10,14 @@ import volumes
 
 APPEARANCE, HOUR_CYCLE = 13, 9  # field numbers
 LOCALIZATION, LOCALE, TEXT = 12, 1, 1
+STATUS, SHOW_ACTIVITY, ON = 11, 2, 1
 AUTO, HOURS_12, HOURS_24 = 0, 1, 2
 AMERICAN = "en-US"
 # languages in which Phoenix writes 12 hours by itself
 TWELVE = {AMERICAN, "el", "es-419", "hi", "ko", "zh-TW"}
 
 FILE = chat_rows.ChatFile("clock")
-_now = {"locale": AMERICAN, "cycle": AUTO}
+_now = {"locale": AMERICAN, "cycle": AUTO, "sharing": True}
 
 
 def hours_24():
@@ -24,6 +26,11 @@ def hours_24():
 
 def american():
     return _now["locale"] == AMERICAN
+
+
+def sharing_activity():
+    """Discord's own setting. True if it isn't known."""
+    return _now["sharing"]
 
 
 def _last(message, number, kind):
@@ -39,6 +46,10 @@ def learn(packed):
     look = _last(data, APPEARANCE, settings_proto.BYTES)
     if look is not None:
         new["cycle"] = _last(look, HOUR_CYCLE, settings_proto.VARINT) or AUTO
+    status = _last(data, STATUS, settings_proto.BYTES)
+    if status is not None:
+        show = _last(status, SHOW_ACTIVITY, settings_proto.BYTES)  # left out: never changed, so on
+        new["sharing"] = show is None or bool(_last(show, ON, settings_proto.VARINT))
     language = _last(data, LOCALIZATION, settings_proto.BYTES)
     locale = _last(language, LOCALE, settings_proto.BYTES) if language else None
     name = _last(locale, TEXT, settings_proto.BYTES) if locale else None
@@ -64,6 +75,7 @@ def on_dispatch(event, d):
     if not isinstance(d, dict):
         return
     if event == "READY" and isinstance(d.get("user_settings_proto"), str):
+        _now["sharing"] = True  # it may be another account
         learn(d["user_settings_proto"])
     elif event == "USER_SETTINGS_PROTO_UPDATE" and isinstance(d.get("settings"), dict):
         settings = d["settings"]

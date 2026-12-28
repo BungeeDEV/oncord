@@ -4,6 +4,7 @@ Servers whose roles READY left out can't be offered."""
 
 import base64
 import re
+import time
 
 import oncord_guilds
 from logs import log, what
@@ -28,7 +29,8 @@ HOW = "Right-click the emoji or the sticker itself in chat"
 RESTART_NEEDED = False
 
 EMOJI = re.compile(r"<(a?):(\w+)(?:~\d+)?:(\d+)>")
-MAX_CLONES = 10
+MAX_CLONES = 5  # per yes
+CLONE_GAP = 5.0  # seconds between two uploads
 MAX_SERVERS = 15
 ADD_EMOJIS = 1 << 30 | 1 << 43  # Manage Expressions, Create Expressions
 SUBMENU = "Clone This Emoji"
@@ -71,21 +73,34 @@ def emojis_of(msg):
 
 
 def clone(emoji, gid):
-    """Returns a line saying how it went."""
+    """(a line saying how it went, Discord's status or None if it wasn't asked)"""
     name, eid, animated = emoji
     ext, mime = ("gif", "image/gif") if animated else ("png", "image/png")
     try:
         raw = download(f"{CDN}/emojis/{eid}.{ext}?size=128&quality=lossless", timeout=15, agent="Mozilla/5.0")
     except Exception as e:
         log.warning("ExpressionManager: a download failed: %s", what(e))
-        return f"{name}: couldn't download it ({e.__class__.__name__})."
+        return f"{name}: couldn't download it ({e.__class__.__name__}).", None
     body = {"name": clean_name(name), "image": f"data:{mime};base64," + base64.b64encode(raw).decode()}
     status, data = api("POST", f"/guilds/{gid}/emojis", body)
     if status in (200, 201) and isinstance(data, dict):
-        return f"Cloned {name} as <{'a' if animated else ''}:{data.get('name')}:{data.get('id')}>"
-    return f"{name}: Discord said {status or 'nothing'}" + (
-        f" ({data.get('message')})" if isinstance(data, dict) and data.get("message") else ""
-    )
+        return f"Cloned {name} as <{'a' if animated else ''}:{data.get('name')}:{data.get('id')}>", status
+    why = data.get("message") if isinstance(data, dict) else None
+    return f"{name}: Discord said {status or 'nothing'}" + (f" ({why})" if why else ""), status
+
+
+def clone_all(emojis, gid):
+    """Slowly, and no more after Discord refused one for another reason than the picture (400)."""
+    lines = []
+    for n, emoji in enumerate(emojis):
+        if n:
+            time.sleep(CLONE_GAP)
+        line, status = clone(emoji, gid)
+        lines.append(line)
+        if status not in (None, 200, 201, 400) and n + 1 < len(emojis):
+            lines.append("Stopped there, so the others weren't added.")
+            break
+    return "\n".join(lines)
 
 
 NOTHING_NEW = "No custom emoji there that this server doesn't have."
@@ -125,7 +140,7 @@ def ask_into(gid, cid, mid, only=None):
     return Ask(
         f"Add {names} to {server[:40]}?" + (f" ({left} more after that)" if left else ""),
         f"Yes, Add {len(chosen)} Emoji{'' if len(chosen) == 1 else 's'} to {server}",
-        lambda: "\n".join(clone(e, gid) for e in chosen),
+        lambda: clone_all(chosen, gid),
     )
 
 

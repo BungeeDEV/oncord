@@ -7,7 +7,18 @@ import time
 from datetime import datetime
 
 import chat_rows
-from oncord_api import api, created_ms, define_settings, guild_names, server_menu, user_menu, walk, who
+from oncord_api import (
+    api,
+    created_ms,
+    define_settings,
+    find_member,
+    guild_names,
+    known_user,
+    server_menu,
+    user_menu,
+    walk,
+    who,
+)
 
 NAME = "ShowHiddenThings"
 DESCRIPTION = "Shows details that Discord keeps for moderators"
@@ -201,13 +212,19 @@ def server_name(gid):
 
 
 def member_facts(gid, uid):
-    status, m = api("GET", f"/guilds/{gid}/members/{uid}")
-    if status != 200 or not isinstance(m, dict):
-        return f"Couldn't read that member ({status or 'no answer'})."
-    note_member(gid, m)
+    """From their profile, as Phoenix asks for it. Only a moderator's tool would ask for the member alone."""
+    m, status = find_member(uid, gid)
+    if m is None:
+        return (
+            "That person isn't in that server."
+            if status == 200
+            else f"Couldn't read that member ({status or 'no answer'})."
+        )
+    user = m.get("user") or known_user(uid) or {"id": uid}
+    note_member(gid, dict(m, user=user))
     if marks["dirty"]:
         write_marks()
-    lines = [f"**{m.get('nick') or who(m.get('user'))}** in {server_name(gid)}"]
+    lines = [f"**{m.get('nick') or who(user)}** in {server_name(gid)}"]
     joined = epoch(m.get("joined_at"))
     if joined:
         lines.append("Joined: " + when(joined))
@@ -215,8 +232,11 @@ def member_facts(gid, uid):
     lines.append("Account created: " + when(made))
     if m.get("premium_since"):
         lines.append("Boosting since: " + when(epoch(m["premium_since"])))
-    until = epoch(m.get("communication_disabled_until"))
-    lines.append("Timed out until " + when(until) if until and until > time.time() else "No timeout")
+    until = timeouts.get((gid, uid), (0,))[0]
+    if until > time.time():
+        lines.append("Timed out until " + when(until))
+    elif "communication_disabled_until" in m:
+        lines.append("No timeout")
     if m.get("pending"):
         lines.append("Hasn't passed membership screening")
     flags = m.get("flags") or 0

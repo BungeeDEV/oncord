@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Shows a preview of a linked message, as an embed added on its way to Phoenix. An unknown one is fetched while the
 message's channel is open, one at a time. Only links to your servers and DMs are asked for, never to channels you
-can't open."""
+can't open. Anyone can write links to places that don't exist: after REFUSALS of them only channels oncord knows are
+asked about for an hour."""
 
 import collections
 import itertools
@@ -15,6 +16,7 @@ import oncord_guilds
 from logs import log
 from oncord_api import (
     CDN,
+    Budget,
     OpenLookups,
     Recent,
     api,
@@ -66,6 +68,8 @@ MESSAGES = re.compile(r"^/channels/(\d+)/messages$")
 MAX_LINKS = 5
 KEEP = 2000
 GAP = 1.5  # seconds between requests; they're automatic, so keep it slow
+PER_HOUR = 30  # messages looked up
+REFUSALS = 3  # an hour
 SPOILER = 1 << 3  # attachment flag
 TEXT_DISPLAY = 10  # a component
 NAMES_AGE = 24 * 3600  # seconds
@@ -80,6 +84,9 @@ guilds = {}  # server id -> name
 guild_of = {}  # channel id -> server id (a message list doesn't say)
 lock = threading.Lock()
 lookups = OpenLookups(NAME, lock)  # (channel id, message id)
+budget = Budget(PER_HOUR)
+refusals = Budget(REFUSALS)
+refused = Recent(KEEP)  # ids of channels Discord won't show
 
 
 def avatar_url(user):
@@ -221,12 +228,14 @@ def links_in(msg):
 
 
 def may_see(gid, cid):
+    if cid in refused:
+        return False
     c = oncord_guilds.channel(cid)
     if gid == "@me":
         return bool(c) and c["type"] in (1, 3)
     if gid not in oncord_guilds.guild_ids() or cid in hidden_channels.listed():
         return False
-    return not c or (not c["hidden"] and c["guild_id"] in (None, gid))
+    return refusals.left() > 0 if not c else not c["hidden"] and c["guild_id"] in (None, gid)
 
 
 def apply(msg):
@@ -305,6 +314,8 @@ def note_guild(g):
 def fetch(key):
     """The message, None if Discord won't show it, or "retry" (network, rate limit)."""
     cid, mid = key
+    if cid in refused:
+        return None
     guild_names(max_age=NAMES_AGE)
     status, data = api("GET", f"/channels/{cid}/messages?limit=1&around={mid}")
     if status == 429:
@@ -312,6 +323,9 @@ def fetch(key):
         return "retry"
     if status == 0:
         return "retry"
+    if status in (403, 404):
+        refused[cid] = True
+        refusals.take()
     msg = data[0] if status == 200 and isinstance(data, list) and data else None
     if not isinstance(msg, dict) or str(msg.get("id")) != mid:
         return None
@@ -325,6 +339,10 @@ def fetch(key):
 
 
 def look_up(key, tries):
+    if not budget.take() or (not oncord_guilds.channel(key[0]) and not refusals.left()):
+        with lock:
+            lookups.done(key)  # asked for when it's seen again, if there's room then
+        return
     got = fetch(key)
     if got == "retry":
         tries[key] += 1

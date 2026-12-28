@@ -17,7 +17,7 @@ from mitmproxy import websocket
 from mitmproxy.test import tflow
 from wsproto.frame_protocol import Opcode
 
-from parity_common import P, oncord, turn_on
+from parity_common import P, go_to, oncord, turn_on
 
 import injector
 
@@ -71,6 +71,7 @@ def run(scene):
     kept, v = injector.inject, P["ValidReply"]
     turn_on("ValidReply")
     v.lookups._asked.clear()
+    go_to("5")
 
     async def main():
         gate, gw = threading.Event(), Gateway()

@@ -24,6 +24,7 @@ PARAMETERS = {  # what a value looks like -> Discord's search parameters that ta
     WORD: ("command_name", "embed_type", "embed_provider"),
     TO_100: ("slop",),
 }
+SEVERAL = PARAMETERS[ID] + PARAMETERS[WORD]  # more than one value makes sense
 FILTERS = {
     "repliedToUserId: ID": "Replies to this person",
     "repliedToMessageId: ID": "Replies to this message",
@@ -83,7 +84,11 @@ def on_request(req):
     rest, found = extract(" ".join(content))
     if not found:
         return None
-    items = [(k, v) for k, v in items if k != "content"]
+    # Phoenix may send one itself, such as the age filter: what you typed replaces it, and the last one counts
+    last = {k: v for k, v in found if k not in SEVERAL}
+    found = [(k, v) for k, v in found if k in SEVERAL] + list(last.items())
+    typed = {k for k, _v in found}
+    items = [(k, v) for k, v in items if k != "content" and k not in typed]
     if rest:
         items.append(("content", rest))
     req.query = items + found

@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's ServerInfo (GuildInfoModal.tsx), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors. Changed for oncord, December 2026.
 """Adds "Server Info" to a server's menu: a dialog, or a short notice where oncord can't draw one."""
 
 from datetime import datetime

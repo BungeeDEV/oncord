@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Vencord's MoreQuickReactions (index.ts), GPL-3.0-or-later,
+// Copyright (c) 2025 Vendicated and contributors.
+// Other parts are based on phoecord's more_quick_reactions.rs, GPL-3.0-or-later,
+// Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 // More of your most used emojis on the message hover bar. Phoenix's constant take(3) becomes the
 // reactionCount setting at start.
 

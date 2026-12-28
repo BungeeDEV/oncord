@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's FakeNitro (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2022 Vendicated and contributors. Changed for oncord, December 2026.
 """Sends emojis and stickers that need Nitro as a link to their picture. native.c writes what may be used where to
 native-fake-nitro.txt. If one can't be swapped, the message isn't sent, and a notice says why.
 Nothing tells Discord that you have Nitro."""

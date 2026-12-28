@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Vencord's UserVoiceShow (index.tsx), GPL-3.0-or-later,
+// Copyright (c) 2023 Vendicated and contributors.
+// Other parts are based on phoecord's user_voice_show.rs, GPL-3.0-or-later,
+// Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 // plugin.py writes native-voice-marks.txt: "user id<TAB>on", "muted" or "deaf".
 
 #include "../../preload/native/member_list.h"

@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's MessageLinkEmbeds (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2022 Vendicated and contributors. Changed for oncord, December 2026.
 """Shows a preview of a linked message, as an embed added on its way to Phoenix. An unknown one is fetched while the
 message's channel is open, one at a time. Only links to your servers and DMs are asked for, never to channels you
 can't open. Anyone can write links to places that don't exist: after REFUSALS of them only channels oncord knows are

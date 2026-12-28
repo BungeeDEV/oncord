@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on phoecord's mention_avatars.rs, GPL-3.0-or-later,
+// Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 // The mentioned person's avatar right before an @mention, and a role's icon right after its name.
 
 // A custom emoji is an inline item {u64::MAX, name, id, animated} (MA_INLINE) whose picture's

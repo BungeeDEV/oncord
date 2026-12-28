@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on phoecord's lists.rs, GPL-3.0-or-later, Copyright (C) 2026 Cheterin Group.
+// Changed for oncord, December 2026.
 // DMs in named groups at the top of the DM list, each under its title. The groups are in
 // native-pin-dms.txt (plugin.py).
 

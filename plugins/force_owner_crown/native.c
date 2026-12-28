@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on phoecord's owner_crown.rs, GPL-3.0-or-later,
+// Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 // The server owner's crown in the member list, on large servers too.
 
 // The four row builders are hooked to set the "owns the server" byte of the row's props. Owners

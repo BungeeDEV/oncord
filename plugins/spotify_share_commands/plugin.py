@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's SpotifyShareCommands (index.ts), GPL-3.0-or-later,
+# Copyright (c) 2022 Vendicated and contributors.
+# Other parts are based on phoecord's spotify_share_commands.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Sends a link to the song you're playing for /track, /album and /artist. An activity from another device has no
 album or artist ids, so those are asked from Spotify, once per track."""
 

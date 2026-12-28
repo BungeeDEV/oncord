@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on phoecord's reveal_all_spoilers.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group.
+# Other parts are based on Vencord's RevealAllSpoilers (index.ts), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors. Changed for oncord, December 2026.
 """Opens the spoilers in other people's messages before you see them. Your own keep theirs: the edit box is filled
 from the same text, so an edit would remove them for everyone."""
 

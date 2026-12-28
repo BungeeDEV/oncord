@@ -1,4 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's ReviewDB, GPL-3.0-or-later: components/ReviewComponent.tsx,
+# Copyright (c) 2022 Vendicated and contributors; entities.ts and settings.tsx, Copyright (c) 2023 Vendicated and
+# contributors; reviewDbApi.ts, Copyright (c) 2026 Vendicated and contributors. Changed for oncord, December 2026.
 """Reads the reviews at reviewdb.mantikafasi.dev about a person or a server, on a click. Writing, reporting and
 deleting need a login there, so that is left to its website."""
 

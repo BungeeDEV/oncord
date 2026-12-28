@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Vencord's NoReplyMention (index.tsx), GPL-3.0-or-later,
+// Copyright (c) 2022 Vendicated and contributors. Changed for oncord, December 2026.
 // A reply starts with its ping on or off as the settings say.
 
 // A click on Reply works out whether the ping starts on and whether the reply bar offers the

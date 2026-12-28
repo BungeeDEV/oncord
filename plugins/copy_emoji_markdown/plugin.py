@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's CopyEmojiMarkdown (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2024 Vendicated and contributors.
+# Other parts are based on phoecord's copy_emoji_markdown.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Copies the code of a custom emoji, <:name:id> or <a:name:id>. The entry under oncord also takes those of a
 message's reactions, which have no menu."""
 

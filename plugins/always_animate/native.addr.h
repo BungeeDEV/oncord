@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // AlwaysAnimate: the getters of three settings, patched to return "animate" (1, for stickers 0),
-// and where avatars, server icons and server banners wait for the mouse.
+// and where avatars, server icons and server banners wait for the mouse. That these getters are the
+// ones to patch came from phoecord.
 
 // They read text_and_images in PreloadedUserSettings: the unsaved copy if there is one ([s +
 // 0x1268] != -1), else the synced one ([s + 0x208]).

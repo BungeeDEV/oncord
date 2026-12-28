@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on phoecord's relative_time.rs, GPL-3.0-or-later,
+// Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 // DontRoundMyTimestamps: where Phoenix rounds relative timestamps (crates/intl/src/relative.rs).
-// phoecord patches the same spots.
+// What is patched, and with what, is taken from phoecord.
 
 // DRMT_RELATIVE(seconds) picks the unit and count, with six calls to round(). DRMT_NEXT(seconds)
 // returns how long until the label changes, round(x / unit) + 0.5 units. round() becomes floor(),

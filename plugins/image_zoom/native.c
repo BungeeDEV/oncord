@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Vencord's ImageZoom (components/Magnifier.tsx), GPL-3.0-or-later,
+// Copyright (c) 2023 Vendicated and contributors. Changed for oncord, December 2026.
 // A lens over the picture in the viewer, while the left button is held on it. It is Phoenix's own
 // picture painted again, bigger and cut to a circle, right after Phoenix paints it. So it needs no
 // copy, and nothing runs while the button is up.

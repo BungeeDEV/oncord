@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's OnePingPerDM (index.ts), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors.
+# Other parts are based on phoecord's one_ping_per_dm.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Lets a DM ping for its first unread message only. Each further one gets the SUPPRESS_NOTIFICATIONS flag, which
 draws a bell on it, so once the DM is read Phoenix gets its own flags. Your phone pings as before."""
 

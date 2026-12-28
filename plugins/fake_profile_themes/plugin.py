@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's FakeProfileThemes (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors.
+# Other parts are based on Sunbird's fake-profile-themes/src/lib.rs (github.com/sunbird-tools/sunbird), by the
+# Sunbird contributors, EUPL-1.2, shared here under GPL-3.0. Changed for oncord, December 2026.
 """Finds the colours some people put into their bio as invisible text ("[#primary,#accent]", each character +
 U+E0000), and gives their profile those colours. Your own is left alone: its editor could save the fake colours as
 real."""

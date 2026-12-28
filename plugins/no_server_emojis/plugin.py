@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's NoServerEmojis (index.ts), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors. Changed for oncord, December 2026.
 """Leaves custom emojis out of the ':' suggestions. A suggestion only says the name of its emoji's server, so
 native-server-emojis.txt has that of the server you're in."""
 

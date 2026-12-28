@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's Dearrow (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors.
+# Other parts are based on Sunbird's dearrow/src/lib.rs (github.com/sunbird-tools/sunbird), by the Sunbird
+# contributors, EUPL-1.2, shared here under GPL-3.0. Changed for oncord, December 2026.
 """Replaces the titles and thumbnails of YouTube embeds with DeArrow's (dearrow.ajay.app). A video not asked about yet
 goes through as it is, and the message is sent to Phoenix again later."""
 

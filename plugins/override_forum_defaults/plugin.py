@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on phoecord's override_forum_defaults.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group.
+# Other parts are based on Vencord's OverrideForumDefaults (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2024 Vendicated and contributors. Changed for oncord, December 2026.
 """Sets the layout and order forums open with. Phoenix saves our values: forum-defaults.json says which are ours, to
 give the real ones back when the plugin goes off, and to keep ours out of a saved Edit Channel."""
 

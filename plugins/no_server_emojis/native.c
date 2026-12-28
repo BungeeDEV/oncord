@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on phoecord's no_server_emojis.rs, GPL-3.0-or-later,
+// Copyright (C) 2026 Cheterin Group.
+// Other parts are based on Vencord's NoServerEmojis (index.ts), GPL-3.0-or-later,
+// Copyright (c) 2023 Vendicated and contributors. Changed for oncord, December 2026.
 // Typing ':' in the message box suggests only standard emojis, or also the current server's
 // (native-server-emojis.txt).
 

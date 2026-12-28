@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Sunbird's game-activity-toggle/src/lib.rs
+// (github.com/sunbird-tools/sunbird), by the Sunbird contributors, EUPL-1.2, shared here under
+// GPL-3.0. Changed for oncord, December 2026.
 // A button in the user panel for the plugin's setting. A click writes "!GameActivityToggle<TAB>on"
 // or "off" to native-requests.txt, and plugin.py sets it.
 

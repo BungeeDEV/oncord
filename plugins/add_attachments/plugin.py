@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's AddAttachments (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2025 Vendicated and contributors. Changed for oncord, December 2026.
 """Adds files to a message you have already sent. A dialog asks first, and only a yes sends anything. The edit names
 the files the message has, so they stay."""
 

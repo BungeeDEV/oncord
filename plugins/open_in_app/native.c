@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Vencord's OpenInApp (index.ts), GPL-3.0-or-later,
+// Copyright (c) 2023 Vendicated and contributors. Changed for oncord, December 2026.
 // Links to Spotify, Steam, the Epic store, Tidal and Apple Music open in their desktop apps.
 
 // The hook sits on Phoenix's OS hand-off, which every link reaches after Phoenix's checks. So the

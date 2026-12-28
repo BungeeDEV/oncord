@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Vencord's MemberCount (MemberCount.tsx), GPL-3.0-or-later,
+// Copyright (c) 2024 Vendicated and contributors. Changed for oncord, December 2026.
 // Online and all members, and who is in voice, above the member list and in a server icon's
 // tooltip.
 

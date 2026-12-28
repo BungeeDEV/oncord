@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Vencord's CallTimer (index.tsx) and its formatDuration (utils/text.ts),
+// GPL-3.0-or-later,
+// Copyright (c) 2022 Vendicated and contributors. Changed for oncord, December 2026.
 // A row in the user panel with how long you've been in the voice call. plugin.py writes
 // native-call-timer.txt:
 // @since<TAB>Unix ms you joined (empty: not in a call)

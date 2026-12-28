@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // BetterGifPicker: the message handler of the chat bar's GIF picker, in
-// discord-desktop-expressions. To find it: the picker's "SEARCH_KLIPY" text and its back button.
+// discord-desktop-expressions, first found with phoecord's locator. To find it: the picker's "SEARCH_KLIPY" text and its back button.
 
 // The view's page is the byte at +0x480: 0xff the front page (every opening starts there), 0
 // trending, 1 favourites, others a category or a search.

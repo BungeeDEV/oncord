@@ -1,4 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Sunbird's folder_column.rs and folder_toggle.rs
+// (github.com/sunbird-tools/sunbird), by the Sunbird contributors, EUPL-1.2, shared here under
+// GPL-3.0.
+// Other parts are based on Vencord's BetterFolders (index.tsx), GPL-3.0-or-later,
+// Copyright (c) 2023 Vendicated and contributors. Changed for oncord, December 2026.
 // The servers of open folders in a bar beside the server list. Opening a folder closes the others,
 // and bf_selected opens and closes them by the server you go to.
 

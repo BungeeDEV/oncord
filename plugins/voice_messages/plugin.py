@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's VoiceMessages (webmToOgg.ts), GPL-3.0-or-later,
+# Copyright (c) 2026 Vendicated and contributors.
+# Other parts are based on Vencord's VoiceMessages (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors. Changed for oncord, December 2026.
 """Records a voice message, or makes one from a sound file, and sends it.
 
 native.c has the window, the microphone and the encoder. `send <channel> <number>`: it left the encoded sound in

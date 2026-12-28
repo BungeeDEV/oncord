@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's DontRoundMyTimestamps (index.ts), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors. Changed for oncord, December 2026.
 """Rounds relative times down, so 7.6 years ago is "7 years ago"."""
 
 NAME = "DontRoundMyTimestamps"

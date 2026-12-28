@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's ReplaceGoogleSearch (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2024 Vendicated and contributors. Changed for oncord, December 2026.
 """Searches the web for marked text with the engine you choose."""
 
 from urllib.parse import quote

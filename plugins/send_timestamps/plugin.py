@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's SendTimestamps (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors.
+# Other parts are based on Sunbird's send-timestamps/src/lib.rs (github.com/sunbird-tools/sunbird), by the Sunbird
+# contributors, EUPL-1.2, shared here under GPL-3.0. Changed for oncord, December 2026.
 """Turns times in backticks into Discord timestamps: that time today in your time zone, or tomorrow if it has passed.
 oncordShortTimestamps also turns <t:18:30> and <t:9:05:R> into today's. Other code stays as it is."""
 

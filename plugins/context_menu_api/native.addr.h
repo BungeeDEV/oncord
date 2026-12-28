@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Which functions build these menus, and how to find them, is from Sunbird's menu.rs
+// (github.com/sunbird-tools/sunbird), by the Sunbird contributors, EUPL-1.2, shared here under
+// GPL-3.0, and from phoecord's menu.rs and menus.rs, GPL-3.0-or-later,
+// Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 // ContextMenuAPI: where Phoenix builds the menus of a person, a server, a role, a group chat and a channel.
-// Which functions to look for came from Sunbird's and phoecord's menu locators (facts only).
 
 // Several of these are shared with other menus, so rows go in only when the call came from one of
 // the CMD_*_SITE call instructions (checked byte for byte; the return address is right after). On

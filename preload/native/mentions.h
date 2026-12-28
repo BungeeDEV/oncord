@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on phoecord's mention_colour.rs and mention_avatars.rs, GPL-3.0-or-later,
+// Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 // Hooks for plugins that change how an @mention in a message is drawn (docs/native-plugins.md).
 
 // The walk turns a message's markup into styled text: walk(resolver, nodes, count, &style, builder,

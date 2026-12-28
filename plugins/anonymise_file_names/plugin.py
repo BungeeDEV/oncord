@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's AnonymiseFileNames (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2022 Vendicated and contributors. Changed for oncord, December 2026.
 """Renames the files you upload, keeping only their type. Phoenix names a file twice, for its upload slot and in the
 message. The slot always gets a new one, as its file can still be renamed or not in the message, which has the name that
 people see. A "SPOILER_" in front stays."""

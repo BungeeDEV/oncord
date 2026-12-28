@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's FavoriteEmojiFirst (index.ts), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors.
+# Other parts are based on phoecord's favorite_emoji_first.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Puts your favourite emojis first in the ":" suggestions. They are in FrecencyUserSettings (settings-proto type 2),
 which Phoenix gets when the emoji picker is opened first.
 

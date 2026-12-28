@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's petpet (index.ts), GPL-3.0-or-later,
+# Copyright (c) 2022 Vendicated and contributors. Changed for oncord, December 2026.
 """Makes a "pet-pet" GIF, a cartoon hand patting someone's avatar or a picture from the web. Pillow is imported where
 it's used, to keep oncord's start quick."""
 

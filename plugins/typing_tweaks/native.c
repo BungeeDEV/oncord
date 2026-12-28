@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Vencord's TypingTweaks (index.tsx), GPL-3.0-or-later,
+// Copyright (c) 2023 Vendicated and contributors. Changed for oncord, December 2026.
 // With four or more people typing, "**Ana**, **Ben**, and **3 others** are typing...".
 
 // typing_line makes the chat's line from a list of names, typing_text the one for a list of

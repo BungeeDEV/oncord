@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Parts are based on Vencord's MessageLogger (index.tsx), GPL-3.0-or-later,
-# Copyright (c) 2022 Vendicated and contributors. Changed for oncord, December 2026.
+# Copyright (c) 2022 Vendicated and contributors.
+# Other parts are based on Vencord's MessageLogger (HistoryModal.tsx), GPL-3.0-or-later,
+# Copyright (c) 2024 Vendicated and contributors. Changed for oncord, December 2026.
 """Keeps deleted messages and the earlier text of edited ones, in memory only. A MESSAGE_DELETE reaches Phoenix as a
 MESSAGE_UPDATE. Old versions go below the message as a note, never into its text: that is what gets copied, and what
 the edit box is filled with. A Phoenix without notes only has them in the menu."""

@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's ServerListIndicators (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2022 Sofia Lima. Changed for oncord, December 2026.
 """Counts your online friends and servers, from gateway events."""
 
 import chat_rows

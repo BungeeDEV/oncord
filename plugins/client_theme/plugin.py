@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's ClientTheme (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors.
+# Other parts are based on Vencord's ClientTheme (styleUtils.ts), GPL-3.0-or-later,
+# Copyright (c) 2025 Vendicated and contributors. Changed for oncord, December 2026.
 """Tints Discord's surfaces with one base colour: the chat background, from which the other surfaces shift by
 STEPS."""
 

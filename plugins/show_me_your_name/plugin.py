@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's ShowMeYourName (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2023 rini.
+# Other parts are based on phoecord's show_me_your_name.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Shows usernames next to nicknames above messages. Where native.c can't draw them, they are written into the
 message's nick. Phoenix copies a nick into its member store and from there into the Change Nickname box, so your own
 messages are never changed, and on_save takes our part out of a nickname you save."""

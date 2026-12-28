@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Vencord's CharacterCounter (index.tsx), GPL-3.0-or-later,
+// Copyright (c) 2024 Vendicated and contributors.
+// Other parts are based on phoecord's character_counter.rs, GPL-3.0-or-later,
+// Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 // The chat bar shows your message's length, "152/2000", as you type.
 
 // It's Phoenix's own counter, normally shown only near the limit: CC_NEW is made to show it

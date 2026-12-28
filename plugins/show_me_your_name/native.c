@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Vencord's ShowMeYourName (index.tsx), GPL-3.0-or-later,
+// Copyright (c) 2023 rini. Changed for oncord, December 2026.
 // Which of someone's names stands above their messages, and a second one in grey after it.
 
 // Decided when the header is built, from the name Phoenix would show: only Phoenix knows someone's

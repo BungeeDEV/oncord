@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's UnsuppressEmbeds (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2022 Vendicated and contributors.
+# Other parts are based on phoecord's unsuppress_embeds.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Adds "Hide / Show Link Previews" to a message's menu. For others' messages where you can't manage them it's under
 oncord, as a channel can still allow it."""
 

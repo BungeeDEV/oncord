@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's MemberCount (MemberCount.tsx), GPL-3.0-or-later,
+# Copyright (c) 2024 Vendicated and contributors.
+# Other parts are based on Sunbird's member-count/src/lib.rs (github.com/sunbird-tools/sunbird), by the Sunbird
+# contributors, EUPL-1.2, shared here under GPL-3.0. Changed for oncord, December 2026.
 """Online and all members of a server above its member list, and who is in voice, from what Discord sends Phoenix
 anyway. A channel's own list may leave people out, so its online count is that list's. For a server you haven't opened,
 Discord sends no online count: its tooltip asks for them, for all your servers at once."""

@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Sunbird's role_colors/member_list.rs and dialogs.rs
+// (github.com/sunbird-tools/sunbird), by the Sunbird contributors, EUPL-1.2, shared here under
+// GPL-3.0. Changed for oncord, December 2026.
 // Names in the colour of their role, in mentions, voice channels, the lists of who reacted and who
 // voted, a role's own colour on its heading in the member list, and what people write.
 

@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's ReverseImageSearch (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2022 Vendicated and contributors.
+# Other parts are based on phoecord's reverse_image_search.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Looks up a picture on the engine you choose, from its menu. The link only goes to that engine, and only when you
 click."""
 

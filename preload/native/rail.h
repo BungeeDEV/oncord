@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Sunbird's folder_column.rs (github.com/sunbird-tools/sunbird), by the Sunbird
+// contributors, EUPL-1.2, shared here under GPL-3.0. Changed for oncord, December 2026.
 // The place under the Home button in the server list: docs/native-plugins.md, "Server list".
 
 // The list has fixed heights: Phoenix asks RAIL_HEIGHT for each tile's and keeps the answers. Ours

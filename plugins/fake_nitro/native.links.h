@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Vencord's FakeNitro (index.tsx), GPL-3.0-or-later,
+// Copyright (c) 2022 Vendicated and contributors. Changed for oncord, December 2026.
 // A link to an emoji's picture on Discord's CDN is drawn as the emoji. One to a sticker is left out
 // while plugin.py says (native-fake-nitro-stickers.txt: sticker id, 1) that the message shows the
 // sticker itself.

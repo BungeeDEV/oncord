@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's XSOverlay (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2024 Vendicated and contributors.
+# Other parts are based on Vencord's XSOverlay (native.ts), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors. Changed for oncord, December 2026.
 """Shows your Discord notifications in VR through XSOverlay. Phoenix doesn't say which messages notify you, so
 should_notify() works it out from your notification settings. While XSOverlay doesn't answer, nothing is sent or
 downloaded. Discord is asked only about the server and channel a notification is from, never about what its text

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Sunbird's reactions.rs (github.com/sunbird-tools/sunbird), by the Sunbird
+// contributors, EUPL-1.2, shared here under GPL-3.0. Changed for oncord, December 2026.
 // MoreQuickReactions: where Phoenix keeps the hover bar to three quick reactions.
 
 // MQR_BAR takes the frecent emojis (0x78 bytes each), tops the list up from three defaults (a

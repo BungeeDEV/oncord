@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's BetterSessions (index.tsx, utils.ts), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors.
+# Other parts are based on phoecord's better_sessions.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Tells you when a new device logs in to your account, and shows the names you gave your devices. Discord never sees
 those. A reconnect sends READY again, so two checks are always MIN_INTERVAL apart, to keep the requests few."""
 

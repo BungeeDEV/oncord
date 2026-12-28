@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's BetterSearch (index.ts), GPL-3.0-or-later,
+# Copyright (c) 2026 Vendicated and contributors.
+# Other parts are based on phoecord's better_search.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Adds search filters that Discord's API takes but its search box doesn't offer. Phoenix leaves an unknown filter in
 the text, and on_request moves it to a query parameter."""
 

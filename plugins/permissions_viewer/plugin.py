@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's PermissionsViewer (index.tsx, utils.ts, components/UserPermissions.tsx),
+# GPL-3.0-or-later, Copyright (c) 2023 Vendicated and contributors. Changed for oncord, December 2026.
 """Shows someone's permissions in their profile, and what each role gives. Next to each permission is the highest role
 that gives it, or the lowest with permissionsSortOrder. Channel overwrites and timeouts aren't counted."""
 

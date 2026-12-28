@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's ShowHiddenThings (index.ts), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors.
+# Other parts are based on phoecord's show_hidden_things.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Shows what Discord keeps from non-moderators: timeouts (communication_disabled_until in any member object) and
 paused invites (a server's incidents_data and its INVITES_DISABLED feature). Nothing is changed on the way."""
 

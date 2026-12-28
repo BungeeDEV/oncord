@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's GifProviderSwitcher (giphy.ts, index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2026 Vendicated and contributors.
+# Other parts are based on phoecord's gif_provider_switcher.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Fills Discord's GIF picker from Giphy instead of Klipy, with the user's own key. When Giphy fails, it is skipped
 for BACKOFF seconds, or the search box would stall on every key press."""
 

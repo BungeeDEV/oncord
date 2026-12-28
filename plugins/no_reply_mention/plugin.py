@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's NoReplyMention (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2022 Vendicated and contributors.
+# Other parts are based on phoecord's no_reply_mention.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Decides whether your replies start with the ping on or off. Where native.c can't set the reply bar, the ping is taken
 out when the reply is sent, and the bar keeps saying "@ ON". It never adds one: you may have switched it off by hand."""
 

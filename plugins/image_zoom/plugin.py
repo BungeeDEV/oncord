@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's ImageZoom (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors. Changed for oncord, December 2026.
 """A lens for the picture viewer. native.c paints it and sends "zoom size" when the mouse wheel changed them."""
 
 from oncord_api import config, define_settings, save_config

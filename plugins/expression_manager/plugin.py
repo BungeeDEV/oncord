@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's ExpressionManager (emojis.ts, stickers.tsx), GPL-3.0-or-later,
+# Copyright (c) 2026 Vendicated and contributors.
+# Other parts are based on phoecord's expression_manager.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Copies a custom emoji or a sticker into a server you choose, only after a yes to a question that names both.
 Servers whose roles READY left out can't be offered."""
 

@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Which function sends a picked GIF, and how to find it, is from Sunbird's gif_picker.rs
+// (github.com/sunbird-tools/sunbird), by the Sunbird contributors, EUPL-1.2, shared here under
+// GPL-3.0.
+// It is also in phoecord's gif_send.rs, Copyright (C) 2026 Cheterin Group, EUPL-1.2 too. Changed
+// for oncord, December 2026.
 // GifPaste: the GIF picker's send, and Phoenix's way of typing into the message box (composer.h).
-// Which function sends a picked GIF came from Sunbird's and phoecord's locators (facts only).
 
 // GP_SEND  <ChatPaneView as PanePickers>::chat_send_gif_link(pane, a, link: &String, c, d, e, cx:
 //          &mut Context), nothing returned. The one caller of the entity update that runs the async

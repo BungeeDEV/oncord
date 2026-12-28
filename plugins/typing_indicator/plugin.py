@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's TypingIndicator (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2022 Vendicated and contributors.
+# Other parts are based on phoecord's typing_indicator.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Puts dots on channels where someone is typing: for 10 seconds after TYPING_START, or until their message arrives.
 native-typing-indicator.txt has "channel id<TAB>how many and their pictures"."""
 

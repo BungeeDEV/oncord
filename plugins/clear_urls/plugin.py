@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's ClearURLs (index.ts), GPL-3.0-or-later,
+# Copyright (c) 2022 Vendicated and contributors. Changed for oncord, December 2026.
 """Removes tracking from links in messages you send or edit, but not from those in code. clear_urls_rules.json is a copy
 of the ClearURLs extension's data.min.json (LGPL-3.0.txt, github.com/ClearURLs/Rules). A bad pattern could stop the
 proxy, so new ones come only with oncord's updates."""

@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's USRBG (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors.
+# Other parts are based on phoecord's usrbg.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Shows the free banners of usrbg.is-hardly.online on profiles. The whole list is downloaded and matched here, so
 USRBG only sees whose banner you load. A profile on it gets a stand-in banner hash, an animated one (a_) so GIF
 banners play, and on_cdn answers for it."""

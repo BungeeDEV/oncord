@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// MessageMenuAPI: where Phoenix builds a message's right-click menu. Which functions to look for
-// came from Sunbird's menu locator (facts only).
+// Which functions build this menu, and how to find them, is from Sunbird's menu.rs
+// (github.com/sunbird-tools/sunbird), by the Sunbird contributors, EUPL-1.2, shared here under
+// GPL-3.0. Changed for oncord, December 2026.
+// MessageMenuAPI: where Phoenix builds a message's right-click menu.
 
 // MM_BUILD      build(out: &mut Vec<MenuItem>, input: &Input, a, b, f32, c, d) -> out: the one big
 //               function loading the bare "MessageContextMenu". Input: +0x80 the message, +0x90 the

@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's RelationshipNotifier (settings.ts), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors.
+# Other parts are based on phoecord's relationship_notifier.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Tells you when you lose a friend, friend request, server or group. Discord sends the same events for what you
 remove yourself, so your own requests are noted. For offlineRemovals the lists are saved per account and compared on
 READY."""

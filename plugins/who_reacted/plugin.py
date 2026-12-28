@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's WhoReacted (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2022 Vendicated and contributors. Changed for oncord, December 2026.
 """Shows the avatars of the first few people who reacted, inside each reaction.
 
 native-reactors.txt: "message id<TAB>emoji<TAB>avatar url<TAB>name<TAB>user id<TAB>avatar url...", and "<TAB>+41" for

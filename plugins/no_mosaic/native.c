@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on phoecord's no_mosaic.rs, GPL-3.0-or-later,
+// Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 // Several images or videos in a message are stacked at full size instead of packed into a grid.
 
 // Phoenix's media builder draws a single item unscaled. So the hook calls it once per item, with

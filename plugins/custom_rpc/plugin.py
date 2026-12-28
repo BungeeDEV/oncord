@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Parts are based on Vencord's CustomRPC (RpcSettings.tsx), GPL-3.0-or-later,
-# Copyright (c) 2025 Vendicated and contributors. Changed for oncord, December 2026.
+# Copyright (c) 2025 Vendicated and contributors.
+# Other parts are based on Vencord's CustomRPC (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors.
+# Other parts are based on phoecord's custom_rpc.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Adds an activity of your own to the presence Phoenix sends. Discord wants asset ids for pictures: a link goes
 through POST /applications/<id>/external-assets, any other key is looked up in the application's own art."""
 

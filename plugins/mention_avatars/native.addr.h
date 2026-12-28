@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on phoecord's mention_avatars.rs, GPL-3.0-or-later,
+// Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 // MentionAvatars: where Phoenix builds a message's styled text and draws its custom emojis. More in
 // docs/native-plugins.md ("Mentions").
 

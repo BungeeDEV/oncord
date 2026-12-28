@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Vencord's MessageLogger (index.tsx), GPL-3.0-or-later,
+// Copyright (c) 2022 Vendicated and contributors. Changed for oncord, December 2026.
 // A deleted message in red (text or row, deleteStyle). native-message-logger.txt:
 // message id<TAB>channel id<TAB>flags<TAB>0
 // Flags: d (deleted), h (its highlight is off).

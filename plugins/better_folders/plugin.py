@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's BetterFolders (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors. Changed for oncord, December 2026.
 """Shows an open folder's servers in a bar beside the server list, and closes the other folders when you open one."""
 
 from oncord_api import define_settings

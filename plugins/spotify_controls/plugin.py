@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's SpotifyControls (PlayerComponent.tsx, SpotifyStore.ts), GPL-3.0-or-later,
+# Copyright (c) 2022 Vendicated and contributors. Changed for oncord, December 2026.
 """Shows a small Spotify player above the account row. The song comes from the Spotify activity Discord already sends,
 which it drops on pause, so the player then stays for PAUSED_FOR. Only a click asks Spotify for something, and its
 player API needs Premium."""

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Vencord's IrcColors (index.ts), GPL-3.0-or-later,
+// Copyright (c) 2023 Vendicated and contributors. Changed for oncord, December 2026.
 // Each person's name in a colour of its own. In chat a header only knows its message, so plugin.py
 // writes each message's colour to native-irc-colors.txt; "@only_uncoloured 1" leaves names that
 // have a role colour. A row of the member list knows the person, so its colour is worked out here.

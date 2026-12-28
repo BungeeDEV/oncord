@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's Decor (UsersDecorationsStore.ts), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors.
+# Other parts are based on phoecord's decor.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Shows the avatar decorations people made with Decor (decor.fieryflames.dev). Phoenix gets a decoration's picture by
 its SKU id, so each has a made-up one. An asset can also be a whole URL: only Decor's own host counts, any other would
 learn who is looking."""

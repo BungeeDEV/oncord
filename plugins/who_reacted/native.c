@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on phoecord's reaction_nodes.rs, GPL-3.0-or-later,
+// Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 // Avatars in reaction pills. The Python half finds out who reacted.
 
 #include "../../preload/native/redraw.h"
@@ -243,9 +245,9 @@ static void rq_shown(uint64_t mid, const char *key, size_t kn) {
     }
 }
 
-// Reactions are a tree of Phoenix's own nodes. PILL_CONTENTS builds the emoji and count in a row
-// (phoecord found this on Linux). The avatars go after the count as round image leaves (0xa8
-// bytes), each in a node that carries its margin.
+// Reactions are a tree of Phoenix's own nodes. PILL_CONTENTS builds the emoji and count in a row.
+// Hooking it to add the avatars there, as round image leaves (0xa8 bytes) after the count, is taken
+// from phoecord's reaction_nodes.rs. Each leaf sits in a node that carries its margin.
 #define LEAF_SIZE 0xa8
 #define AVATAR_SIDE 24.0f
 #define AVATAR_GAP 4.0f

@@ -1,4 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's CustomCommands, GPL-3.0-or-later: index.ts,
+# Copyright (c) 2022 Vendicated and contributors; settings.ts,
+# Copyright (c) 2026 Vendicated and contributors. Changed for oncord, December 2026.
 """Sends a saved message for /name or `.name`. Saved as tagsList, {name: {name, message}}. Older versions had one
 text, `messages` ("name = message; ..."), which still works and wins until the first change on the page."""
 

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Vencord's FavoriteEmojiFirst (index.ts), GPL-3.0-or-later,
+// Copyright (c) 2023 Vendicated and contributors. Changed for oncord, December 2026.
 // Your favourites first in the ":" suggestions. plugin.py writes them to native-fav-emojis.txt, one
 // a line: a server emoji's id, or a normal one's name. Phoenix cuts its list before a favourite
 // further down is seen, so it's asked for more, and what is over its limit is dropped here.

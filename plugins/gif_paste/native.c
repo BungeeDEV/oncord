@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Sunbird's gif_paste.rs (github.com/sunbird-tools/sunbird), by the Sunbird
+// contributors, EUPL-1.2, shared here under GPL-3.0.
+// Other parts are based on phoecord's gif_paste.rs, GPL-3.0-or-later,
+// Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 // A GIF picked in the picker goes into the message box (its link and a space) instead of being
 // sent.
 

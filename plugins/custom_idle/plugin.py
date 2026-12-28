@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's CustomIdle (index.ts), GPL-3.0-or-later,
+# Copyright (c) 2024 Vendicated and contributors. Changed for oncord, December 2026.
 """Changes how long you can be away before you show as idle. Phoenix sends "idle" after PHOENIX_IDLE_MINUTES and
 on_send holds it back, so going idle sooner isn't possible. "afk" isn't touched: Discord uses it to send notifications
 to your phone."""

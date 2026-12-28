@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's JumpToTop (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2026 Vendicated and contributors.
+# Other parts are based on phoecord's jump_to_top.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """A button that jumps to a channel's first message, and a menu entry that copies a link to it. If Discord won't say
 which one is first, the link has the channel's own id: nothing in it is older."""
 

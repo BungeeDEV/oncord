@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Parts are based on Sunbird's call_idle.rs (github.com/sunbird-tools/sunbird), by the Sunbird
+// contributors, EUPL-1.2, shared here under GPL-3.0. Changed for oncord, December 2026.
 // DisableCallIdle: the timers that leave a call on their own. Each is an async block whose
 // Future::poll is slot 3 of its future vtable (drop, size, align, poll). Poll<()> is one byte: 0 =
 // Ready.

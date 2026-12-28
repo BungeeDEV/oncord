@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on phoecord's no_blocked_messages.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group.
+# Other parts are based on Vencord's NoBlockedMessages (index.ts), GPL-3.0-or-later,
+# Copyright (c) 2022 Vendicated and contributors. Changed for oncord, December 2026.
 """Takes messages of blocked and ignored people out of what Discord sends."""
 
 from oncord_api import DROP, define_settings

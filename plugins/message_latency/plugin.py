@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Parts are based on phoecord's message_latency.rs, GPL-3.0-or-later,
-# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
+# Copyright (C) 2026 Cheterin Group.
+# Other parts are based on Vencord's MessageLatency (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2024 Vendicated and contributors. Changed for oncord, December 2026.
 """Says after the name how late a message arrived. Its nonce is an id the sender's app makes when it sends, its own id
 is made when Discord accepts it. The old Android app's nonces are a fixed 17 days fast, which is taken off."""
 

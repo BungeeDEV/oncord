@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's EditUsers (data.ts), GPL-3.0-or-later,
+# Copyright (c) 2024 Vendicated and contributors. Changed for oncord, December 2026.
 """Changes how other people look, only for you. A custom avatar or banner gets a made-up image hash, and on_cdn
 answers for it.
 

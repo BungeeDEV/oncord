@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's ValidUser (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors.
+# Other parts are based on phoecord's valid_user.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Fixes mentions that show as "@unknown-user", by adding whoever a <@id> means to the message's `mentions`. People
 oncord hasn't seen get a stand-in user, since Phoenix opens no profile for someone it has never heard of. Your own id
 is never added: it would turn into a ping."""

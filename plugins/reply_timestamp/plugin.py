@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's ReplyTimestamp (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2024 Vendicated and contributors. Changed for oncord, December 2026.
 """Shows on a reply's preview when the message it answers was sent. native-reply-timestamps.txt must have it before
 Phoenix draws the reply."""
 

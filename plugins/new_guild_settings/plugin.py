@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's NewGuildSettings (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2022 Vendicated and contributors.
+# Other parts are based on phoecord's new_guild_settings.rs, GPL-3.0-or-later,
+# Copyright (C) 2026 Cheterin Group. Changed for oncord, December 2026.
 """Sends your notification settings for a server right after you join it here: POST /invites/<code>, or PUT
 /guilds/<id>/members/@me from discovery unless that is a lurker preview."""
 

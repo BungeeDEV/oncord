@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's IgnoreActivities (index.tsx), GPL-3.0-or-later,
+# Copyright (c) 2023 Vendicated and contributors. Changed for oncord, December 2026.
 """Keeps chosen activities out of the presence Phoenix sends. In Whitelist mode the listed ids always show, in
 Blacklist mode they never do. Custom statuses always stay."""
 

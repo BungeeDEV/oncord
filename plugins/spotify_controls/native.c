@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SpotifyControls: a small player right above the account row (panel.h), laid out like Vencord's.
+// Parts are based on Vencord's SpotifyControls (PlayerComponent.tsx, SpotifyStore.ts),
+// GPL-3.0-or-later, Copyright (c) 2022 Vendicated and contributors.
+// Changed for oncord, December 2026.
+// SpotifyControls: a small player right above the account row (panel.h). Its layout is
+// based on Vencord's.
 // plugin.py writes native-spotify-controls.txt:
 //     @title, @artist, @album, @cover (an address), @duration<TAB>ms, @playing and @folded<TAB>1|0
 //     @start<TAB>Unix ms the track would have started (while playing)

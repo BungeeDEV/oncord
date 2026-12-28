@@ -1,4 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Parts are based on Vencord's VcNarrator, GPL-3.0-or-later: index.tsx,
+# Copyright (c) 2023 Vendicated and contributors; settings.ts,
+# Copyright (c) 2025 Vendicated and contributors. Changed for oncord, December 2026.
 """Says aloud who joins, leaves or moves in your voice channel, and when you mute or deafen yourself.
 
 Other people pick the names that are said, so a sentence is never part of a command: PowerShell finds it in a

@@ -4,6 +4,15 @@ What changed in each oncord release, newest first. This file is generated from
 `core/changelog.txt` (the list the Updater page shows) by `tools/gen_docs.py`:
 edit that file, then run the script.
 
+## [v0.2.8](https://github.com/orqz/oncord/releases/tag/v0.2.8)
+
+- New: OneAccountOnline, your other accounts look offline until you switch to them. (account switcher)
+- MusicRichPresence: also shows songs from apps on your PC (thanks Monari).
+- MusicRichPresence: also works with a custom status.
+- Mac: oncord now loads into Discord (thanks Matt).
+- WhoReacted and other plugins work again with two accounts in the account switcher.
+- Themes: your gradient now also shows with a Discord Nitro theme on.
+
 ## [v0.2.7](https://github.com/orqz/oncord/releases/tag/v0.2.7)
 
 - Themes: server list, channel list, member list and more can have their own colour (thanks Remi).

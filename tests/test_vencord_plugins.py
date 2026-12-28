@@ -20,6 +20,7 @@ OWN = {
     "NoNameplates",
     "NoServerTags",
     "NoTypingIndicators",
+    "OneAccountOnline",
     "QuickCSS",
 }
 WITHOUT_PORT = {"built in", "not needed", "not in oncord"}

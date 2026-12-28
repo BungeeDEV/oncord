@@ -118,6 +118,7 @@ In the notes, "native" means that it needs oncord's native part, which works on 
 | **GameActivityToggle** | Switches your game activity on and off, but only in Discord on this PC | [gameActivityToggle](https://github.com/Vendicated/Vencord/tree/main/src/plugins/gameActivityToggle) | native |
 | **IgnoreActivities** | Keeps the games and activities you choose off your profile | [ignoreActivities](https://github.com/Vendicated/Vencord/tree/main/src/plugins/ignoreActivities) | first choose what to hide in its settings |
 | **NoTrack** | ⚠ **RISKY:** Blocks usage data that Discord's app always sends, so Discord could notice it's missing. Keeps usage data from reaching Discord | [noTrack](https://github.com/Vendicated/Vencord/blob/main/src/plugins/_core/noTrack.ts) | on by default |
+| **OneAccountOnline** | Shows your other accounts as offline until you switch to them |  |  |
 | **SilentTyping** | Hides from others that you're typing | [silentTyping](https://github.com/Vendicated/Vencord/tree/main/src/plugins/silentTyping) | native |
 | **StreamerModeOnStream** | Hides your private details with Streamer Mode while you share your screen. Discord's Appearance settings say what Streamer Mode hides | [streamerModeOnStream](https://github.com/Vendicated/Vencord/tree/main/src/plugins/streamerModeOnStream) | native |
 <!-- /gen -->

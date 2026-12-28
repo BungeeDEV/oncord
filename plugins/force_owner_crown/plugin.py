@@ -64,17 +64,12 @@ def note(guilds):
 
 
 def ask(gid):
-    """False to try again later (offline, rate limit, plugin off)."""
+    """Any other answer (offline, rate limit) leaves the server unknown, so look() asks again."""
     status, data = api("GET", f"/guilds/{gid}")
     if status == 200 and isinstance(data, dict):
-        if not note([data]) and FILE.set(gid, NONE):  # an answer without an owner
-            FILE.write()
-        return True
-    if status in (403, 404):
-        if FILE.set(gid, NONE):
-            FILE.write()
-        return True
-    return False
+        note([data])
+    if status in (200, 403, 404) and gid not in FILE.lines and FILE.set(gid, NONE):  # nobody to crown
+        FILE.write()
 
 
 asked = {}  # server id -> when

@@ -8,15 +8,15 @@ import sys
 from types import SimpleNamespace
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
-from helpers import temp_xdg  # noqa: E402
+from helpers import temp_xdg
 
 temp_xdg("CONFIG")
-import check_native  # noqa: E402
-from native_c import NATIVE, defines, function, run  # noqa: E402
+import check_native
+from native_c import NATIVE, defines, function, run
 
-from parity_common import ME, P, answer, dispatch, turn_on  # noqa: E402
+from parity_common import ME, P, answer, dispatch, turn_on
 
-import gateway  # noqa: E402
+import gateway
 
 fc = P["ForceOwnerCrown"]
 turn_on("ForceOwnerCrown")
@@ -103,7 +103,7 @@ assert owners() == {
 }, owners()
 assert fc.owner_of({"id": "0", "owner_id": "5"}) is None and fc.owner_of("x") is None
 
-import importlib.util  # noqa: E402
+import importlib.util
 
 spec = importlib.util.spec_from_file_location(
     "fc_again", NATIVE.parent.parent / "plugins" / "force_owner_crown" / "plugin.py"
@@ -111,6 +111,17 @@ spec = importlib.util.spec_from_file_location(
 again = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(again)
 assert dict(again.FILE.lines) == owners()
+
+
+def told_meanwhile(method, path):
+    dispatch("GUILD_UPDATE", {"id": "35", "owner_id": "88"})
+    return 200, {"id": "35", "owner_id": "88"}
+
+
+fc.api = told_meanwhile
+open_server("35")
+assert owners()["35"] == "88", "an owner that came by during the request stays"
+fc.api = fake_api
 
 p = check_native.native_plugins()["force_owner_crown"]
 assert set(p["os"]) == {"linux", "windows", "mac"}

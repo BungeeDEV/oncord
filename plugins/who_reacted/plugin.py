@@ -20,7 +20,7 @@ import paths
 import settings_store
 from files import until_written, write_atomic
 from logs import log
-from oncord_api import Budget, api, avatar_url, define_settings, hooks, introduce, known_user, my_id
+from oncord_api import Budget, api, avatar_url, define_settings, hooks, introduce, is_mine, known_user
 
 NAME = "WhoReacted"
 DESCRIPTION = "Shows who reacted, and sends Discord requests for that while you scroll"
@@ -110,7 +110,7 @@ def person(user, *which):
 def tell(people):
     """Phoenix opens a card without a name for someone it doesn't know."""
     with lock:
-        new = [u for u in people if u.get("username") and u["id"] not in told and u["id"] != my_id()]
+        new = [u for u in people if u.get("username") and u["id"] not in told and not is_mine(u["id"])]
         if not new or not hooks["connected"]():
             return
         told.update(dict.fromkeys(u["id"] for u in new))

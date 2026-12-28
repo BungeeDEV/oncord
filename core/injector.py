@@ -15,6 +15,7 @@ GATEWAYS = set()  # flows
 INJECT_MARK = b"\x00oncord-inject\x00"
 HELD_MARK = b"\x00oncord-held\x00"  # then the channel id: its next held event's turn
 HELD_LIMIT = 2.0  # seconds
+ONE_ACCOUNT = ("MESSAGE_ACK", "USER_SETTINGS_PROTO_UPDATE")  # not for the others of one Discord
 LOOP = None  # injecting must happen on mitmproxy's event loop
 
 
@@ -62,13 +63,17 @@ def inject(flow, to_phoenix, raw, is_text):
 def send_event(event, data):
     """Safe from any thread. It must be compressed in order with the real messages, so it is injected as marked plain
     JSON, and gateway.py compresses it when its turn comes."""
-    on_loop(_send_event, event, data)
+    import logins  # circular
+
+    on_loop(_send_event, event, data, *([logins.whose()] if event in ONE_ACCOUNT else []))
 
 
-def _send_event(event, data):
+def _send_event(event, data, account=None):
     if event == "MESSAGE_CREATE":
         local_only.ours(data.get("id"))  # Discord must not hear about this message
     for flow in list(GATEWAYS):
+        if account and (flow.metadata.get("oncord_login") or {}).get("account") not in (None, account):
+            continue
         payload = {"op": 0, "t": event, "s": flow.metadata.get("oncord_seq"), "d": data}
         if wait_behind(flow, payload):
             continue

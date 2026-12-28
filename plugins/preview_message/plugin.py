@@ -107,7 +107,7 @@ def measure(data):
 
 def preview(channel_id, text):
     msg = local_message(channel_id, text)
-    msg["author"] = dict(account.me)
+    msg["author"] = account.my_profile()
     people = (known_user(uid) for uid in dict.fromkeys(MENTION.findall(text)))
     msg["mentions"] = [u for u in people if u]
     msg["mention_roles"] = list(dict.fromkeys(ROLE.findall(text)))

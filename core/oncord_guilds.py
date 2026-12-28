@@ -5,6 +5,7 @@ the rest comes in pieces. ask=True asks Discord for what is unknown and blocks: 
 import threading
 import time
 
+import logins
 import oncord_api
 from discord_data import OBFUSCATED
 
@@ -18,7 +19,7 @@ guilds = {}  # guild id -> {"id", "name", "owner_id", "default_notifications", "
 #                              "unavailable", "channels_known", "roles_known"}
 channels = {}  # channel id -> {"id", "type", "name", "guild_id", "parent_id", "last_message_id",
 #                                "owner_id", "archived", "hidden" (you can't open it), "recipients": [user]}
-my_roles = {}  # guild id -> {role id}, from your own member entry
+my_roles = {}  # id of an account of yours -> {guild id: {role id}}, from your own member entry
 voice = {}  # user id -> (guild id, or None for a DM call, channel id)
 voice_off = {}  # user id -> "deaf" or "muted", also after they left
 me = {"id": None}
@@ -42,6 +43,16 @@ def reset():
 
 def _id(x):
     return str(x) if x not in (None, "") else None
+
+
+def _me():
+    """The account that what runs now is about."""
+    return logins.whose() or me["id"]
+
+
+def own_roles(gid):
+    """Yours, or None if they aren't known."""
+    return (my_roles.get(_me()) or {}).get(_id(gid))
 
 
 def _user(u):
@@ -199,8 +210,8 @@ def _members(gs, merged):
     """One list per server, in the order of gs."""
     for g, members in zip(gs or [], merged or [], strict=False):
         for m in members or []:
-            if isinstance(m, dict) and isinstance(g, dict) and _id(m.get("user_id")) == me["id"]:
-                my_roles[_id(g.get("id"))] = {str(r) for r in m.get("roles") or []}
+            if isinstance(m, dict) and isinstance(g, dict) and _id(m.get("user_id")) == _me():
+                my_roles.setdefault(_me(), {})[_id(g.get("id"))] = {str(r) for r in m.get("roles") or []}
 
 
 def on_dispatch(event, d):
@@ -231,7 +242,7 @@ def _on_dispatch(event, d):
         users = {str(u.get("id")): u for u in d.get("users") or [] if isinstance(u, dict)}
         gs = [g for g in d.get("guilds") or [] if isinstance(g, dict) and g.get("id")]
         listed = {str(g["id"]) for g in gs}
-        for gid in [g for g in guilds if g not in listed]:  # servers you left while away
+        for gid in [g for g in guilds if g not in listed and not logins.anyone_has(g)]:  # servers you left while away
             _forget_guild(gid)
         for g in gs:
             _guild(g)
@@ -249,7 +260,7 @@ def _on_dispatch(event, d):
     elif event == "GUILD_DELETE" and d.get("id"):
         if d.get("unavailable"):
             _guild_entry(str(d["id"]))["unavailable"] = True  # an outage, not a leave
-        else:
+        elif not logins.anyone_has(d["id"]):  # another account of yours may still be in it
             _forget_guild(str(d["id"]))
     elif event in ("GUILD_ROLE_CREATE", "GUILD_ROLE_UPDATE") and d.get("guild_id"):
         _role(str(d["guild_id"]), d.get("role"))
@@ -257,8 +268,8 @@ def _on_dispatch(event, d):
         _guild_entry(str(d["guild_id"]))["roles"].pop(_id(d.get("role_id")), None)
     elif event in ("GUILD_MEMBER_ADD", "GUILD_MEMBER_UPDATE") and d.get("guild_id"):
         _homes(d["guild_id"], d.get("roles"))
-        if event == "GUILD_MEMBER_UPDATE" and _id((d.get("user") or {}).get("id")) == me["id"] and me["id"]:
-            my_roles[str(d["guild_id"])] = {str(r) for r in d.get("roles") or []}
+        if event == "GUILD_MEMBER_UPDATE" and _id((d.get("user") or {}).get("id")) == _me() and _me():
+            my_roles.setdefault(_me(), {})[str(d["guild_id"])] = {str(r) for r in d.get("roles") or []}
     elif event in ("CHANNEL_CREATE", "CHANNEL_UPDATE", "THREAD_CREATE", "THREAD_UPDATE"):
         _channel(d)
     elif event in ("CHANNEL_DELETE", "THREAD_DELETE"):
@@ -304,7 +315,8 @@ def _on_dispatch(event, d):
 def _forget_guild(gid):
     gone.add(gid)
     guilds.pop(gid, None)
-    my_roles.pop(gid, None)
+    for roles_of in my_roles.values():
+        roles_of.pop(gid, None)
     for cid in [c for c, ch in channels.items() if ch["guild_id"] == gid]:
         del channels[cid]
     for uid in [u for u, (g, _c) in voice.items() if g == gid]:
@@ -419,7 +431,7 @@ def note_roles(gid, role_ids):
 def member_roles(gid):
     """Your own."""
     with _lock:
-        return set(my_roles.get(_id(gid)) or ())
+        return set(own_roles(gid) or ())
 
 
 def may(gid, permission):
@@ -429,11 +441,11 @@ def may(gid, permission):
     otherwise = None if told is None else bool(told & (permission | ADMINISTRATOR))
     with _lock:
         g = guilds.get(gid)
-        if g is None or not me["id"]:
+        if g is None or not _me():
             return otherwise
-        if g["owner_id"] == me["id"]:
+        if g["owner_id"] == _me():
             return True
-        mine = my_roles.get(gid)
+        mine = own_roles(gid)
         known = [g["roles"].get(r) for r in {gid} | (mine or set())]
         for r in known:
             if r and int(r.get("permissions") or 0) & (permission | ADMINISTRATOR):

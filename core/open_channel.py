@@ -7,6 +7,7 @@ import re
 
 from discord_data import MESSAGE_LISTS, OpenedChannel, id_number, is_message, top_messages  # noqa: F401
 from host import api_hooks
+from logins import opens
 from plugin_tools import Lookups, Recent
 
 ACK = re.compile(r"^/channels/(\d+)/messages/\d+/ack$")
@@ -49,6 +50,7 @@ def server():
 def _open(cid):
     before = _opened.id
     _loaded.add(cid)
+    opens(cid)
     if cid == before:
         return
     _opened.id = cid

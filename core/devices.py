@@ -2,6 +2,8 @@
 """Your friends, and the devices people are online on. Discord says most of it once, in READY, so it is noted also
 while no plugin needs it: one that is switched on later can catch up."""
 
+import logins
+
 online = {}  # user id -> {"desktop": "online", ...}, without those who are offline
 friends = set()  # user ids
 sessions = []  # your own, as Discord sent them
@@ -56,7 +58,8 @@ def on_dispatch(event, d):
                 if isinstance(member, dict) and isinstance(member.get("presence"), dict):
                     _note(member["presence"], member.get("user"))
     elif event == "READY":
-        reset()
+        if len(logins.connected_accounts()) < 2:
+            reset()
         sessions[:] = _dicts(d.get("sessions"))
         for r in _dicts(d.get("relationships")):
             _friend(r)

@@ -145,6 +145,7 @@ def _on_server_message(flow, stream, msg):
 def _dispatch(event, d, works=None):
     """True if d was changed, DROP to hide it from Phoenix. What plugins return as later(work) is added to works."""
     changed = False
+    logins.on_dispatch(event, d)
     try:
         oncord_guilds.on_dispatch(event, d)  # before plugins can change it
     except Exception:
@@ -196,9 +197,8 @@ def _on_ready(d):
     changed = False
     nested_people.reset()
     try:
-        before = account.my_id()
         account.on_ready(d)
-        oncord_api.menu_update("user", before, account.my_id())  # entries that are only in your own menu
+        oncord_api.menu_update("user", *account.yours)  # entries that are only in your own menu
         # also in GET /users/@me/connections
         changed = isinstance(d, dict) and connections_page.on_connections_response(d.get("connected_accounts"))
     except Exception:
@@ -256,8 +256,11 @@ def on_client_message(msg, flow=None):
         return None
     op, d = payload.get("op"), payload["d"]
     connection = _connection(flow, op, d)
+    if logins.on_send(connection, op, d):
+        _another_account(connection)
     oncord_guilds.on_send(op, d)
-    open_channel.on_send(op, d)
+    with logins.from_connection(connection):
+        open_channel.on_send(op, d)
     wanted = oncord_api.presence_of(op, d)
     if wanted is not None:
         presence.from_phoenix(connection, wanted)
@@ -273,11 +276,20 @@ def on_client_message(msg, flow=None):
     return None
 
 
+def _another_account(connection):
+    """You switched accounts in Discord: files for the native side are about the one on the screen."""
+    with logins.from_connection(connection):
+        for p in plugin_loader.active().with_hook("on_account"):
+            plugin_loader.call(p, "on_account")
+        oncord_api.menu_update("user", *account.yours)
+
+
 def _connection(flow, op, d):
     if flow is None:
         return logins.nowhere
     if op == 2:
-        return logins.signs_in(flow, d.get("token"))
+        about = d.get("properties")
+        return logins.signs_in(flow, d.get("token"), about.get("client_launch_id") if isinstance(about, dict) else None)
     # none: oncord was updated while it was open
     return logins.of(flow) or logins.signs_in(flow, None)
 

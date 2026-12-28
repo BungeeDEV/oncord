@@ -52,7 +52,15 @@ from discord_data import (  # noqa: F401
 )
 from discord_users import fetch_profile, find_member, find_user, known_user, without_style  # noqa: F401
 from host import api_hooks as hooks  # noqa: F401
-from logins import connection_data, several, this_account  # noqa: F401
+from logins import (  # noqa: F401
+    connected_accounts,
+    connection_data,
+    keeping,
+    lacks,
+    on_screen,
+    several,
+    this_account,
+)
 from menus import (  # noqa: F401
     Ask,
     ask_menu,
@@ -284,7 +292,7 @@ def someone_else(uid):
 
 
 def is_mine(uid):
-    """Is it any account of yours? my_id() is only the one that signed in last."""
+    """Is it any account of yours? my_id() is only one."""
     return uid is not None and (str(uid) == str(my_id()) or str(uid) in account.yours)
 
 

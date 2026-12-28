@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Which login is whose. Two Discords, or two accounts, can be connected at the same time, so what comes from one must
-not go out as the other."""
+"""Which login is whose. Two Discords can be connected at the same time, and one Discord keeps every account of its
+account switcher connected, so what comes from one must not go out as the other."""
 
 import base64
 import contextlib
+import itertools
+import re
 import threading
 import time
 
@@ -14,10 +16,13 @@ import whose_socket
 QUIET = 60.0  # seconds without its connection or a request, then a login isn't in use
 KEEP = 30  # sessions, and logins
 UNSURE = object()  # from a Discord, but not known which
+PLACE = re.compile(r"/(?:channels|guilds)/(\d+)|[?&]guild_id=(\d+)")  # what a request is about
 
 sessions = {}  # Discord's session id -> its connection, see _new(). It outlives the websocket: Phoenix resumes
 seen = {}  # login (the authorization header) -> {"headers", "base", "at", "account"}
+opened = {}  # channel id -> the login that opened it last
 _now = threading.local()
+_turn = itertools.count(1)
 
 
 def _new(login=None):
@@ -25,6 +30,9 @@ def _new(login=None):
         "login": login,
         "account": account_of(login),
         "session": None,
+        "launch": None,  # the same for all accounts of one Discord
+        "front": 0,  # the highest of them is the account on the screen, see on_send()
+        "places": None,  # ids of its servers and DMs, None until Discord said
         "flow": None,
         "closed": -1e9,  # time.monotonic()
         "presence": None,  # as Phoenix sent it, before plugins changed it
@@ -51,7 +59,7 @@ def open_connections():
     return [c for c in map(of, list(injector.GATEWAYS)) if c]
 
 
-def signs_in(flow, login):
+def signs_in(flow, login, launch=None):
     """Phoenix starts a new session. What it had before the connection broke goes on."""
     login = login if isinstance(login, str) else None
     before = of(flow)
@@ -59,6 +67,8 @@ def signs_in(flow, login):
         before = next((c for c in reversed(sessions.values()) if c["login"] == login and not is_open(c)), None)
     if before is None or before["login"] != login:
         before = _new(login)
+    if before["launch"] != launch:  # Discord was opened again
+        before.update(launch=launch, front=0)
     sessions.pop(before["session"], None)
     before.update(session=None, flow=flow)
     flow.metadata["oncord_login"] = before
@@ -109,6 +119,129 @@ def ended(flow):
         here.update(flow=None, closed=time.monotonic())
 
 
+def complete():
+    """Those from an older oncord lack what it didn't note yet."""
+    for connection in list(sessions.values()):
+        connection.update({key: value for key, value in _new().items() if key not in connection})
+
+
+# Which account is on the screen, and what each has
+
+
+def on_send(connection, op, d):
+    """True if another account came on the screen: Phoenix says so at once with "active" in its heartbeat (op 40). The
+    others say they aren't, and so does this one while the window is hidden."""
+    if op == 41 and connection["launch"] is None:
+        connection["launch"] = d.get("client_launch_id")
+    if op != 40 or not isinstance(d.get("qos"), dict) or d["qos"].get("active") is not True:
+        return False
+    before = _in_front(connection)
+    connection["front"] = next(_turn)
+    return before is not connection
+
+
+def on_dispatch(event, d):
+    here = getattr(_now, "connection", None)
+    if here is None or not isinstance(d, dict):
+        return
+    if event == "READY":
+        here["places"] = _ids(d.get("guilds")) | _ids(d.get("private_channels"))
+    elif here["places"] is None:
+        return
+    elif event == "READY_SUPPLEMENTAL":
+        here["places"] |= _ids(d.get("lazy_private_channels"))
+    elif event == "GUILD_CREATE" or (event == "CHANNEL_CREATE" and not d.get("guild_id")):
+        here["places"] |= _ids([d])
+    elif (event == "GUILD_DELETE" and not d.get("unavailable")) or event == "CHANNEL_DELETE":
+        here["places"] -= _ids([d])
+
+
+def _ids(things):
+    return {str(t["id"]) for t in things or [] if isinstance(t, dict) and t.get("id")}
+
+
+def opens(channel_id):
+    """The Discord that what runs now came from shows this channel."""
+    if isinstance(current(), str):
+        opened.pop(channel_id, None)
+        opened[channel_id] = current()
+        while len(opened) > KEEP * 10:
+            opened.pop(next(iter(opened)), None)
+
+
+def _who(connection):
+    return connection["account"] or connection["login"]
+
+
+def _known():
+    return list({id(c): c for c in (*list(sessions.values()), *open_connections())}.values())
+
+
+def _there():
+    """Those that are connected, or just lost their connection."""
+    now = time.monotonic()
+    return [c for c in _known() if c["login"] and (is_open(c) or now - c["closed"] < QUIET)]
+
+
+def connected_accounts():
+    return {_who(c) for c in _there()}
+
+
+def _in_front(connection):
+    """The connection of the account that is on the screen of the same Discord, or None if that isn't known."""
+    if connection["launch"] is None:
+        return connection
+    same = [c for c in _known() if c["launch"] == connection["launch"]] or [connection]
+    first = max(same, key=lambda c: c["front"])
+    return first if first["front"] or len({_who(c) for c in same}) == 1 else None
+
+
+def _fronts():
+    """The accounts on the screen of each Discord, and all of one that hasn't said which."""
+    return {_who(_in_front(c) or c) for c in _there()}
+
+
+def on_screen():
+    """The id of the account on the screen, or None if two Discords are open or it isn't known."""
+    fronts = _fronts()
+    who = fronts.pop() if len(fronts) == 1 else None
+    return who if who in account.yours else None
+
+
+def whose():
+    """The id of the account that what runs now is about: where it came from, else the one on the screen."""
+    here = current()
+    return account_of(here) if isinstance(here, str) else on_screen()
+
+
+def lacks(place, who=None):
+    """Is it certain that this account, or the one that what runs now is about, doesn't have this server or DM?"""
+    who = who or whose()
+    theirs = [c["places"] for c in _there() if _who(c) == who]
+    return bool(theirs) and not any(places is None or str(place) in places for places in theirs)
+
+
+def anyone_has(place):
+    return any(str(place) in (c["places"] or ()) for c in _there())
+
+
+def one_discord():
+    launches = {c["launch"] for c in _there()}
+    return len(launches) == 1 and None not in launches
+
+
+def _place(path):
+    """(the server or DM that the path is about, the account that opened that channel last), or Nones"""
+    import oncord_guilds  # circular
+
+    m = PLACE.search(path)
+    if not m:
+        return None, None
+    place = m[1] or m[2]
+    home = (oncord_guilds.channel(place) or {}).get("guild_id") if "/channels/" in m[0] else None
+    return home or place, account_of(opened.get(place))
+
+
 # The logins
 
 
@@ -145,6 +278,9 @@ def used(login, headers, base):
 def forget(login):
     """It was logged out."""
     seen.pop(login, None)
+    for connection in _known():
+        if connection["login"] == login:
+            connection["front"] = 0
 
 
 def _connected():
@@ -165,7 +301,7 @@ def _login_for(who):
     return next((login for login, s in reversed(list(seen.items())) if (s["account"] or login) == who), None)
 
 
-def to_ask_with(reads_by_itself):
+def to_ask_with(reads_by_itself, path=""):
     """The login for a request of oncord's: "" for the last one Phoenix used, None if it isn't certain whose it has to
     be."""
     known = accounts()
@@ -174,15 +310,28 @@ def to_ask_with(reads_by_itself):
     here = current()
     if here is UNSURE:
         return None
+    place, opener = _place(path)
     if here is not None:
-        return _login_for(account_of(here) or here)
+        who = account_of(here) or here
+        if not reads_by_itself and place and who != opener and lacks(place, who) and anyone_has(place):
+            return None  # what was clicked is another account's
+        return _login_for(who)
     if not reads_by_itself:
         return None
-    # nothing says where it's from, and it changes nothing: the account that is in use, if that's one
-    now, busy = time.monotonic(), _connected()
-    busy |= {s["account"] or login for login, s in list(seen.items()) if now - s["at"] < QUIET}
-    busy |= {c["account"] or c["login"] for c in list(sessions.values()) if now - c["closed"] < QUIET}
-    return _login_for(busy.pop()) if len(busy) == 1 else None
+    # nothing says where it's from, and it changes nothing: the account that has it, or else the one on the screen
+    now, there = time.monotonic(), connected_accounts()
+    fronts = _fronts()
+    busy = {s["account"] or login for login, s in list(seen.items()) if now - s["at"] < QUIET}
+    fronts |= busy - there  # not known which Discord it's in
+    fit = there | busy | fronts
+    if place and anyone_has(place):
+        fit = {who for who in fit if who == opener or not lacks(place, who)}
+    elif opener in fit:
+        return _login_for(opener)
+    for some in (fit, fit & fronts):
+        if len(some) == 1:
+            return _login_for(some.pop())
+    return _login_for(opener) if opener in fit else None
 
 
 # Where what runs now came from
@@ -247,12 +396,14 @@ def clicked_in(pid):
 
 
 def _login_in(pid):
+    """Of the account on its screen."""
     if pid is None:
         return None
     ends = {}
     for c in open_connections():
         client = getattr(c["flow"], "client_conn", None)
         if client is not None and client.peername and client.sockname:
-            ends[client.peername[1], client.sockname[1]] = c["login"]
-    found = {ends[pair] for pair in whose_socket.owned(pid, ends)}
+            ends[client.peername[1], client.sockname[1]] = c
+    fronts = [_in_front(ends[pair]) for pair in whose_socket.owned(pid, ends)]
+    found = {front and front["login"] for front in fronts}
     return found.pop() if len(found) == 1 else None

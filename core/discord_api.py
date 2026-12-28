@@ -245,6 +245,10 @@ def _refused(why, retry_after=None):
     return 429, {"message": "oncord: " + why, "retry_after": round(retry_after, 2), "global": False, "oncord": True}
 
 
+UNSURE_WHICH = (
+    "Discord is connected with more than one account, and oncord can't tell which one this is for. Nothing was sent. "
+    "Switch to the account you want in Discord, then try again."
+)
 UNSURE = (
     "Two accounts are connected, and oncord can't tell which one this is for. Nothing was sent. To use it, close both "
     "Discords, wait a minute and open only one."
@@ -255,13 +259,13 @@ _told = {"at": -1e9}
 def _unsure(auto):
     if not auto and time.monotonic() - _told["at"] > 10:  # a click can ask for several things
         _told["at"] = time.monotonic()
-        notify(UNSURE)
+        notify(UNSURE_WHICH if logins.one_discord() else UNSURE)
     return _refused("two accounts are connected, and it isn't certain which one this is for")
 
 
-def _login(auto):
+def _login(auto, path):
     """(its headers, where Phoenix sends them), or None: a request never goes out as the wrong account."""
-    login = logins.to_ask_with(auto)
+    login = logins.to_ask_with(auto, path)
     if login == "":
         return dict(API_HEADERS), dict(API_BASE)
     kept = logins.seen.get(login)
@@ -360,7 +364,7 @@ def api(method, path, body=None, timeout=10):
     if local_only.names_ours(path, json.dumps(body)):
         return _refused("it is about one of oncord's own messages")
     auto = not user_triggered()
-    login = _login(auto)
+    login = _login(auto, path)
     if login is None:
         return _unsure(auto)
     if _limiter.auth_bad is not None and _limiter.auth_bad == login[0].get("authorization"):
@@ -459,26 +463,32 @@ def _request(method, path, body, timeout, auto, login):
 
 
 _guild_names = {"at": -1e9, "names": {}, "may": {}}
+_names_of = {None: _guild_names}  # account id -> its own
+
+
+def _names():
+    return _names_of.setdefault(logins.whose(), {"at": -1e9, "names": {}, "may": {}})
 
 
 def guild_names(max_age=600, ask=True):
     """{server id: name}. READY usually lacks the names, because Phoenix has them cached. Blocks, unless ask=False."""
-    age = time.monotonic() - _guild_names["at"]
-    if ask and (age > max_age or (not _guild_names["names"] and age > 60)):
-        _guild_names["at"] = time.monotonic()  # set first: a failed request isn't repeated for 60 s
+    kept = _names()
+    age = time.monotonic() - kept["at"]
+    if ask and (age > max_age or (not kept["names"] and age > 60)):
+        kept["at"] = time.monotonic()  # set first: a failed request isn't repeated for 60 s
         status, data = api("GET", "/users/@me/guilds")
         if status == 200 and isinstance(data, list):
-            _guild_names["may"] = {
+            kept["may"] = {
                 str(g["id"]): int(g["permissions"]) | (1 << 3 if g.get("owner") else 0)  # an owner is an administrator
                 for g in data
                 if isinstance(g, dict) and g.get("id") and str(g.get("permissions", "")).isdigit()
             }
-            _guild_names["names"] = {
+            kept["names"] = {
                 str(g["id"]): g.get("name") or str(g["id"]) for g in data if isinstance(g, dict) and g.get("id")
             }
-    return dict(_guild_names["names"])
+    return dict(kept["names"])
 
 
 def my_permissions(gid):
     """Yours in a whole server, as guild_names() was last told, or None."""
-    return _guild_names["may"].get(gid)
+    return _names()["may"].get(gid)

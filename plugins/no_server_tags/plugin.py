@@ -3,7 +3,7 @@
 tag that Phoenix stored with the message, so native.c leaves it out there."""
 
 import chat_rows
-from oncord_api import hide_fields, my_id, never_save_emptied
+from oncord_api import hide_fields, my_id, never_save_emptied, on_screen
 
 NAME = "NoServerTags"
 DESCRIPTION = "Hides the server tags next to other people's names"
@@ -27,10 +27,14 @@ def note(me):
 
 def on_dispatch(event, data):
     if event == "READY" and isinstance(data, dict):
-        note((data.get("user") or {}).get("id"))
+        note(on_screen() or (data.get("user") or {}).get("id"))
     return on_resend(event, data)
 
 
 def on_switch(on):
     if on:
         note(my_id())
+
+
+def on_account():
+    note(my_id())

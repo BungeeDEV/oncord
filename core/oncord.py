@@ -13,8 +13,8 @@ ROOT = CORE.parent
 # from Phoenix is carried over: Discord won't send it again.
 LEARNED = {
     "oncord_api": ("API_HEADERS", "API_BASE"),
-    "account": ("me", "yours"),
-    "logins": ("sessions", "seen"),
+    "account": ("me", "yours", "profiles"),
+    "logins": ("sessions", "seen", "opened"),
     "looks": ("emptied",),
     "local_only": ("_messages", "_files"),
     "oncord_guilds": ("guilds", "channels", "my_roles", "voice", "me", "gone"),
@@ -46,6 +46,12 @@ def _take_over(old):
         for thing in things if name in old else ():
             # an older version may not have it yet
             getattr(sys.modules[name], thing).update(getattr(old[name], thing, ()))
+    logins.complete()
+    mine = oncord_guilds.my_roles
+    if any(isinstance(roles, set) for roles in mine.values()):  # v0.2.7 kept those of one account
+        kept = {account.me.get("id"): dict(mine)}
+        mine.clear()
+        mine.update(kept)
 
 
 _older = _forget_older_modules() if __name__.startswith("__mitmproxy_script__") else {}
@@ -59,11 +65,12 @@ import gateway  # noqa: E402
 import gateway_codec  # noqa: E402
 import http_traffic  # noqa: E402
 import injector  # noqa: E402
+import logins  # noqa: E402
 import logs  # noqa: E402
 import message_notes  # noqa: E402
 import notices  # noqa: E402
 import oncord_api  # noqa: E402
-import oncord_guilds  # noqa: E402,F401
+import oncord_guilds  # noqa: E402
 import oncord_native  # noqa: E402
 import own_guard  # noqa: E402
 import own_plugins  # noqa: E402

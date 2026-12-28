@@ -72,7 +72,6 @@ FILE = paths.config_dir() / "native-platforms.txt"
 devices = {}  # user id -> {"desktop": "online", ...}, only the devices they're on
 dm_users = {}  # DM channel id -> the other person's user id
 bots = set()  # user ids of bots: no icons
-me = [None]  # your own user id (from READY)
 _new = set()
 _all = [False]  # more than that did: write everything
 _file = LineFile()
@@ -86,13 +85,9 @@ def _id_of(node):
     return str(node["user_id"]) if node.get("user_id") else None
 
 
-def _me():
-    return me[0] or my_id()
-
-
 def remember(presence, uid):
     cs = presence.get("client_status")
-    if not isinstance(cs, dict) or not uid or uid == _me():
+    if not isinstance(cs, dict) or not uid or uid == my_id():
         return
     on = {d: s for d, s in cs.items() if d in DEVICES and s and s != "offline"}
     if (devices.get(uid) or {}) != on:
@@ -108,7 +103,7 @@ mine = set()  # your ids from GET /users/@me, which can come before READY
 
 
 def is_you(user):
-    return str(user.get("id")) in account.yours | mine | {_me()}
+    return str(user.get("id")) in account.yours | mine | {my_id()}
 
 
 def walk(node, uid=None):
@@ -151,7 +146,7 @@ BEST_FIRST = ("online", "idle", "dnd")
 
 def remember_sessions(sessions):
     """Several sessions on one device count as one, with the best status among them."""
-    uid = _me()
+    uid = my_id()
     if not isinstance(sessions, list) or not uid:
         return
     statuses = {device: set() for device in DEVICES}  # the native side has no icon for other clients
@@ -254,7 +249,7 @@ def on_switch(on):
         remember({"client_status": status}, uid)
     remember_sessions(list(seen.sessions))
     remember_dms(oncord_guilds.private_channels())
-    people = {*online, *list(seen.friends), *list(dm_users.values())} - account.yours - {_me()}
+    people = {*online, *list(seen.friends), *list(dm_users.values())} - account.yours - {my_id()}
     bots.update(uid for uid in people if (known_user(uid) or {}).get("bot"))
     _hold_until[0] = 0.0
     _all[0] = True
@@ -277,8 +272,6 @@ def on_dispatch(event, data):
     elif event == "READY_SUPPLEMENTAL":
         _hold_until[0] = 0.0
     if event == "READY" and isinstance(data, dict):
-        if isinstance(data.get("user"), dict) and data["user"].get("id"):
-            me[0] = str(data["user"]["id"])
         remember_dms(data.get("private_channels"))
         remember_sessions(data.get("sessions"))
     elif event == "SESSIONS_REPLACE":

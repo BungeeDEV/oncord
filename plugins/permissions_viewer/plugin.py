@@ -15,6 +15,7 @@ from oncord_api import (
     define_settings,
     find_member,
     known_user,
+    my_id,
     server_menu,
     user_action,
     user_menu,
@@ -208,8 +209,8 @@ def person(uid, gid):
     g = server(gid)
     if not g:
         return None, None, NO_SERVER
-    if uid == oncord_guilds.me["id"] and gid in oncord_guilds.my_roles:
-        return g, oncord_guilds.member_roles(gid), None
+    if uid == my_id() and (mine := oncord_guilds.own_roles(gid)) is not None:
+        return g, set(mine), None
     member, status = find_member(uid, gid)
     if member is None:
         gone = status == 200

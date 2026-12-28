@@ -3,7 +3,7 @@
 it with Phoenix's own profile window; this half only tells it who you are."""
 
 import chat_rows
-from oncord_api import define_settings, my_id
+from oncord_api import define_settings, my_id, on_screen
 
 NAME = "AccountPanelServerProfile"
 DESCRIPTION = "Opens your profile in the open server when you right-click your account"
@@ -37,10 +37,14 @@ EVENTS = ("READY",)
 
 def on_dispatch(event, data):
     if event == "READY" and isinstance(data, dict):
-        note((data.get("user") or {}).get("id"))
+        note(on_screen() or (data.get("user") or {}).get("id"))
     return False
 
 
 def on_switch(on):
     if on:
         note(my_id())
+
+
+def on_account():
+    note(my_id())

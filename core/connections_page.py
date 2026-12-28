@@ -7,7 +7,7 @@ import re
 
 from mitmproxy import http
 
-from account import me
+from account import my_id
 
 # set by wire() in core/oncord.py
 hooks = {
@@ -86,7 +86,7 @@ def on_connection_request(req):
         hooks["flipped"](name)
     # makes Phoenix download the list again
     if req.method in ("PATCH", "DELETE"):
-        hooks["send_event"]("USER_CONNECTIONS_UPDATE", {"user_id": me.get("id")})
+        hooks["send_event"]("USER_CONNECTIONS_UPDATE", {"user_id": my_id()})
     if req.method == "DELETE":
         return http.Response.make(204, b"")
     conn = next(c for c in fake_connections() if c["id"] == m.group(2))

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Parts are based on Vencord's MusicRichPresence (listenbrainz.ts), GPL-3.0-or-later,
-# Copyright (c) 2026 Vendicated and contributors. Changed for oncord, December 2026.
+# Made by Monari, together with parts based on Vencord's MusicRichPresence, GPL-3.0-or-later: index.tsx,
+# Copyright (c) 2022 Sofia Lima, and lastfm.ts and listenbrainz.ts, Copyright (c) 2026 Vendicated and contributors.
+# Changed for oncord, December 2026.
 """Adds an activity for the song that is playing. A music app on this computer has it (core/music_apps.py), or the site
 that keeps count of what you play: Last.fm or ListenBrainz. Only the account on the screen gets it, and nothing is added
 or looked up while that one is invisible or Discord's own activity setting is off.

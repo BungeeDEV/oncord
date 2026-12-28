@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Made by Monari, as part of the plugin Music presence (pull request 9). Changed for oncord, December 2026.
 """What the music apps on this computer are playing, from where each system collects it: MPRIS on the session bus
 (Linux), the media controls beside the volume (Windows, through PowerShell, as only that comes with a way to call them),
 or Music and Spotify themselves (macOS).

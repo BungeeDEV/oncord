@@ -22,12 +22,14 @@ from mitmproxy.test import tflow, tutils
 
 import account
 import menus
+import music_apps
 import oncord_api
 import oncord_guilds
 import oncord_native
 import open_channel
 import plugin_loader
 
+music_apps.open_reader = None  # never the players of this computer
 P = {p.NAME: p for p in oncord.PLUGINS}
 ME = "42"
 account.me["id"] = ME

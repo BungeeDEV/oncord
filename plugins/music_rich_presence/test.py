@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""MusicRichPresence: scrobbler -> activity in the sent presence, with the user's own app id and key."""
+"""MusicRichPresence with Last.fm and ListenBrainz: scrobbler -> activity in the sent presence, with the user's own app id and key."""
 
 import io
 import pathlib
@@ -89,7 +89,9 @@ assert m.SETTINGS.defs["apiKey"]["default"] == ""
 assert "discord.com/developers" in m.SETTINGS.defs["applicationId"]["description"]
 assert "last.fm/api/account/create" in m.SETTINGS.defs["apiKey"]["description"]
 
+# as saved before v0.2.8: on, with nothing chosen
 turn_on(N)
+m.settle_at_start()
 answers["ws.audioscrobbler.com"] = NOW
 m.tick()
 m.tick()
@@ -179,7 +181,7 @@ dispatch("SESSIONS_REPLACE", [])
 set_setting(N, "hideWithActivity", False)
 
 set_setting(N, "nameFormat", "artist-first")
-set_setting(N, "useListeningStatus", True)
+set_setting(N, "activityType", 2)
 set_setting(N, "clickableLinks", False)
 set_setting(N, "shareUsername", True)
 m.tick()
@@ -266,7 +268,7 @@ assert m.state["activity"]["assets"]["small_text"] == "Last.fm"
 set_setting(N, "missingArt", "logo")
 
 set_setting(N, "apiKey", "")
-set_setting(N, "scrobblerBackend", "listenbrainz")
+set_setting(N, "source", "listenbrainz")
 set_setting(N, "clickableLinks", True)
 answers["api.listenbrainz.org"] = {
     "payload": {

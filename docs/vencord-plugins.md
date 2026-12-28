@@ -81,7 +81,7 @@ too, also for a data plugin. Settings have Vencord's names, and its defaults unl
 | [messageLogger](https://github.com/Vendicated/Vencord/tree/main/src/plugins/messageLogger) | MessageLogger | native | Icons and embeds of a deleted message keep their colours. |
 | [MessagePopoverAPI](https://github.com/Vendicated/Vencord/blob/main/src/plugins/_api/messagePopover.ts) | MessageButtonsAPI | native | The same place. Also draws plugins' texts under messages. |
 | [moreQuickReactions](https://github.com/Vendicated/Vencord/tree/main/src/plugins/moreQuickReactions) | MoreQuickReactions | native | The same. |
-| [musicRichPresence](https://github.com/Vendicated/Vencord/tree/main/src/plugins/musicRichPresence) | MusicRichPresence | data | Last.fm and ListenBrainz, with your own keys where they are needed. |
+| [musicRichPresence](https://github.com/Vendicated/Vencord/tree/main/src/plugins/musicRichPresence) | MusicRichPresence | data | The music apps on your computer, or Last.fm and ListenBrainz with your own keys where they are needed. |
 | [mutedServersActivityBadge](https://github.com/Vendicated/Vencord/tree/main/src/plugins/mutedServersActivityBadge) | MutedServersActivityBadge | native | The same. |
 | [mutualGroupDMs](https://github.com/Vendicated/Vencord/tree/main/src/plugins/mutualGroupDMs) | MutualGroupDMs | native | In the full profile, above the note, instead of a tab. A click opens the group. Also from the menu. |
 | [newGuildSettings](https://github.com/Vendicated/Vencord/tree/main/src/plugins/newGuildSettings) | NewGuildSettings | data | The entry in a server's menu asks first. It doesn't switch on all channels, joining does. |

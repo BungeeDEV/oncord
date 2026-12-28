@@ -19,7 +19,7 @@ plugin asks Discord another way, is missing below, or if the numbers here aren't
 | No automatic writes | Only GET, unless a click or a setting change made it. The one exception is `POST /applications/<id>/external-assets`, which looks up image ids for an activity. NewGuildSettings sends `PATCH /users/@me/guilds/{g}/settings` by itself after you join a server, which counts as part of your click on Join. |
 | Nothing from plugins that are off | `api()` finds the calling plugin and refuses. |
 | Presence | oncord's own updates (op 3, the only thing it sends on the gateway) are never the same twice, and at most one per `PRESENCE_GAP` = 15 s on a connection, counting Phoenix's own. After you switch accounts it's `SWITCH_GAP` = 5 s. |
-| Your login stays with Discord | Other services (Decor, USRBG, ReviewDB, DeArrow, Giphy, Last.fm, ListenBrainz, MusicBrainz, Google Translate, oncord.dev, GitHub) get plain headers. Spotify gets Spotify's own token, which Discord hands out for your connected account. |
+| Your login stays with Discord | Other services (Decor, USRBG, ReviewDB, DeArrow, Giphy, Last.fm, ListenBrainz, MusicBrainz, iTunes, Google Translate, oncord.dev, GitHub) get plain headers. Spotify gets Spotify's own token, which Discord hands out for your connected account. |
 
 Events sent with `send_event()` go to Phoenix only. oncord's requests don't look exactly like Phoenix's to Discord's servers: they
 use Python's HTTP client.
@@ -44,7 +44,7 @@ use Python's HTTP client.
 | BetterSessions | you connect; with backgroundCheck on, a timer | `GET /auth/sessions` | When you connect at most every 10 min, the timer never under 10. |
 | RelationshipNotifier | someone removes you and their name isn't known; you connect | a profile, `GET /users/@me/guilds` | Once per event; server names at most every 10 min. |
 | MentionAvatars | a mention's picture is drawn | the picture, without your login | Once per picture. |
-| MusicRichPresence, CustomRPC | an activity with a picture, only with your application's ID. MusicRichPresence not while you're invisible or Discord's own activity setting is off | `POST /applications/{id}/external-assets`, `GET /oauth2/applications/{id}/assets` | Once per picture. One that was refused: not again for 6 hours. |
+| MusicRichPresence, CustomRPC | an activity with a picture, only with your application's ID. MusicRichPresence only for the account on the screen, and not while you're invisible or Discord's own activity setting is off | `POST /applications/{id}/external-assets`, `GET /oauth2/applications/{id}/assets` | Once per picture. One that was refused: not again for 6 hours. |
 | NewGuildSettings | you join a server | `PATCH /users/@me/guilds/{g}/settings` | Once per server you join. A write, allowed because you just clicked Join. |
 | CustomIdle, AutoDndWhilePlaying, GameActivityToggle, IgnoreActivities | your status or activity changes | nothing; they change the presence Phoenix sends | At most one per 15 s. |
 

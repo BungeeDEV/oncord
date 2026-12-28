@@ -32,6 +32,7 @@ class BadBackup(ValueError):
 LEFT_OUT = {
     ("GifProviderSwitcher", "giphyKey"): "Giphy API key",
     ("MusicRichPresence", "apiKey"): "Last.fm API key",
+    ("MusicRichPresence", "told"): "Music apps you were told about",
     ("BetterSessions", "known"): "IDs of your logins",
     ("BetterSessions", "devices"): "Your logins and where they are",
     ("BetterSessions", "names"): "Names you gave your logins",

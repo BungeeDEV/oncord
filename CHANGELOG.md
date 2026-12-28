@@ -4,6 +4,19 @@ What changed in each oncord release, newest first. This file is generated from
 `core/changelog.txt` (the list the Updater page shows) by `tools/gen_docs.py`:
 edit that file, then run the script.
 
+## [v0.2.7](https://github.com/orqz/oncord/releases/tag/v0.2.7)
+
+- Themes: server list, channel list, member list and more can have their own colour (thanks Remi).
+- Risky plugins have a big red warning and ask before they get enabled.
+- AutoDNDWhilePlaying: no more pings while you play (thanks wdg).
+- Windows: plugins load again when the port is taken (thanks Lapius7).
+- Fewer requests to Discord, with a limit per hour (makes oncord safer).
+- Two accounts at once no longer get mixed up.
+- MemberCount: online count for servers you haven't opened (thanks wdg).
+- PlatformIndicators: devices show without a restart.
+- Read All no longer sticks to the Discord button (thanks dyn).
+- Buttons in the settings are no longer cut off when zoomed in.
+
 ## [v0.2.6](https://github.com/orqz/oncord/releases/tag/v0.2.6)
 
 - Fixed Discord losing connection randomly.

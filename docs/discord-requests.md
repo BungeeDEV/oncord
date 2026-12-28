@@ -36,7 +36,7 @@ use Python's HTTP client.
 | ValidReply | a reply to a message Phoenix couldn't load | that message | 10 a minute, each message once. |
 | VcNarrator | someone joins, leaves or moves, and the channel's name isn't known | `GET /channels/{c}` | Once per channel. |
 | XSOverlay | a notification, only while XSOverlay runs | the channel's or server's name, roles and notification setting | Once per channel or server. |
-| MemberCount | a server is open and Discord sent no member count within 4 seconds | `GET /guilds/{g}?with_counts=true` | Once per server until oncord restarts. Normally never. |
+| MemberCount | you point at a server you haven't opened yet, or a server is open and Discord sent no member count within 4 seconds | `GET /guilds/{g}?with_counts=true` | Once per server until oncord restarts. |
 | ForceOwnerCrown | a server's member list, if its owner isn't known | `GET /guilds/{g}` | Once per server ever. |
 | BetterSessions | you connect; with backgroundCheck on, a timer | `GET /auth/sessions` | When you connect at most every 10 min, the timer never under 10. |
 | RelationshipNotifier | someone removes you and their name isn't known; you connect | a profile, `GET /users/@me/guilds` | Once per event; server names at most every 10 min. |

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Online and all members of a server above its member list, and who is in voice, from what Discord sends Phoenix
-anyway. A channel's own list may leave people out, so its online count is that list's."""
+anyway. A channel's own list may leave people out, so its online count is that list's. For a server you haven't opened,
+Discord sends no online count: its tooltip asks for it."""
 
 import threading
 
@@ -213,17 +214,18 @@ def look_up(gid):
     status, g = api("GET", f"/guilds/{gid}?with_counts=true")
     if status == 200 and isinstance(g, dict):
         with lock:
-            for d, key in ((total, "approximate_member_count"), (online, "approximate_presence_count")):
-                if isinstance(g.get(key), int):
-                    d[gid] = g[key]
+            if isinstance(g.get("approximate_member_count"), int):
+                total.setdefault(gid, g["approximate_member_count"])
+            if isinstance(g.get("approximate_presence_count"), int):
+                online[gid] = g["approximate_presence_count"]
             write()
     return status, g
 
 
 def on_command(args):
-    """ "count <server id>": an open server that Discord sent no numbers for."""
+    """ "count <server id>": a server on screen whose online count Discord didn't send."""
     gid = args.removeprefix("count ")
-    if not gid.isdigit() or gid in total or gid in asked:
+    if not gid.isdigit() or gid in online or gid in asked:
         return
     asked.add(gid)
     threading.Thread(target=look_up, args=(gid,), daemon=True, name="oncord-count").start()

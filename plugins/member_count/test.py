@@ -108,10 +108,12 @@ def test_above_the_list():
         mc.oncord_guilds.voice_counts = real
 
     mc.on_command("count 70")
+    mc.on_dispatch("READY", {"guilds": [{"id": "77", "member_count": 51}]})
+    assert lines()[77] == "- 51 -"
     mc.on_command("count 77")
     mc.on_command("count 77")
     mc.on_command("count x")
-    assert wait_for(lambda: lines().get(77) == "9 50 -")
+    assert wait_for(lambda: lines().get(77) == "9 51 -")
     assert asked == [("GET", "/guilds/77?with_counts=true")]
 
     mc.on_dispatch("GUILD_DELETE", {"id": "77", "unavailable": True})

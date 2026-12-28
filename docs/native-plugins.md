@@ -200,7 +200,8 @@ pictures only in messages, pins, search results and the inbox. Elsewhere a box s
 Phoenix draws a view again only when that view says it changed. Call `rd_view(slot, cx)` in its render hook and
 `rd_redraw(slot)` when something is new. `rd_on_tick(fn)` runs `fn` about twice a second, `rd_after(ms, fn)` once. All of
 it is for the UI thread. Notify the view that draws the thing, not one around it. Slots in use: 0 `panel.h`, 1
-InAppNotices, 2 Oneko, 3 PinDMs, 4 and 5 the settings, 6 `member_list.h`, 7 `rail.h`, 8 to 10 `profile.h`, 11 `dialog.h`.
+InAppNotices, 2 Oneko, 3 PinDMs, 4 and 5 the settings, 6 `member_list.h`, 7 `rail.h`, 8 to 10 `profile.h`, 11 `dialog.h`,
+12 MemberCount.
 
 ### User panel rows
 

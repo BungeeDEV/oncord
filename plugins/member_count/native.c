@@ -12,6 +12,8 @@
 #define MC_NAME "MemberCount"
 #define MC_TEXT 19
 #define MC_WAIT_MS 4000
+#define MC_TIP_MS 200
+#define MC_VIEW 12   // redraw.h's slot: the open tooltip
 
 struct mc_shown {
     struct ml_place place;
@@ -22,6 +24,9 @@ typedef void *(*mc_tip_fn)(uint64_t *out, uint64_t *props, void *window, void *a
 static mc_tip_fn mc_orig_tip;
 static struct mc_shown mc_drawn;
 static struct mc_shown mc_asked;
+// the tooltip that waits for its online count, since when, and when it was last drawn
+static uint64_t mc_tip_server;
+static long long mc_tip_since, mc_tip_drawn;
 static uint64_t mc_waiting;
 static long long mc_since;
 static uint64_t mc_requested[64];
@@ -84,7 +89,7 @@ static int mc_line(void *any, const struct ml_place *place, void **cx) {
     return 1;
 }
 
-// For a server Discord said nothing about, once.
+// Once for each server.
 static void mc_look_up(uint64_t server) {
     size_t n = sizeof mc_requested / sizeof *mc_requested;
     for (size_t i = 0; i < n; i++)
@@ -96,7 +101,31 @@ static void mc_look_up(uint64_t server) {
     fclose(f);
 }
 
+static void mc_tip_again(void) { rd_redraw(MC_VIEW); }
+
+// Not at once: the mouse may only be passing over the servers. The tooltip is drawn again after
+// MC_TIP_MS, which happens only if it's still there.
+static void mc_tip_wait(uint64_t server) {
+    long long now = oncord_now_ms();
+    if (server != mc_tip_server || now - mc_tip_drawn > 2 * MC_TIP_MS) mc_tip_since = now;
+    mc_tip_server = server, mc_tip_drawn = now;
+    long long left = mc_tip_since + MC_TIP_MS - now;
+    if (left > 0) rd_after((int)left, mc_tip_again);
+    else mc_look_up(server);
+}
+
+static void mc_tip_tick(void) {
+    if (!mc_tip_server) return;
+    struct ml_place place = {.server = mc_tip_server};
+    struct mc_shown now;
+    mc_read(&now, &place, "toolTip");
+    if (!now.online[0]) return;
+    mc_tip_server = 0;
+    rd_redraw(MC_VIEW);
+}
+
 static void mc_tick(void) {
+    mc_tip_tick();
     if (!mc_drawn.place.server) return;
     struct mc_shown now;
     mc_read(&now, &mc_drawn.place, "memberList");
@@ -112,13 +141,17 @@ static void mc_tick(void) {
     else if (oncord_now_ms() - mc_since > MC_WAIT_MS) mc_look_up(now.place.server);
 }
 
-// Only what is known already, nothing is looked up for a tooltip.
 static void *mc_tip_hook(uint64_t *out, uint64_t *props, void *window, void *app) {
     void *r = CALL_OUT(mc_orig_tip, out, props, window, app);
     void **cx = &app;
     struct ml_place place = {.server = props[8]};
     struct mc_shown now;
     mc_read(&now, &place, "toolTip");
+    int waits = !now.online[0] && native_on(MC_NAME) && native_setting_on(MC_NAME, "toolTip", 1);
+    if (waits) {
+        bx_view(MC_VIEW, window, cx);
+        mc_tip_wait(place.server);
+    } else mc_tip_server = 0;
     bx_box column, row;
     if (!now.total[0] || !bx_column(column, 4)) return r;
     if (out[0]) bx_push(column, out);

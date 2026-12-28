@@ -44,12 +44,14 @@ def works_here(plugin, system=None):
 
 
 def page_description(plugin):
-    """With where to find what it adds (HOW) and what it needs first (SETUP)."""
+    """With where to find what it adds (HOW), what it needs first (SETUP) and who made it (AUTHOR)."""
     text = getattr(plugin, "DESCRIPTION", "")
     if getattr(plugin, "HOW", None):
         text += f". {plugin.HOW}"
     if getattr(plugin, "SETUP", None):
         text += f". To start, {plugin.SETUP}"
+    if getattr(plugin, "AUTHOR", None):
+        text += f". Made by {plugin.AUTHOR}"
     return text
 
 

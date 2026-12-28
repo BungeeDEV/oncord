@@ -175,7 +175,7 @@ In the notes, "native" means that it needs oncord's native part, which works on 
 | **Decor** | ⚠ **RISKY:** Sends the IDs of people you see to Decor, which isn't part of Discord. Shows the avatar decorations people made with Decor | [decor](https://github.com/Vendicated/Vencord/tree/main/src/plugins/decor) |  |
 | **EditUsers** | Gives other people a name, picture and colour that only you see. Right-click a person, then oncord | [editUsers](https://github.com/Vendicated/Vencord/tree/main/src/plugins/editUsers) | native |
 | **FakeProfileThemes** | Shows the theme colours other people hide in their bio, without Nitro | [fakeProfileThemes](https://github.com/Vendicated/Vencord/tree/main/src/plugins/fakeProfileThemes) |  |
-| **MusicRichPresence** | Shows the music you play or scrobble as your activity | [musicRichPresence](https://github.com/Vendicated/Vencord/tree/main/src/plugins/musicRichPresence) |  |
+| **MusicRichPresence** | Shows the music you play or scrobble as your activity | [musicRichPresence](https://github.com/Vendicated/Vencord/tree/main/src/plugins/musicRichPresence) | made by Monari |
 | **MutualGroupDMs** | Lists the group chats you share with someone | [mutualGroupDMs](https://github.com/Vendicated/Vencord/tree/main/src/plugins/mutualGroupDMs) | native |
 | **NoProfileThemes** | Hides the colours and effects of other people's profiles | [noProfileThemes](https://github.com/Vendicated/Vencord/tree/main/src/plugins/noProfileThemes) |  |
 | **OncordBadges** | Shows the badges of oncord's developers and contributors | [BadgeAPI](https://github.com/Vendicated/Vencord/tree/main/src/plugins/_api/badges) | on by default |

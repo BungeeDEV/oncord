@@ -95,6 +95,10 @@ def originals():
     return {name: link for link, name in PORT.findall(VENCORD_MD.read_text(encoding="utf-8"))}
 
 
+def filled(plugin, *keys):
+    return [plugin[k] for k in keys if plugin.get(k)]
+
+
 def table(category):
     links = originals()
     out = ["", "| Plugin | What it does | Vencord's | Notes |", "|---|---|---|---|"]
@@ -110,15 +114,17 @@ def table(category):
             notes.append("on by default")
         if p.get("SETUP"):
             notes.append("first " + p["SETUP"])
+        if p.get("AUTHOR"):
+            notes.append("made by " + p["AUTHOR"])
         risk = f"\u26a0 **RISKY:** {p['RISK']}. " if p.get("RISK") else ""
-        what = risk + ". ".join(p[k] for k in ("DESCRIPTION", "HOW", "DOCS_NOTE") if p.get(k))
+        what = risk + ". ".join(filled(p, "DESCRIPTION", "HOW", "DOCS_NOTE"))
         out.append(f"| **{p['NAME']}** | {what} | {links.get(p['NAME'], '')} | {', '.join(notes)} |")
     return "\n".join(out) + "\n"
 
 
 def site_text(p):
     risk = f'<b class="risk">Risky: {html.escape(p["RISK"], quote=False)}.</b> ' if p.get("RISK") else ""
-    return risk + html.escape(p["DESCRIPTION"], quote=False)
+    return risk + html.escape(". Made by ".join(filled(p, "DESCRIPTION", "AUTHOR")), quote=False)
 
 
 def site_list(category):

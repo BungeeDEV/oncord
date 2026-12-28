@@ -42,6 +42,7 @@ from oncord_api import (
 
 NAME = "MusicRichPresence"
 DESCRIPTION = "Shows the music you play or scrobble as your activity"
+AUTHOR = "Monari"
 LABEL = "Music Activity"
 CATEGORY = "Profiles"
 RESTART_NEEDED = False

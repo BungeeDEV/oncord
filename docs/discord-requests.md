@@ -52,7 +52,7 @@ use Python's HTTP client.
 
 | Plugin | Asks for |
 | --- | --- |
-| ReadAllNotifications | on the yes to its question: `POST /read-states/ack-bulk`, 100 channels per request |
+| ReadAllNotifications | on the yes to its question, or on the click if you switched the question off: `POST /read-states/ack-bulk`, 100 channels per request. The same one up to 5 times if Discord says wait or has a problem. A refused one is halved, 20 times per click at most |
 | ExpressionManager | the message, the server's emojis, your servers' names. On the yes to its question: `POST /guilds/{g}/emojis`, 5 at most, 5 s apart, and no more once Discord refuses one. For a sticker: the sticker, and `POST /guilds/{g}/stickers` |
 | GreetStickerPicker | on a click in its Greet menu: `POST /channels/{c}/greet`, as the wave button |
 | VoiceMessages | on Send: an upload address, the upload (without your login) and `POST /channels/{c}/messages`, once each |

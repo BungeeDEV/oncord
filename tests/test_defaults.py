@@ -24,7 +24,6 @@ WORKS_ANYWAY = {
     "ImageFilename": "its menu entry shows the names; the setting adds the links",
     "PermissionsViewer": "its menu entry copies the permissions; the setting only orders them",
     "PreviewMessage": "it shows the text; the setting adds the files",
-    "ReadAllNotifications": "its menu entry reads the servers; the setting adds the DMs",
     "SecretRingToneEnabler": "rings with it; the setting picks a variant",
 }
 

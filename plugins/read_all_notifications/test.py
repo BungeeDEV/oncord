@@ -75,7 +75,7 @@ def test_parity_read_all_notifications():
     dispatch("MESSAGE_CREATE", {"id": "70", "channel_id": "c1", "guild_id": "g", "author": {"id": "77"}})
     assert pl.unread() == []
 
-    # A partial READY lists only channels with new messages, and a channel without a read mark is left alone.
+    # A partial READY lists only channels with new messages, and read marks only where they changed.
     import oncord_api
 
     asked_for = []
@@ -105,7 +105,9 @@ def test_parity_read_all_notifications():
             },
         },
     )
-    assert pl.unread() == [("700", "9"), ("702", "9"), ("704", "9")], pl.unread()
+    assert pl.unread() == [(f"70{i}", "9") for i in range(5)], pl.unread()
+    for c in ("701", "703"):
+        dispatch("MESSAGE_ACK", {"channel_id": c, "message_id": "9"})
     send("POST", "/api/v9/channels/700/messages/9/ack", {"token": None})
     assert [c for c, _ in pl.unread()] == ["702", "704"]
     send("POST", "/api/v9/channels/700/messages/8/ack", {"manual": True, "mention_count": 0})
@@ -145,6 +147,14 @@ def test_parity_read_all_notifications():
     pl.ASK_FOR = 0.1
     pl.on_button("Read All")
     assert wait_for(lambda: button() == "Read All") and pl.question["ask"] is None and len(calls) == 1
+
+    set_setting(NAME, "askFirst", False)
+    assert pl.on_button("Read All") == "Done: 1 channel now read." and len(calls) == 2 and button() == "Read All"
+    dispatch("MESSAGE_CREATE", {"id": "40", "channel_id": "702", "guild_id": "p", "author": {"id": "77"}})
+    with pl.button_lock:
+        assert pl.on_button("Read All") is None and len(calls) == 2, "a double click"
+    assert menu("server", NAME, "all", "5") == "Done: 1 channel now read." and len(calls) == 3
+    set_setting(NAME, "askFirst", True)
     print("ReadAllNotifications button ok")
 
 
@@ -181,24 +191,26 @@ def test_another_account_and_closed_channels():
 
     try:
         log_in(ME, ("801", "802", "803"))
-        assert ids() == ["801", "802", "803"]
+        assert ids() == ["801", "802", "803", "804"]
         log_in(ME, ("801",), partial=True)
-        assert ids() == ["801", "802", "803"], "only what changed"
+        assert ids() == ["801", "802", "803", "804"], "only what changed"
         log_in(ME, ("801",))
-        assert ids() == ["801"], "a full list replaces the old one"
+        assert pl.marks().read == {"801": "1"}, "a full list replaces the old one"
 
-        assert menu("server", NAME, "all", "5").startswith("Mark 1 channel")
+        assert menu("server", NAME, "all", "5").startswith("Mark 4 channel")
         log_in("555", ("801", "802"), partial=True)
         assert menu("server", NAME, "all-yes", "5") == "You changed accounts, so nothing was marked as read."
-        assert not calls and ids() == ["801", "802"]
+        assert not calls and ids() == ["801", "802", "803", "804"]
         turn_on()
         log_in(ME, ("801",))
         turn_on(NAME)
-        assert ids() == [], "logged in while the plugin was off"
+        assert ids() == ["801", "802", "803"], "logged in while the plugin was off"
 
         log_in(ME, ("801", "802", "804"))
+        dispatch("MESSAGE_ACK", {"channel_id": "803", "message_id": "9"})
         assert ids() == ["801", "802", "804"]
         log_in(ME, ("801", "802", "804"), **{"802": OBFUSCATED})
+        dispatch("MESSAGE_ACK", {"channel_id": "803", "message_id": "9"})
         assert ids() == ["801"], "neither a closed channel nor a thread in it"
         listed, hidden_channels.listed = hidden_channels.listed, lambda: {"801": {}}
         assert ids() == []
@@ -211,6 +223,120 @@ def test_another_account_and_closed_channels():
         account.me["id"] = ME
 
 
+def test_forums_and_settings():
+    NAME = "ReadAllNotifications"
+    pl = P[NAME]
+    turn_on(NAME)
+
+    def at(day, n=0):
+        return str((86400_000 * day << 22) + n)  # an id made on that day of 2015
+
+    dispatch(
+        "READY",
+        {
+            "user": {"id": ME},
+            "guilds": [
+                {
+                    "id": "50",
+                    "joined_at": "2015-01-11T00:00:00+00:00",
+                    "channels": [
+                        {"id": "500", "type": 0, "last_message_id": at(5)},
+                        {"id": "501", "type": 0, "last_message_id": at(20)},
+                        {"id": "502", "type": 15, "last_message_id": at(20)},
+                        {"id": "503", "type": 0, "last_message_id": at(20), "parent_id": "509"},
+                        {"id": "504", "type": 15, "parent_id": "509"},
+                        {"id": "509", "type": 4},
+                    ],
+                    "threads": [{"id": "505", "type": 11, "last_message_id": at(20), "parent_id": "504", "member": {}}],
+                },
+                {"id": "60", "channels": [{"id": "600", "type": 2, "last_message_id": at(20)}]},
+            ],
+            "read_state": {
+                "entries": [
+                    {"id": "501", "last_message_id": at(12), "mention_count": 1},
+                    {"id": "502", "last_message_id": at(20)},
+                ]
+            },
+            "user_guild_settings": {
+                "entries": [{"guild_id": "50", "channel_overrides": [{"channel_id": "509", "muted": True}]}]
+            },
+        },
+    )
+
+    def ids():
+        return sorted(c for c, _ in pl.unread())
+
+    assert ids() == ["501", "503", "505", "600"], "never opened, but not what is older than you there"
+    post = {"id": at(30), "type": 11, "guild_id": "50", "parent_id": "502", "owner_id": "77"}
+    dispatch("THREAD_CREATE", post)
+    assert "502" not in ids(), "only made visible, not new"
+    dispatch("THREAD_CREATE", dict(post, newly_created=True))
+    assert ("502", at(30)) in pl.unread(), "a new post makes its forum unread"
+    said = {"id": at(31), "channel_id": "506", "channel_type": 11, "guild_id": "50", "author": {"id": "77"}}
+    dispatch("MESSAGE_CREATE", said)
+    assert "506" not in ids(), "a thread you're not in"
+
+    for key, value, left in (
+        ("includeThreads", False, ["501", "502", "503", "600"]),
+        ("includeMuted", False, ["501", "502", "600"]),
+        ("includePings", False, ["502", "503", "505", "600"]),
+        ("skipServers", "7, 50", ["600"]),
+    ):
+        before = getattr(pl.SETTINGS.store, key)
+        set_setting(NAME, key, value)
+        assert ids() == left, (key, ids())
+        set_setting(NAME, key, before)
+
+    set_setting(NAME, "includePings", False)
+    dispatch("MESSAGE_CREATE", dict(said, channel_id="600", guild_id="60", channel_type=2, mentions=[{"id": ME}]))
+    assert "600" not in ids()
+    dispatch("MESSAGE_ACK", {"channel_id": "600", "message_id": at(31)})
+    dispatch("MESSAGE_CREATE", dict(said, id=at(32), channel_id="600", guild_id="60", channel_type=2))
+    assert "600" in ids(), "read since the ping"
+    set_setting(NAME, "includePings", True)
+
+
+def test_many_channels():
+    NAME = "ReadAllNotifications"
+    pl = P[NAME]
+    turn_on(NAME)
+    todo = [(str(i), "9") for i in range(1000, 1350)]
+    slept, answers, batches = [], [], []
+
+    def answer(_method, _path, body):
+        got = [r["channel_id"] for r in body["read_states"]]
+        batches.append(got)
+        return answers.pop(0) if answers else (400, None) if bad.intersection(got) else (200, {})
+
+    pl.api, real_time, bad = answer, pl.time, set()
+    pl.time = type("Time", (), {"sleep": staticmethod(slept.append), "monotonic": staticmethod(real_time.monotonic)})
+    try:
+        held = {"oncord": True, "retry_after": 40.0}
+        answers[:] = [(200, {}), (429, {"retry_after": 3}), (0, None), (503, None), (429, held)]
+        assert pl.mark(todo) == (350, None) and slept == [40.0], "waits, then goes on"
+        assert [len(b) for b in batches] == [100] * 6 + [100, 50]
+
+        bad.add("1120")
+        done, error = pl.mark(todo)
+        assert done == 349 and error == "349 channels now read. Discord refused 1.", error
+
+        bad.update(c for c, _ in todo)
+        batches.clear()
+        assert pl.mark(todo)[0] == 0 and len(batches) == 4 + 2 * pl.SPLITS, "it doesn't ask forever"
+
+        bad.clear()
+        batches.clear()
+        answers[:] = [(200, {})] + [(503, None)] * pl.TRIES
+        done, error = pl.mark(todo)
+        assert done == 100 and "after 100 of 350" in error and len(batches) == 1 + pl.TRIES
+        answers[:] = [(429, dict(held, retry_after=3000.0))]
+        assert pl.mark(todo)[0] == 0 and slept == [40.0], "too long to wait for"
+    finally:
+        pl.time = real_time
+
+
 if __name__ == "__main__":
     test_parity_read_all_notifications()
     test_another_account_and_closed_channels()
+    test_forums_and_settings()
+    test_many_channels()

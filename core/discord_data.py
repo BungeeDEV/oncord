@@ -3,6 +3,7 @@
 
 import re
 import time
+from datetime import datetime
 
 import discord_api
 
@@ -35,6 +36,19 @@ def id_number(value):
         return int(value)
     except (TypeError, ValueError):
         return 0
+
+
+def is_muted(entry):
+    """entry: your user_guild_settings for a server, or one of its channel_overrides."""
+    if not isinstance(entry, dict) or not entry.get("muted"):
+        return False
+    end = (entry.get("mute_config") or {}).get("end_time")
+    if not end:
+        return True
+    try:
+        return datetime.fromisoformat(end.replace("Z", "+00:00")).timestamp() > time.time()
+    except ValueError:
+        return True
 
 
 def fetch_message(channel_id, message_id):

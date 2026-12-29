@@ -16,11 +16,19 @@ import re
 import socket
 import threading
 import time
-from datetime import datetime
 
 import oncord_guilds
 from logs import what
-from oncord_api import CDN, SUPPRESS_NOTIFICATIONS, default_avatar, define_settings, download, log_line, my_id
+from oncord_api import (
+    CDN,
+    SUPPRESS_NOTIFICATIONS,
+    default_avatar,
+    define_settings,
+    download,
+    is_muted,
+    log_line,
+    my_id,
+)
 
 NAME = "XSOverlay"
 DESCRIPTION = "Shows Discord's notifications inside VR through XSOverlay"
@@ -138,18 +146,6 @@ def on_ready(d):
         _settings_entry(e)
 
 
-def _muted(entry):
-    if not isinstance(entry, dict) or not entry.get("muted"):
-        return False
-    end = (entry.get("mute_config") or {}).get("end_time")
-    if not end:
-        return True
-    try:
-        return datetime.fromisoformat(end.replace("Z", "+00:00")).timestamp() > time.time()
-    except ValueError:
-        return True
-
-
 def channel_of(msg):
     c = oncord_guilds.channel(msg.get("channel_id")) or {}
     c["recipients"] = [u.get("username") or "?" for u in c.get("recipients") or []]
@@ -181,7 +177,7 @@ def should_notify(msg):
     for o in entry.get("channel_overrides") or []:
         if isinstance(o, dict) and str(o.get("channel_id")) == cid:
             override = o
-    if _muted(override) or _muted(entry):
+    if is_muted(override) or is_muted(entry):
         return False
     if not gid:
         return True

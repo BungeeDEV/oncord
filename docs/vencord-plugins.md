@@ -217,7 +217,7 @@ Your activity and status
 
 Servers and the rest
 - NewGuildSettings: a join request that is accepted later changes nothing, since no click of yours comes before it.
-- ReadAllNotifications: an extra setting includes DMs. Channels Discord gave no read mark for are left alone.
+- ReadAllNotifications: extra settings skip the question, include DMs and leave out threads, muted channels, pings or whole servers.
 - NoTrack starts on. Crash reports sent straight to a `sentry.io` host don't pass the proxy.
 
 ## Not ported

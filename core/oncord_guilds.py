@@ -7,9 +7,10 @@ import time
 
 import logins
 import oncord_api
-from discord_data import OBFUSCATED
+from discord_data import OBFUSCATED, id_number
 
 THREAD_TYPES = (10, 11, 12)
+POST_PLACES = (15, 16)  # forums and media channels
 ADMINISTRATOR = 1 << 3
 ASK_AGAIN = 60.0  # seconds
 REFUSED_AGAIN = 3600.0  # after Discord said no
@@ -108,6 +109,14 @@ def _channel(c, gid=None, users=None):
     if people:
         new["recipients"] = people
     channels[cid] = new
+
+
+def _new_post(thread):
+    """A forum's last_message_id is its newest post, and Discord sends no CHANNEL_UPDATE for it."""
+    forum = channels.get(_id(thread.get("parent_id")))
+    if forum and forum["type"] in (None, *POST_PLACES):  # None: READY left it out
+        if id_number(thread.get("id")) > id_number(forum["last_message_id"]):
+            forum["last_message_id"] = _id(thread["id"])
 
 
 def _drop_channel(cid):
@@ -272,6 +281,8 @@ def _on_dispatch(event, d):
             my_roles.setdefault(_me(), {})[str(d["guild_id"])] = {str(r) for r in d.get("roles") or []}
     elif event in ("CHANNEL_CREATE", "CHANNEL_UPDATE", "THREAD_CREATE", "THREAD_UPDATE"):
         _channel(d)
+        if event == "THREAD_CREATE" and d.get("newly_created"):
+            _new_post(d)
     elif event in ("CHANNEL_DELETE", "THREAD_DELETE"):
         _drop_channel(d.get("id"))
     elif event == "THREAD_LIST_SYNC":
@@ -302,7 +313,14 @@ def _on_dispatch(event, d):
         for uid in [u for u, (g, c) in voice.items() if g is None and c == cid]:
             del voice[uid]
     elif event == "MESSAGE_CREATE" and d.get("channel_id") and d.get("id") and _id(d.get("guild_id")) not in gone:
-        _channel({"id": d["channel_id"], "last_message_id": d["id"], "guild_id": d.get("guild_id")})
+        _channel(
+            {
+                "id": d["channel_id"],
+                "type": d.get("channel_type"),
+                "last_message_id": d["id"],
+                "guild_id": d.get("guild_id"),
+            }
+        )
         if d.get("guild_id"):
             _homes(d["guild_id"], (d.get("member") or {}).get("roles"))
             _homes(d["guild_id"], d.get("mention_roles"))

@@ -46,6 +46,7 @@ from discord_data import (  # noqa: F401
     fetch_message,
     id_number,
     is_message,
+    is_muted,
     new_id,
     server_name,
     top_messages,

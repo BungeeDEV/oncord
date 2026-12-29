@@ -69,6 +69,7 @@ use Python's HTTP client.
 | ReviewDB | to Discord nothing. To `manti.vendicated.dev` the person's or server's ID, when you open the reviews. With "Count in profiles" (off at first) also each time a profile loads |
 | JumpToTop | its button: the first messages of the channel, sent by Phoenix itself. Copy Link to First Message: the channel and its first message |
 | UserVoiceShow, ShowHiddenChannels | a channel's or server's name, or a server's roles, if they aren't known |
+| UserVoiceShow | with "Look up channels" (on at first), and only if they aren't known: `GET /guilds/{g}/channels` and your servers' names, when a mark is on screen in the member list (`EARLY_PER_MINUTE` = 6 servers a minute, `EARLY_PER_HOUR` = 60 an hour), you point at a mark or open a profile. Once per server, within the limits of automatic requests |
 | PermissionsViewer | the server if its roles aren't known, someone's profile if it wasn't open in the last 10 min, and a channel for what it allows |
 | ServerInfo, MemberCount, ViewIcons, ShowConnections, ShowHiddenThings, BiggerStreamPreview, ViewRaw, PetPet | from their menu entries, and only reading: the server, channel, profile, stream picture or roles they show |
 | CopyEmojiMarkdown, CopyFileContents, HideMedia, ImageFilename, ReplaceGoogleSearch, ReverseImageSearch, Translate, VoiceDownload | the message whose button or menu entry you clicked |

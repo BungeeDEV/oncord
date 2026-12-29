@@ -181,18 +181,24 @@ static uint8_t *cb_div(uint8_t *out) {
     return inter;
 }
 
-static void cb_with_tip(uint8_t any[32], const char *id, const char *tip) {
-    buf div, with;
+// `out` becomes `div` with a tooltip. Both texts have to stay.
+static void cb_tip_on(uint8_t *out, uint8_t *div, const char *id, const char *tip) {
     uint8_t text[24] __attribute__((aligned(8))), options[CB_TIP_OPTIONS] __attribute__((aligned(16))) = {0};
-    uint8_t *inter = cb_div(div);
+    uint8_t *inter = *(uint8_t **)(div + 8);
     inter[CB_INTER_ID] = 2;
     cb_str(inter + CB_INTER_ID + 8, id);
-    ((push_fn)at(CHILDREN_PUSH))(div + CB_DIV_CHILDREN, any);
     options[CB_TIP_KIND] = options[CB_TIP_KIND2] = 2;
     options[CB_TIP_BYTE] = options[CB_TIP_BYTE2] = 0xff;
     options[CB_TIP_FLAG] = 1;
     cb_str(text, tip);
-    CALL_OUT(cb_tip, with, div, text, options);
+    CALL_OUT(cb_tip, out, div, text, options);
+}
+
+static void cb_with_tip(uint8_t any[32], const char *id, const char *tip) {
+    buf div, with;
+    cb_div(div);
+    ((push_fn)at(CHILDREN_PUSH))(div + CB_DIV_CHILDREN, any);
+    cb_tip_on(with, div, id, tip);
     CALL_OUT((into_any_fn)at(DIV_INTO_ANY), any, with);
 }
 

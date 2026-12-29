@@ -125,3 +125,105 @@ static const struct native_build UVS_BUILDS[] = {
 #endif
     {0},
 };
+
+// The mark's tooltip, in a table of its own: without it there are still marks.
+// UVT_TIP is chat_bar.h's CB_TIP, as in silent_typing/native.addr.h. The rest is for boxes.h and mouse.h, as in
+// spotify_controls/native.addr.h.
+
+enum {
+    UVT_TIP,
+    UVT_NODE_STYLE,
+    UVT_TEXT_NEW,
+    UVT_TEXT_ANY,
+    UVT_STYLE_DEBUG,
+    UVT_NODE_DATA,
+    UVT_NODE_RARE,
+    UVT_IS_OVER,
+    UVT_NFN
+};
+enum { UVT_NDATA };
+
+static const struct native_build UVT_BUILDS[] = {
+#if NATIVE_LINUX
+    {"2.0.101989",
+     .fn = {
+        [UVT_TIP]         = {0x14bc4b00, 0x40, 0x9c379ff2f49afe3e},
+        [UVT_NODE_STYLE]  = {0xb1079c2, 0x7a, 0x0cbba21df3cd5971},
+        [UVT_TEXT_NEW]    = {0x152490c0, 0x180, 0x55590f5f35e99e17},
+        [UVT_TEXT_ANY]    = {0x1571af90, 0x40, 0x087550e31632ce8c},
+        [UVT_STYLE_DEBUG] = {0x167487b0, 0xab0, 0xa264eeeee4e02ccc},
+        [UVT_NODE_DATA]   = {0x15068460, 0x40, 0x33afc03823e16081},
+        [UVT_NODE_RARE]   = {0x14dab5d0, 0x40, 0xde1602eca8817402},
+        [UVT_IS_OVER]     = {0x166b1a90, 0x40, 0xd34c5ec2bf8393e8},
+     }},
+    {"2.0.102170",
+     .fn = {
+        [UVT_TIP]         = {0x14bc4e40, 0x40, 0x0a316ed3965e8af6},
+        [UVT_NODE_STYLE]  = {0xb107d02, 0x7a, 0xfbdeebf5bc4e650e},
+        [UVT_TEXT_NEW]    = {0x15249400, 0x180, 0xcb8e6179f3f22366},
+        [UVT_TEXT_ANY]    = {0x1571b2d0, 0x40, 0x1d5fb18c6034bbfe},
+        [UVT_STYLE_DEBUG] = {0x16748af0, 0xab0, 0xd058a45804870bfa},
+        [UVT_NODE_DATA]   = {0x150687a0, 0x40, 0x33afc03823e16081},
+        [UVT_NODE_RARE]   = {0x14dab910, 0x40, 0x4e2a82aae7484be3},
+        [UVT_IS_OVER]     = {0x166b1dd0, 0x40, 0xd34c5ec2bf8393e8},
+     }},
+    {"2.0.102204",
+     .fn = {
+        [UVT_TIP]         = {0x14bce490, 0x40, 0x3ebeea8d2e2a7f07},
+        [UVT_NODE_STYLE]  = {0xb109cc2, 0x7a, 0x57b2ca4ab89491df},
+        [UVT_TEXT_NEW]    = {0x15252a50, 0x180, 0x959ed3a7258fce61},
+        [UVT_TEXT_ANY]    = {0x15724920, 0x40, 0xbda7488934f47106},
+        [UVT_STYLE_DEBUG] = {0x16752130, 0xab0, 0xa5b7d1799c82c9d4},
+        [UVT_NODE_DATA]   = {0x15071df0, 0x40, 0x33afc03823e16081},
+        [UVT_NODE_RARE]   = {0x14db4f60, 0x40, 0x6994e8f0d1f35922},
+        [UVT_IS_OVER]     = {0x166bb410, 0x40, 0xd34c5ec2bf8393e8},
+     }},
+#elif NATIVE_WINDOWS
+    {"2.0.101989",
+     .fn = {
+        [UVT_TIP]         = {0xa5a29a0, 0x40, 0x0b0b9b3a92985010},
+        [UVT_NODE_STYLE]  = {0x7947d3f, 0x7d, 0x3ae37d0a47d64b44},
+        [UVT_TEXT_NEW]    = {0xb0ee790, 0x159, 0xef9df3ffb8fcd472},
+        [UVT_TEXT_ANY]    = {0xb4b53a0, 0x40, 0x9aae3d5c6560257d},
+        [UVT_STYLE_DEBUG] = {0xcfefa00, 0xb69, 0xe6d2a37fdbc22747},
+        [UVT_NODE_DATA]   = {0xafbaa30, 0x40, 0x6a435449877aef0d},
+        [UVT_NODE_RARE]   = {0xae2d9a0, 0x40, 0x7d005ac9156639bb},
+        [UVT_IS_OVER]     = {0xb92d100, 0x40, 0x87ed6db97624f657},
+     }},
+    {"2.0.102170",
+     .fn = {
+        [UVT_TIP]         = {0xa5a29a0, 0x40, 0x3248f00c1b28a1b7},
+        [UVT_NODE_STYLE]  = {0x7947d3f, 0x7d, 0xd9200f3f07180cbc},
+        [UVT_TEXT_NEW]    = {0xb0ee790, 0x159, 0x617700eb9decff53},
+        [UVT_TEXT_ANY]    = {0xb4b53a0, 0x40, 0xb79bd9113c04f9b5},
+        [UVT_STYLE_DEBUG] = {0xcff1770, 0xb69, 0xd468e4f7265dcfe5},
+        [UVT_NODE_DATA]   = {0xafbaa30, 0x40, 0x6a435449877aef0d},
+        [UVT_NODE_RARE]   = {0xae2d9a0, 0x40, 0x7d005ac9156639bb},
+        [UVT_IS_OVER]     = {0xb92d100, 0x40, 0x87ed6db97624f657},
+     }},
+#elif NATIVE_MAC
+    {"2.0.101989",
+     .fn = {
+        [UVT_TIP]         = {0x109730994, 0x40, 0x9b1048dea93d2f58},
+        [UVT_NODE_STYLE]  = {0x105e987a0, 0x9c, 0x8de5ce92f50e181c},
+        [UVT_TEXT_NEW]    = {0x109fafbf8, 0x134, 0x544e16941d994b9b},
+        [UVT_TEXT_ANY]    = {0x10a2536a4, 0x40, 0x3788fdf466798796},
+        [UVT_STYLE_DEBUG] = {0x10aa3e2fc, 0xa20, 0x775777af65181cea},
+        [UVT_NODE_DATA]   = {0x109d01204, 0x40, 0x14510e49a4391367},
+        [UVT_NODE_RARE]   = {0x109c4594c, 0x40, 0xd6c5853129e155e2},
+        [UVT_IS_OVER]     = {0x10a9edc3c, 0x40, 0x209a5d65c397bf9a},
+     }},
+    {"2.0.102170",
+     .fn = {
+        [UVT_TIP]         = {0x109730994, 0x40, 0x9b1048dea93d2f58},
+        [UVT_NODE_STYLE]  = {0x105e987a0, 0x9c, 0xbd1174aff46e6498},
+        [UVT_TEXT_NEW]    = {0x109fafbf8, 0x134, 0xfe081d1243915a08},
+        [UVT_TEXT_ANY]    = {0x10a2536a4, 0x40, 0xb03a143ae556de33},
+        [UVT_STYLE_DEBUG] = {0x10aa3e2fc, 0xa20, 0xf579aacef6e596c8},
+        [UVT_NODE_DATA]   = {0x109d01204, 0x40, 0x14510e49a4391367},
+        [UVT_NODE_RARE]   = {0x109c4594c, 0x40, 0xd6c5853129e155e2},
+        [UVT_IS_OVER]     = {0x10a9edc3c, 0x40, 0x209a5d65c397bf9a},
+     }},
+#endif
+    {0},
+};

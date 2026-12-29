@@ -45,7 +45,6 @@ enum {
 // In a Div: the boxed Interactivity, there its StyleRefinement and "nothing behind this gets the mouse"
 #define DL_DIV_INTER 0x8
 #define DL_INTER_STYLE 0x448
-#define DL_INTER_BLOCKS 0x4ef
 #define DL_DIV_CHILDREN 0x40
 // In a StyleRefinement: Option<Length>s are a u32 tag (0 px, 2 a fraction) and an f32
 #define DL_S_OPACITY 0x100    // Option<f32>
@@ -293,7 +292,7 @@ static void dl_clicked(uint32_t button) {
 static uint8_t *dl_div(uint8_t *out) {
     CALL_OUT((div_new_fn)at(DIV_NEW), out, (void *)(base + B->div_location));
     uint8_t *inter = *(uint8_t **)(out + DL_DIV_INTER), *s = inter ? *(uint8_t **)(inter + DL_INTER_STYLE) : NULL;
-    if (s) inter[DL_INTER_BLOCKS] = 1;
+    if (s) inter[BX_INTER_BLOCKS] = 1;
     return s;
 }
 

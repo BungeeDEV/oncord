@@ -5,7 +5,7 @@
 #ifndef ONCORD_DIALOG_ADDR_H
 #define ONCORD_DIALOG_ADDR_H
 
-// DL_INTER_BLOCKS (dialog.h): the byte that Mana's dialog, which loads "mana-modal-scrim", sets to 1 in
+// BX_INTER_BLOCKS (boxes.h): the byte that Mana's dialog, which loads "mana-modal-scrim", sets to 1 in
 // its scrim's Interactivity.
 
 static const struct native_build DL_BUILDS[] = {

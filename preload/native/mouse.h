@@ -99,6 +99,9 @@ static int ms_node(void *node, ms_draw_fn draw, int which) {
     return 1;
 }
 
+// What's under this box isn't pointed at or clicked with it.
+static __attribute__((unused)) void ms_alone(uint8_t *box) { (*(uint8_t **)(box + 0x8))[BX_INTER_BLOCKS] = 2; }
+
 struct ms_ear {
     ms_hear_fn hear;
     uint32_t which, kind, both;

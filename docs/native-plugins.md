@@ -231,7 +231,8 @@ Call `pic_can()` first.
 Call `ms_use()` first. `ms_node(node, draw, which)` makes a new node show the box that `draw(box, which)` builds. Phoenix calls
 it after your function returned, so copy what it needs. `ms_listen(box, hear, which)` tells `hear` when the left button goes down
 on the box, and about each move and release in the window. `over` says if the pointer is on it, `along` how far across.
-`ms_listen_both` also tells it about the right button, as `MS_RIGHT`.
+`ms_listen_both` also tells it about the right button, as `MS_RIGHT`. After `ms_alone(box)` a click on it doesn't reach what's
+under it.
 
 ### Member list
 

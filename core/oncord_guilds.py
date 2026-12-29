@@ -11,6 +11,8 @@ from discord_data import OBFUSCATED
 
 THREAD_TYPES = (10, 11, 12)
 ADMINISTRATOR = 1 << 3
+VIEW_CHANNEL = 1 << 10
+CONNECT = 1 << 20
 ASK_AGAIN = 60.0  # seconds
 REFUSED_AGAIN = 3600.0  # after Discord said no
 
@@ -18,7 +20,8 @@ _lock = threading.RLock()
 guilds = {}  # guild id -> {"id", "name", "owner_id", "default_notifications", "roles": {role id: role},
 #                              "unavailable", "channels_known", "roles_known"}
 channels = {}  # channel id -> {"id", "type", "name", "guild_id", "parent_id", "last_message_id",
-#                                "owner_id", "archived", "hidden" (you can't open it), "recipients": [user]}
+#                                "owner_id", "archived", "hidden" (you can't open it), "recipients": [user],
+#                                "overwrites": {role or user id: (allowed, denied)}, or None if not known}
 my_roles = {}  # id of an account of yours -> {guild id: {role id}}, from your own member entry
 voice = {}  # user id -> (guild id, or None for a DM call, channel id)
 voice_off = {}  # user id -> "deaf" or "muted", also after they left
@@ -92,6 +95,7 @@ def _channel(c, gid=None, users=None):
         "archived": False,
         "hidden": False,
         "recipients": [],
+        "overwrites": None,
     }
     new = dict(old)
     for key in ("type", "name", "parent_id", "last_message_id", "owner_id"):
@@ -100,6 +104,12 @@ def _channel(c, gid=None, users=None):
     new["guild_id"] = _id(c.get("guild_id")) or gid or old["guild_id"]
     if isinstance(c.get("flags"), int):
         new["hidden"] = bool(c["flags"] & OBFUSCATED)
+    if isinstance(c.get("permission_overwrites"), list):
+        new["overwrites"] = {
+            _id(o.get("id")): (int(o.get("allow") or 0), int(o.get("deny") or 0))
+            for o in c["permission_overwrites"]
+            if isinstance(o, dict)
+        }
     meta = c.get("thread_metadata")
     if isinstance(meta, dict) and "archived" in meta:
         new["archived"] = bool(meta["archived"])
@@ -439,6 +449,34 @@ def may(gid, permission):
         return otherwise if mine is None or g["owner_id"] is None or None in known else False
 
 
+def may_in(cid, permission):
+    """The same for a channel, with its overwrites. Don't ask for a thread: its channel has them."""
+    cid = _id(cid)
+    with _lock:
+        c = channels.get(cid)
+        if c is None:
+            return None
+        gid = c["guild_id"]
+        if not gid:
+            return True
+        if c["hidden"]:
+            return False
+        if may(gid, ADMINISTRATOR):
+            return True
+        allowed, mine, rules = may(gid, permission), own_roles(gid), c["overwrites"]
+        if mine is None or rules is None:
+            return None
+        for who in ({gid}, mine - {gid}, {_me()}):
+            told = [rules[i] for i in who if i in rules]
+            if any(allow & permission for allow, _deny in told):
+                allowed = True
+            elif any(deny & permission for _allow, deny in told):
+                allowed = False
+        if allowed is False and may(gid, ADMINISTRATOR) is None:
+            return None
+        return allowed
+
+
 def channel(cid, ask=False):
     """{"id", "type", "name", "guild_id", "parent_id", "last_message_id", "recipients", ...} or None. ask also gets a
     missing name."""
@@ -459,13 +497,25 @@ def channel_name(cid, ask=False):
     return (channel(cid, ask=ask) or {}).get("name")
 
 
+def _whole_list(gid, found):
+    """Discord may send the channels you can't open without saying so."""
+    hidden = {cid for cid, c in channels.items() if c["guild_id"] == gid and c["hidden"]}
+    _guild({"id": gid, "channels": found})
+    for cid, c in channels.items():
+        if c["guild_id"] == gid and (cid in hidden or may_in(cid, VIEW_CHANNEL) is False):
+            c["hidden"] = True
+
+
+def channels_known(gid):
+    with _lock:
+        return bool((guilds.get(_id(gid)) or {}).get("channels_known"))
+
+
 def channels_in(gid, ask=False):
     """Channels and threads. ask: only if the list hasn't been seen."""
     gid = _id(gid)
-    with _lock:
-        known = (guilds.get(gid) or {}).get("channels_known")
-    if gid and ask and not known:
-        _fetch(f"/guilds/{gid}/channels", list, lambda found: _guild({"id": gid, "channels": found}))
+    if gid and ask and not channels_known(gid):
+        _fetch(f"/guilds/{gid}/channels", list, lambda found: _whole_list(gid, found))
     with _lock:
         return [_copy_channel(c) for c in channels.values() if c["guild_id"] == gid]
 
@@ -487,14 +537,10 @@ def voice_of(uid):
         return voice.get(_id(uid))
 
 
-def voice_marks():
-    """{user id: "on", "muted" or "deaf"}, in voice channels that you can open and DM calls."""
+def voice_places():
+    """{user id: (server id, or None for a DM call, channel id, "on", "muted" or "deaf")}"""
     with _lock:
-        return {
-            uid: voice_off.get(uid, "on")
-            for uid, (_gid, cid) in voice.items()
-            if not (channels.get(cid) or {}).get("hidden")
-        }
+        return {uid: (gid, cid, voice_off.get(uid, "on")) for uid, (gid, cid) in voice.items()}
 
 
 def voice_counts():

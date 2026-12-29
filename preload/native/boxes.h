@@ -11,6 +11,7 @@
 #include "redraw.h"
 #include "text_colour.h"
 
+#define BX_INTER_BLOCKS 0x4ef   // Interactivity, u8: what's under the box doesn't get the mouse. 1 at all, 2 but for scrolling
 typedef uint8_t bx_box[0x400] __attribute__((aligned(16)));
 typedef uint8_t bx_any[32] __attribute__((aligned(16)));      // an AnyElement; its first word is never 0
 

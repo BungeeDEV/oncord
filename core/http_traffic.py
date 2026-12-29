@@ -46,13 +46,25 @@ DOUBLED_ICON = re.compile(
 )
 
 
-def server_connect_error(data):
+_said = {}  # host -> when the log last got why it can't be reached
+
+
+def _not_reached(server):
+    """Phoenix only shows its loading screen then. At most a line a minute for each host."""
+    host, now = (server.address or ("Discord",))[0], time.monotonic()
+    if server.error and now - _said.get(host, -60) >= 60:
+        _said[host] = now
+        log.warning("can't reach %s: %s", host, server.error)
     # with a note of the error, mitmproxy answers all that Phoenix asks later with it, though you are online again
-    data.server.error = None
+    server.error = None
+
+
+def server_connect_error(data):
+    _not_reached(data.server)
 
 
 def tls_failed_server(data):
-    data.conn.error = None
+    _not_reached(data.conn)
 
 
 def request(flow):

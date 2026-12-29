@@ -274,6 +274,7 @@ def test_covers():
         assert not m.public_picture(link), link
     for link in ("https://music.myname.example/1.jpg", "https://notscdn.co/1.jpg", "https://i.scdn.co/image/1?token=1"):
         assert not m.public_picture(link), link
+    assert not m.public_picture("https://music.example.org/art?token=1")
     assert m.public_picture("https://i.scdn.co/image/1") == "https://i.scdn.co/image/1"
     assert "assets" not in play(player(cover="file:///tmp/a.png")) and not fetched, "nothing is looked up unasked"
     set_setting(N, "lookUpCovers", True)
